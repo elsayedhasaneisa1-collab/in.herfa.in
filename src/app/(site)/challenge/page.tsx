@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Icon } from "@/components/icons";
+import { Icon, IconBadge } from "@/components/icons";
 import { getMonthlyChallenge } from "@/lib/data";
+import { craftIcon } from "@/lib/design";
 
 export const metadata: Metadata = {
   title: "تحدي أفضل حرفي",
@@ -14,6 +15,7 @@ export const revalidate = 300;
 export default async function ChallengePage() {
   const board = await getMonthlyChallenge(10);
   const month = new Date().toLocaleDateString("ar-EG", { month: "long", year: "numeric" });
+  const maxScore = Math.max(...board.map((b) => b.score), 1);
 
   return (
     <section className="shell py-14">
@@ -21,80 +23,134 @@ export default async function ChallengePage() {
         <span className="eyebrow justify-center">تحدي أفضل حرفي</span>
         <h1 className="mt-3 text-4xl sm:text-5xl">لوحة شرف {month}</h1>
         <p className="mx-auto mt-3 max-w-2xl leading-8 text-ink-2">
-          الترتيب بيتحسب من تقييمات العملاء × عدد التقييمات + سجل الأعمال المنفذة. بيتحدث تلقائياً
-          وكل حرفي موثّق داخل التحدي.
+          الترتيب بيتحسب تلقائياً من تقييمات العملاء الموثّقة × عدد الأعمال المكتملة وسرعة
+          الاستجابة.
         </p>
       </div>
 
-      <div className="mt-10 grid gap-4 sm:grid-cols-3">
-        {board.slice(0, 3).map((c, i) => (
-          <Link
-            key={c.id}
-            href={`/craftsmen/${c.slug}`}
-            className={`card card-hover relative p-6 text-center ${i === 0 ? "border-gold bg-gold/10" : ""}`}
-          >
-            <span className="absolute right-4 top-4 font-display text-3xl text-ink/15">{i + 1}</span>
-            <Icon name={i === 0 ? "crown" : "medal"} className={`mx-auto size-10 ${i === 0 ? "text-gold" : "text-clay"}`} />
-            <div className="mx-auto mt-3 size-16 overflow-hidden rounded-2xl border-2 border-ink/10">
-              {c.avatarUrl ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={c.avatarUrl} alt={c.name} className="h-full w-full object-cover" />
-              ) : null}
-            </div>
-            <p className="mt-3 font-display text-xl">{c.name}</p>
-            <p className="text-xs text-ink-3">{c.craft} • {c.city}</p>
-            <p className="mt-2 font-bold text-clay">{(c.ratingTenths / 10).toFixed(1)} ★ • {c.jobsDone} عمل</p>
-            <p className="mt-1 text-[11px] text-ink-3">نقاط التحدي: {c.score.toLocaleString("ar-EG")}</p>
-          </Link>
-        ))}
+      {/* Top 3 Champions Podium */}
+      <div className="mt-10 grid items-end gap-5 sm:grid-cols-3">
+        {board.slice(0, 3).map((c, i) => {
+          const isFirst = i === 0;
+          return (
+            <Link
+              key={c.id}
+              href={`/craftsmen/${c.slug}`}
+              className={`card card-hover relative flex flex-col items-center p-6 text-center ${
+                isFirst
+                  ? "border-2 border-gold bg-gradient-to-b from-gold/15 to-transparent sm:-translate-y-3"
+                  : ""
+              }`}
+            >
+              <span
+                className={`absolute right-4 top-4 grid size-9 place-items-center rounded-full font-display text-lg font-bold ${
+                  isFirst ? "bg-gold text-ink shadow-soft" : "bg-ink/10 text-ink"
+                }`}
+              >
+                {i + 1}
+              </span>
+              <Icon
+                name={isFirst ? "crown" : "medal"}
+                className={`size-10 ${isFirst ? "text-gold" : "text-clay"}`}
+              />
+              <div className="relative mt-3 size-20 overflow-hidden rounded-2xl border-2 border-gold/50 shadow-soft">
+                {c.avatarUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={c.avatarUrl} alt={c.name} className="h-full w-full object-cover" />
+                ) : null}
+              </div>
+              <p className="mt-3 font-display text-xl font-bold">{c.name}</p>
+              <p className="mt-1 flex items-center gap-1.5 text-xs text-ink-3">
+                <Icon name={craftIcon(c.craft)} className="size-3.5 text-clay" />
+                {c.craft} • {c.city}
+              </p>
+              <div className="mt-3 flex items-center gap-2 rounded-full bg-clay/10 px-3 py-1 text-xs font-bold text-clay">
+                <span>{(c.ratingTenths / 10).toFixed(1)} ★</span>
+                <span>•</span>
+                <span>{c.jobsDone} عمل مكتمل</span>
+              </div>
+              <p className="mt-2 text-xs font-semibold text-ink-2">
+                نقاط التحدي: {c.score.toLocaleString("ar-EG")} نقطة
+              </p>
+            </Link>
+          );
+        })}
       </div>
 
-      <div className="card mt-8 overflow-hidden">
-        <table className="w-full text-right text-sm">
-          <thead>
-            <tr className="border-b border-ink/10 bg-sand-2 text-xs text-ink-3">
-              <th className="p-3">#</th>
-              <th className="p-3">الحرفي</th>
-              <th className="p-3">التخصص</th>
-              <th className="p-3">التقييم</th>
-              <th className="p-3">أعمال</th>
-              <th className="p-3">النقاط</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-ink/10">
-            {board.map((c) => (
-              <tr key={c.id}>
-                <td className="p-3 font-bold">{c.rank}</td>
-                <td className="p-3">
-                  <Link href={`/craftsmen/${c.slug}`} className="font-semibold hover:text-clay">
-                    {c.name}
-                  </Link>
-                </td>
-                <td className="p-3 text-ink-2">{c.craft}</td>
-                <td className="p-3">{(c.ratingTenths / 10).toFixed(1)} ★</td>
-                <td className="p-3">{c.jobsDone}</td>
-                <td className="p-3 font-bold text-clay">{c.score.toLocaleString("ar-EG")}</td>
+      {/* Full Leaderboard with Progress Bars */}
+      <div className="card mt-10 overflow-hidden">
+        <div className="overflow-x-auto">
+          <table className="w-full text-right text-sm">
+            <thead>
+              <tr className="border-b border-ink/10 bg-sand-2 text-xs text-ink-3">
+                <th className="p-3.5">#</th>
+                <th className="p-3.5">الحرفي</th>
+                <th className="p-3.5">التخصص</th>
+                <th className="p-3.5">التقييم</th>
+                <th className="p-3.5">أعمال مكتملة</th>
+                <th className="p-3.5">مؤشر النقاط</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody className="divide-y divide-ink/10">
+              {board.map((c) => {
+                const pct = Math.max(15, Math.round((c.score / maxScore) * 100));
+                return (
+                  <tr key={c.id} className="transition-colors hover:bg-ink/4">
+                    <td className="p-3.5 font-display text-base font-bold">{c.rank}</td>
+                    <td className="p-3.5">
+                      <Link
+                        href={`/craftsmen/${c.slug}`}
+                        className="flex items-center gap-2.5 font-semibold hover:text-clay"
+                      >
+                        <IconBadge name={craftIcon(c.craft)} size="sm" tone="auto" />
+                        <span>{c.name}</span>
+                      </Link>
+                    </td>
+                    <td className="p-3.5 text-ink-2">{c.craft}</td>
+                    <td className="p-3.5 font-semibold text-gold">
+                      {(c.ratingTenths / 10).toFixed(1)} ★
+                    </td>
+                    <td className="p-3.5">{c.jobsDone}</td>
+                    <td className="min-w-44 p-3.5">
+                      <div className="flex items-center gap-2">
+                        <div className="h-2 flex-1 overflow-hidden rounded-full bg-ink/10">
+                          <div
+                            className="h-full rounded-full bg-gradient-to-l from-clay to-gold"
+                            style={{ width: `${pct}%` }}
+                          />
+                        </div>
+                        <span className="text-xs font-bold text-clay">
+                          {c.score.toLocaleString("ar-EG")}
+                        </span>
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
       </div>
 
       <div className="mt-10 grid gap-4 sm:grid-cols-2">
         <div className="card p-6">
-          <h2 className="text-xl">حائط الإنجازات</h2>
+          <h2 className="flex items-center gap-2 text-xl">
+            <Icon name="medal" className="size-5 text-gold" />
+            حائط الإنجازات والشارات
+          </h2>
           <p className="mt-2 text-sm leading-7 text-ink-2">
-            كل حرفي بيجمع شارات إنجاز بتظهر في ملفه: إتمام 100 طلب، 50 تقييم إيجابي، 3 سنين خبرة،
-            هوية موثّقة، الأعلى تقييماً، والأكثر التزاماً بالمواعيد.
+            كل حرفي بيجمع شارات إنجاز بتظهر في ملفه تلقائياً: إتمام 100 طلب، 50 تقييم إيجابي، 3
+            سنين خبرة، هوية موثّقة، الأعلى تقييماً، والأسرع استجابة للعملاء.
           </p>
         </div>
         <div className="card bg-ink p-6 text-sand">
-          <h2 className="text-xl">عايز تدخل التحدي؟</h2>
+          <h2 className="text-xl">عايز تدخل التحدي الشهري؟</h2>
           <p className="mt-2 text-sm leading-7 text-sand/70">
             سجّل كحرفي، وثّق حسابك، وكمّل طلبات بتقييمات حقيقية — وهتلاقي اسمك على لوحة الشرف.
           </p>
           <Link href="/join" className="btn btn-clay mt-4 text-sm">
-            انضم كحرفي
+            <Icon name="sparkles" className="size-4" />
+            انضم كحرفي الآن
           </Link>
         </div>
       </div>
