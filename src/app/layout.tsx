@@ -17,14 +17,13 @@ import { JsonLd } from "@/components/json-ld";
 import { ServiceWorkerRegister } from "@/components/pwa";
 import { ensureSeeded } from "@/lib/seed";
 import { cachedSettings } from "@/lib/cache";
-
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://hirfati.eg";
+import { getSiteUrl } from "@/lib/site-url";
 
 export async function generateMetadata(): Promise<Metadata> {
-  const settings = await cachedSettings();
+  const [settings, siteUrl] = await Promise.all([cachedSettings(), getSiteUrl()]);
   const verification = settings.googleVerification || process.env.GOOGLE_SITE_VERIFICATION || "";
   return {
-    metadataBase: new URL(SITE_URL),
+    metadataBase: new URL(siteUrl),
     title: {
       default: `${settings.siteName} | سوق ودليل أصحاب الحرف في مصر`,
       template: `%s | ${settings.siteName}`,
@@ -75,7 +74,7 @@ export const viewport: Viewport = {
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
   await ensureSeeded();
-  const settings = await cachedSettings();
+  const [settings, SITE_URL] = await Promise.all([cachedSettings(), getSiteUrl()]);
 
   return (
     <html

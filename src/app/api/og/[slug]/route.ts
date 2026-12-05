@@ -152,7 +152,8 @@ export async function GET(_req: Request, { params }: { params: Promise<{ slug: s
   // clay CTA bar
   ctx.font = `700 27px "TajawalBold"`;
   const barText = "اطلب خدمته واستقبل عرض سعر على حِرفتي";
-  const barW = Math.ceil(ctx.measureText(barText).width) + 72;
+  const maxBarW = rx - (px0 + pw) - 36;
+  const barW = Math.min(Math.ceil(ctx.measureText(barText).width) + 72, maxBarW);
   roundRect(ctx, rx - barW, 510, barW, 62, 31);
   ctx.fillStyle = BRAND.clay;
   ctx.fill();

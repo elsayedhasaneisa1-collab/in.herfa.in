@@ -27,6 +27,8 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // `canvas` ships a native binary; keep it external to the server bundle.
+  serverExternalPackages: ["canvas"],
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
   },

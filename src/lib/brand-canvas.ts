@@ -36,6 +36,7 @@ export function roundRect(
   ctx.closePath();
 }
 
+/** Crossed hammer + wrench mark on the 24-unit grid (shared by canvas + SVG). */
 export function drawHammer(
   ctx: CanvasRenderingContext2D,
   x: number,
@@ -48,45 +49,45 @@ export function drawHammer(
   ctx.save();
   ctx.translate(x, y);
   ctx.strokeStyle = stroke;
+  ctx.fillStyle = stroke;
   ctx.lineWidth = lineWidth * u;
   ctx.lineCap = "round";
   ctx.lineJoin = "round";
 
-  // Subtle inner shield glow
+  // wrench: open jaw (top-left) + shaft + box end (bottom-right)
   ctx.beginPath();
-  ctx.moveTo(12 * u, 2.5 * u);
-  ctx.lineTo(19.5 * u, 5.8 * u);
-  ctx.lineTo(19.5 * u, 12.2 * u);
-  ctx.quadraticCurveTo(19.5 * u, 18.5 * u, 12 * u, 21.2 * u);
-  ctx.quadraticCurveTo(4.5 * u, 18.5 * u, 4.5 * u, 12.2 * u);
-  ctx.lineTo(4.5 * u, 5.8 * u);
-  ctx.closePath();
-  ctx.fillStyle = "rgba(224, 113, 76, 0.22)";
-  ctx.fill();
-
-  // Handle
+  ctx.arc(6.6 * u, 6.6 * u, 2.7 * u, Math.PI * 0.78, Math.PI * 2.22);
+  ctx.stroke();
   ctx.beginPath();
-  ctx.moveTo(6.2 * u, 18.2 * u);
-  ctx.lineTo(13.2 * u, 11.2 * u);
+  ctx.moveTo(8.6 * u, 8.6 * u);
+  ctx.lineTo(15.6 * u, 15.6 * u);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(16.8 * u, 16.8 * u, 2.1 * u, 0, Math.PI * 2);
   ctx.stroke();
 
-  // Forged hammer head with clay fill
+  // hammer: shaft (bottom-left → top-right) + solid head
   ctx.beginPath();
-  ctx.moveTo(11 * u, 8.2 * u);
-  ctx.lineTo(14.2 * u, 5 * u);
-  ctx.lineTo(19 * u, 9.8 * u);
-  ctx.lineTo(15.8 * u, 13 * u);
-  ctx.closePath();
-  ctx.fillStyle = BRAND.clay2;
-  ctx.fill();
+  ctx.moveTo(6.2 * u, 18.6 * u);
+  ctx.lineTo(12.4 * u, 12.4 * u);
   ctx.stroke();
-
-  // Golden spark dot
+  ctx.save();
+  ctx.translate(15.1 * u, 8.6 * u);
+  ctx.rotate(-Math.PI / 4);
+  const hw = 4.15 * u;
+  const hh = 2.15 * u;
   ctx.beginPath();
-  ctx.arc(8.5 * u, 8.5 * u, 1.6 * u, 0, Math.PI * 2);
-  ctx.fillStyle = BRAND.gold;
+  ctx.moveTo(-hw + 1.1 * u, -hh);
+  ctx.arcTo(-hw, -hh, -hw, -hh + 1.1 * u, 1.1 * u);
+  ctx.lineTo(-hw, hh - 1.1 * u);
+  ctx.arcTo(-hw, hh, -hw + 1.1 * u, hh, 1.1 * u);
+  ctx.lineTo(hw - 1.1 * u, hh);
+  ctx.arcTo(hw, hh, hw, hh - 1.1 * u, 1.1 * u);
+  ctx.lineTo(hw, -hh + 1.1 * u);
+  ctx.arcTo(hw, -hh, hw - 1.1 * u, -hh, 1.1 * u);
+  ctx.closePath();
   ctx.fill();
-
+  ctx.restore();
   ctx.restore();
 }
 
@@ -97,15 +98,34 @@ export function drawMark(
   size: number,
   opts: { bg?: string; glyph?: string; dot?: string } = {},
 ) {
-  const { bg = BRAND.ink, glyph = BRAND.sand, dot = BRAND.clay } = opts;
-  roundRect(ctx, x, y, size, size, size * 0.26);
-  ctx.fillStyle = bg;
+  const { bg = BRAND.clay, glyph = BRAND.sand, dot = BRAND.gold } = opts;
+  const grad = ctx.createLinearGradient(x, y, x + size, y + size);
+  grad.addColorStop(0, bg);
+  grad.addColorStop(1, mixHex(bg, "#000000", 0.22));
+  roundRect(ctx, x, y, size, size, size * 0.24);
+  ctx.fillStyle = grad;
   ctx.fill();
-  drawHammer(ctx, x + size * 0.08, y + size * 0.08, size * 0.84, glyph, 2.0);
+  ctx.strokeStyle = "rgba(255,255,255,0.16)";
+  ctx.lineWidth = Math.max(1, size * 0.012);
+  roundRect(ctx, x + size * 0.03, y + size * 0.03, size * 0.94, size * 0.94, size * 0.21);
+  ctx.stroke();
+  drawHammer(ctx, x + size * 0.18, y + size * 0.18, size * 0.64, glyph, 2.15);
   ctx.beginPath();
-  ctx.arc(x + size * 0.14, y + size * 0.86, size * 0.09, 0, Math.PI * 2);
+  ctx.arc(x + size * 0.845, y + size * 0.845, size * 0.042, 0, Math.PI * 2);
   ctx.fillStyle = dot;
   ctx.fill();
+}
+
+/** Small colour helper so tiles get depth without extra assets. */
+export function mixHex(a: string, b: string, t: number) {
+  const parse = (h: string) => {
+    const c = h.replace("#", "");
+    return [0, 2, 4].map((i) => parseInt(c.slice(i, i + 2), 16));
+  };
+  const [r1, g1, b1] = parse(a);
+  const [r2, g2, b2] = parse(b);
+  const mix = (x: number, y: number) => Math.round(x + (y - x) * t).toString(16).padStart(2, "0");
+  return `#${mix(r1, r2)}${mix(g1, g2)}${mix(b1, b2)}`;
 }
 
 export function drawWordmark(

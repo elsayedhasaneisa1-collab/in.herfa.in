@@ -33,7 +33,15 @@ npm run dev
 | حرفي | amir-fathy@hirfa.eg | hirfa1234 |
 | عميل | sara@hirfa.eg | hirfa1234 |
 
-## الهوية
+## الهوية والأيقونات
+- **نظام أيقونات واحد** على شبكة 24×24 بخطوط هندسية موحّدة: `src/components/icons.tsx`
+  (يُستخدم في React وكمان يُرسم على Canvas لبطاقات الحرفيين).
+- **العلامة الجديدة**: مطرقة ومفتاح متقاطعان على بلاطة بلون الطين — مولّدة كـ PNG عبر
+  `node scripts/generate-brand.mjs` (أيقونات PWA بمقاسات 32/180/192/512 + maskable، اللوجو، OG).
+- **معاينة كل الأيقونات**: `node scripts/icon-sheet.mjs` → `tmp/icons.png`.
+- صفحة 404 بهوية الموقع: `src/app/not-found.tsx`.
+
+## الهوية (الأصول)
 أصول PNG مولّدة عبر `node scripts/generate-brand.mjs` (اللوجو + كلمة «حِرفتي» في صورة واحدة،
 أيقونات التطبيق، OG image).
 
