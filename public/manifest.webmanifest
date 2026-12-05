@@ -1,0 +1,26 @@
+{
+  "name": "حِرفتي — سوق ودليل الحرفيين",
+  "short_name": "حِرفتي",
+  "description": "ابحث عن أمهر الحرفيين بالقرب منك، قارن عروض الأسعار، واطلب خدمة بضغطة.",
+  "id": "/",
+  "start_url": "/?source=pwa",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "dir": "rtl",
+  "lang": "ar",
+  "background_color": "#f7f2e8",
+  "theme_color": "#17140f",
+  "categories": ["business", "lifestyle", "utilities"],
+  "icons": [
+    { "src": "/brand/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/brand/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/brand/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "حرفيين بالقرب منك", "url": "/nearby", "icons": [{ "src": "/brand/icon-192.png", "sizes": "192x192" }] },
+    { "name": "سوق الخدمات", "url": "/requests", "icons": [{ "src": "/brand/icon-192.png", "sizes": "192x192" }] },
+    { "name": "دليل الحرفيين", "url": "/craftsmen", "icons": [{ "src": "/brand/icon-192.png", "sizes": "192x192" }] },
+    { "name": "حسابي", "url": "/account", "icons": [{ "src": "/brand/icon-192.png", "sizes": "192x192" }] }
+  ]
+}

@@ -1,0 +1,182 @@
+import type { ReactNode } from "react";
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { logoutAction } from "@/app/actions/auth";
+import { CopyProfileLink } from "@/components/copy-link";
+import { Icon, Logo } from "@/components/icons";
+import { NotificationBell } from "@/components/notification-bell";
+import { getCurrentUser } from "@/lib/auth";
+import {
+  getCraftsmanByUserId,
+  getUnreadNotificationsCount,
+  getUserNotifications,
+} from "@/lib/data";
+import { getStaffForUser } from "@/lib/guard";
+import { ALL_PERMISSIONS, hasPermission, type PermissionKey } from "@/lib/permissions";
+import { cachedSettings } from "@/lib/cache";
+
+const NAV: Array<{
+  href: string;
+  label: string;
+  icon: string;
+  permission?: PermissionKey;
+}> = [
+  { href: "/dashboard", label: "نظرة عامة", icon: "chart" },
+  { href: "/dashboard/profile", label: "ملفي والمعرض والموقع", icon: "idcard", permission: "profile.edit" },
+  { href: "/dashboard/calendar", label: "التقويم والمواعيد", icon: "calendar", permission: "profile.edit" },
+  { href: "/dashboard/market", label: "سوق الطلبات والعروض", icon: "megaphone", permission: "quotes.manage" },
+  { href: "/dashboard/card", label: "بطاقتي", icon: "palette", permission: "card.edit" },
+  { href: "/dashboard/leads", label: "الطلبات المباشرة", icon: "chat", permission: "leads.view" },
+  { href: "/dashboard/reviews", label: "التقييمات", icon: "star", permission: "reviews.reply" },
+  { href: "/dashboard/team", label: "الطاقم والصلاحيات", icon: "users", permission: "team.view" },
+  { href: "/dashboard/subscription", label: "الاشتراك", icon: "crown", permission: "subscription.manage" },
+  { href: "/dashboard/craftsmen", label: "إدارة الحرفيين", icon: "tools", permission: "craftsmen.manage" },
+  { href: "/dashboard/users", label: "العملاء والحظر", icon: "users", permission: "users.manage" },
+  { href: "/dashboard/verifications", label: "طلبات التوثيق", icon: "shield", permission: "verifications.manage" },
+  { href: "/dashboard/requests", label: "طلبات السوق", icon: "briefcase", permission: "requests.manage" },
+  { href: "/dashboard/taxonomy", label: "التخصصات والمحافظات", icon: "pin", permission: "taxonomy.manage" },
+  { href: "/dashboard/ads", label: "الإعلانات", icon: "tag", permission: "ads.manage" },
+  { href: "/dashboard/plans", label: "الباقات والاشتراكات", icon: "crown", permission: "plans.manage" },
+  { href: "/dashboard/reports", label: "البلاغات والحماية", icon: "flag", permission: "reports.manage" },
+  { href: "/dashboard/analytics", label: "تحليلات المنصة", icon: "chart", permission: "analytics.view" },
+  { href: "/dashboard/settings", label: "إعدادات الموقع", icon: "gear", permission: "settings.manage" },
+];
+
+const ADMIN_ONLY_KEYS: PermissionKey[] = [
+  "plans.manage",
+  "craftsmen.manage",
+  "settings.manage",
+  "users.manage",
+  "verifications.manage",
+  "requests.manage",
+  "taxonomy.manage",
+  "ads.manage",
+  "reports.manage",
+  "analytics.view",
+];
+
+export default async function DashboardLayout({ children }: { children: ReactNode }) {
+  const user = await getCurrentUser();
+  if (!user) redirect("/login");
+  if (user.role === "customer") redirect("/account");
+
+  const [staffRow, craftsman, settings, notifs, unreadCount] = await Promise.all([
+    user.role === "staff" ? getStaffForUser(user.id) : Promise.resolve(null),
+    user.role === "craftsman" ? getCraftsmanByUserId(user.id) : Promise.resolve(null),
+    cachedSettings(),
+    getUserNotifications(user.id, 12),
+    getUnreadNotificationsCount(user.id),
+  ]);
+
+  const granted: string[] = user.role === "admin" ? ALL_PERMISSIONS : (staffRow?.permissions ?? []);
+
+  const items = NAV.filter((item) => {
+    if (!item.permission) return true;
+    if (user.role === "admin") {
+      // Admin sees admin tools + shared views, skips craftsman-only personal sections
+      if (["profile.edit", "card.edit", "quotes.manage", "leads.view", "subscription.manage"].includes(item.permission)) {
+        return false;
+      }
+      return true;
+    }
+    if (user.role === "craftsman") {
+      return !ADMIN_ONLY_KEYS.includes(item.permission);
+    }
+    return hasPermission(granted, item.permission);
+  });
+
+  return (
+    <div className="min-h-screen bg-sand-2">
+      <div className="mx-auto flex max-w-[92rem] flex-col lg:flex-row">
+        <aside className="shrink-0 border-b border-ink/10 bg-ink text-sand lg:sticky lg:top-0 lg:h-screen lg:w-72 lg:overflow-y-auto lg:border-b-0">
+          <div className="flex items-center justify-between p-5">
+            <Link href="/">
+              <Logo label={settings.siteName} variant="dark" />
+            </Link>
+            <span className="rounded-full border border-sand/20 px-2.5 py-1 text-[10px] font-bold">
+              {user.role === "admin"
+                ? "إدارة المنصة"
+                : user.role === "staff"
+                  ? "عضو طاقم"
+                  : craftsman?.accountType === "company"
+                    ? "شركة صيانة"
+                    : "حرفي"}
+            </span>
+          </div>
+
+          <nav className="space-y-1 px-3 pb-6">
+            {items.map((item) => (
+              <Link
+                key={item.href}
+                href={item.href}
+                className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-sand/70 transition-colors hover:bg-sand/10 hover:text-sand"
+              >
+                <Icon name={item.icon} className="size-4.5" />
+                {item.label}
+              </Link>
+            ))}
+            <Link
+              href="/craftsmen"
+              className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-sand/70 transition-colors hover:bg-sand/10 hover:text-sand"
+            >
+              <Icon name="search" className="size-4.5" />
+              الدليل العام
+            </Link>
+          </nav>
+
+          <div className="mt-auto hidden border-t border-sand/10 p-5 lg:block">
+            <div className="flex items-center gap-3">
+              <span className="grid size-10 place-items-center rounded-full bg-clay font-display font-bold text-white">
+                {user.name.slice(0, 1)}
+              </span>
+              <div className="min-w-0">
+                <p className="truncate text-sm font-semibold">{user.name}</p>
+                <p className="truncate text-[11px] text-sand/50" dir="ltr">
+                  {user.email}
+                </p>
+              </div>
+            </div>
+            <form action={logoutAction} className="mt-4">
+              <button type="submit" className="btn btn-ghost w-full justify-center text-xs text-sand">
+                <Icon name="lock" className="size-4" />
+                تسجيل الخروج
+              </button>
+            </form>
+          </div>
+        </aside>
+
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-ink/10 bg-sand px-5 py-4 lg:px-8">
+            <div>
+              <p className="text-xs text-ink-3">
+                {craftsman
+                  ? `ملف ${craftsman.name} — ${craftsman.craft} ${craftsman.verified ? "✓ موثّق" : ""}`
+                  : "لوحة تحكم إدارة المنصة"}
+              </p>
+              <p className="font-display text-lg">أهلاً {user.name.split(" ")[0]} 👋</p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              <NotificationBell items={notifs} unreadCount={unreadCount} />
+              {craftsman ? (
+                <>
+                  <CopyProfileLink slug={craftsman.slug} />
+                  <Link href={`/craftsmen/${craftsman.slug}`} className="btn btn-outline px-3 py-2 text-xs">
+                    <Icon name="eye" className="size-4" />
+                    صفحتي العامة
+                  </Link>
+                </>
+              ) : null}
+              <form action={logoutAction} className="lg:hidden">
+                <button type="submit" className="btn btn-ghost px-3 py-2 text-xs">
+                  خروج
+                </button>
+              </form>
+            </div>
+          </div>
+
+          <div className="p-5 lg:p-8">{children}</div>
+        </div>
+      </div>
+    </div>
+  );
+}

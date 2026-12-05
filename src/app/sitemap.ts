@@ -1,0 +1,49 @@
+import type { MetadataRoute } from "next";
+import { getCraftsmen, getSpecialties } from "@/lib/data";
+
+const base = process.env.NEXT_PUBLIC_SITE_URL ?? "https://hirfati.eg";
+
+export const revalidate = 3600;
+
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const [craftsmen, specialties] = await Promise.all([getCraftsmen({ limit: 500 }), getSpecialties(true)]);
+  const now = new Date();
+
+  const statics: MetadataRoute.Sitemap = [
+    "",
+    "/craftsmen",
+    "/nearby",
+    "/requests",
+    "/compare",
+    "/estimate",
+    "/emergency",
+    "/challenge",
+    "/materials",
+    "/help",
+    "/pricing",
+    "/join",
+    "/terms",
+    "/privacy",
+  ].map((path) => ({
+    url: `${base}${path}`,
+    lastModified: now,
+    changeFrequency: path === "" || path === "/craftsmen" ? "daily" : "weekly",
+    priority: path === "" ? 1 : path === "/craftsmen" || path === "/requests" ? 0.9 : 0.6,
+  }));
+
+  const profiles: MetadataRoute.Sitemap = craftsmen.map((c) => ({
+    url: `${base}/craftsmen/${c.slug}`,
+    lastModified: c.createdAt,
+    changeFrequency: "weekly",
+    priority: 0.8,
+  }));
+
+  const specialtyPages: MetadataRoute.Sitemap = specialties.map((s) => ({
+    url: `${base}/craftsmen?craft=${encodeURIComponent(s.name)}`,
+    lastModified: now,
+    changeFrequency: "daily",
+    priority: 0.7,
+  }));
+
+  return [...statics, ...profiles, ...specialtyPages];
+}

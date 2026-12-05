@@ -1,0 +1,662 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { BusinessCard, DEFAULT_CARD_STYLE, type CardStyle } from "@/components/business-card";
+import { CardDownload } from "@/components/card-download";
+import { CompareToggle } from "@/components/compare-bar";
+import { Stars } from "@/components/craftsman-card";
+import { FavoriteButton } from "@/components/favorite-button";
+import { Icon } from "@/components/icons";
+import { LeadForm } from "@/components/lead-form";
+import { ReportBox } from "@/components/report-box";
+import { ReviewForm } from "@/components/review-form";
+import { ShareRow } from "@/components/share-row";
+import { JsonLd } from "@/components/json-ld";
+import {
+  cachedCardDesign,
+  cachedCraftsman,
+  cachedDirectory,
+  cachedGallery,
+  cachedReviews,
+  cachedServices,
+} from "@/lib/cache";
+import { achievementsFor } from "@/lib/data";
+import { contrastText } from "@/lib/security";
+import { formatDate, phoneLink, whatsappLink } from "@/lib/utils";
+
+type Params = Promise<{ slug: string }>;
+
+function extractYoutubeEmbed(url: string): string | null {
+  try {
+    const parsed = new URL(url);
+    if (parsed.hostname.includes("youtube.com")) {
+      const v = parsed.searchParams.get("v");
+      return v ? `https://www.youtube.com/embed/${v}` : null;
+    }
+    if (parsed.hostname.includes("youtu.be")) {
+      const id = parsed.pathname.slice(1);
+      return id ? `https://www.youtube.com/embed/${id}` : null;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
+  const { slug } = await params;
+  const craftsman = await cachedCraftsman(slug);
+  if (!craftsman) return { title: "الحرفي غير موجود" };
+  return {
+    title: `${craftsman.name} — ${craftsman.craft} في ${craftsman.city}`,
+    description: craftsman.bio,
+    openGraph: {
+      title: `${craftsman.name} — ${craftsman.craft} في ${craftsman.city}`,
+      description: craftsman.bio,
+      images: [{ url: `/api/og/${slug}`, width: 1200, height: 630, alt: craftsman.name }],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: `${craftsman.name} — ${craftsman.craft}`,
+      description: craftsman.bio,
+      images: [`/api/og/${slug}`],
+    },
+  };
+}
+
+export default async function CraftsmanPage({ params }: { params: Params }) {
+  const { slug } = await params;
+  const craftsman = await cachedCraftsman(slug);
+  if (!craftsman) notFound();
+
+  const [services, gallery, reviews, design, sameCraft] = await Promise.all([
+    cachedServices(craftsman.id),
+    cachedGallery(craftsman.id),
+    cachedReviews(craftsman.id),
+    cachedCardDesign(craftsman.id),
+    cachedDirectory({ craft: craftsman.craft, limit: 4, sort: "top" }),
+  ]);
+  const others = sameCraft.filter((c) => c.id !== craftsman.id).slice(0, 3);
+
+  const cardStyle: CardStyle = design
+    ? {
+        template: design.template,
+        bgStart: design.bgStart,
+        bgEnd: design.bgEnd,
+        accent: design.accent,
+        textColor: design.textColor,
+        font: design.font,
+        icon: design.icon,
+        pattern: design.pattern,
+        tagline: design.tagline,
+        showPhone: design.showPhone,
+        showLocation: design.showLocation,
+        showRating: design.showRating,
+      }
+    : DEFAULT_CARD_STYLE;
+
+  const cardData = {
+    name: craftsman.name,
+    craft: craftsman.craft,
+    city: craftsman.city,
+    area: craftsman.area,
+    phone: craftsman.phone,
+    bio: craftsman.bio,
+    avatarUrl: craftsman.avatarUrl,
+    ratingTenths: craftsman.ratingTenths,
+    reviewsCount: craftsman.reviewsCount,
+    jobsDone: craftsman.jobsDone,
+    slug: craftsman.slug,
+    planName: craftsman.planName,
+    planBadge: craftsman.planBadge,
+  };
+
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "https://hirfati.eg";
+  const profileUrl = `${siteUrl}/craftsmen/${craftsman.slug}`;
+
+  const badges = [
+    craftsman.verified && { icon: "shield", label: "حرفي موثّق", hint: "تم التحقق من الهوية والورشة" },
+    craftsman.accountType === "company" && {
+      icon: "building",
+      label: "مؤسسة صيانة معتمدة",
+      hint: "حساب شركة متعددة الفنيين",
+    },
+    craftsman.ratingTenths >= 45 && {
+      icon: "crown",
+      label: "الأعلى تقييماً",
+      hint: "من أعلى الحرفيين تقييماً",
+    },
+    craftsman.responseMinutes <= 30 && {
+      icon: "zap",
+      label: "رد سريع",
+      hint: "بيرد على العملاء بسرعة",
+    },
+    craftsman.jobsDone >= 100 && {
+      icon: "medal",
+      label: "محترف معتمد",
+      hint: "أكثر من 100 شغل مكتمل",
+    },
+  ].filter(Boolean) as Array<{ icon: string; label: string; hint: string }>;
+
+  const photos = gallery.filter((g) => g.mediaType !== "video");
+  const videos = gallery.filter((g) => g.mediaType === "video");
+  const stories = [...gallery]
+    .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
+    .slice(0, 6);
+  const achievements = achievementsFor(craftsman);
+  const avail = craftsman.availability;
+  const siteBase = process.env.NEXT_PUBLIC_SITE_URL ?? "https://hirfati.eg";
+
+  return (
+    <>
+      <JsonLd
+        data={{
+          "@context": "https://schema.org",
+          "@type": "LocalBusiness",
+          name: craftsman.name,
+          description: craftsman.bio,
+          image: `${siteBase}${craftsman.avatarUrl}`,
+          url: `${siteBase}/craftsmen/${craftsman.slug}`,
+          telephone: craftsman.phone,
+          address: {
+            "@type": "PostalAddress",
+            addressLocality: craftsman.city,
+            addressRegion: craftsman.city,
+            addressCountry: "EG",
+          },
+          areaServed: craftsman.serviceCities?.length ? craftsman.serviceCities : [craftsman.city],
+          aggregateRating:
+            craftsman.reviewsCount > 0
+              ? {
+                  "@type": "AggregateRating",
+                  ratingValue: (craftsman.ratingTenths / 10).toFixed(1),
+                  reviewCount: craftsman.reviewsCount,
+                }
+              : undefined,
+        }}
+      />
+      <div className="border-b border-ink/10 bg-ink">
+        <div className="shell flex items-center gap-2 py-3 text-xs text-sand/60">
+          <Link href="/" className="hover:text-sand">
+            الرئيسية
+          </Link>
+          <Icon name="arrowLeft" className="size-3" />
+          <Link href="/craftsmen" className="hover:text-sand">
+            الحرفيون
+          </Link>
+          <Icon name="arrowLeft" className="size-3" />
+          <span className="text-sand">{craftsman.name}</span>
+        </div>
+      </div>
+
+      <section className="relative">
+        <div className="relative h-56 overflow-hidden sm:h-72">
+          {craftsman.coverUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
+              src={craftsman.coverUrl}
+              alt=""
+              loading="lazy"
+              className="h-full w-full object-cover opacity-60"
+            />
+          ) : (
+            <div className="dotted h-full w-full bg-sand-2" />
+          )}
+          <div className="absolute inset-0 bg-gradient-to-t from-ink via-ink/60 to-ink/30" />
+        </div>
+
+        <div className="shell relative pb-10">
+          <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
+            <div className="flex flex-col gap-5 sm:flex-row sm:items-end">
+              <div className="relative z-10 -mt-16 size-32 overflow-hidden rounded-3xl border-4 border-sand bg-sand shadow-pop sm:-mt-20">
+                {craftsman.avatarUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={craftsman.avatarUrl}
+                    alt={craftsman.name}
+                    loading="lazy"
+                    className="h-full w-full object-cover"
+                  />
+                ) : null}
+              </div>
+
+              <div className="pb-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <h1 className="text-3xl sm:text-4xl">{craftsman.name}</h1>
+                  {craftsman.verified ? (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-ink px-2.5 py-1 text-[11px] font-semibold text-sand">
+                      <Icon name="shield" className="size-3.5 text-clay-2" />
+                      موثّق
+                    </span>
+                  ) : null}
+                  <span
+                    className="rounded-full px-2.5 py-1 text-[11px] font-bold"
+                    style={{
+                      background: craftsman.planAccent,
+                      color: contrastText(craftsman.planAccent),
+                    }}
+                  >
+                    {craftsman.planBadge || craftsman.planName}
+                  </span>
+                </div>
+
+                <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-ink-2">
+                  <span className="flex items-center gap-1.5">
+                    <Icon name="tools" className="size-4 text-clay" />
+                    {craftsman.craft}
+                  </span>
+                  <span className="flex items-center gap-1.5">
+                    <Icon name="pin" className="size-4 text-clay" />
+                    {craftsman.city}
+                    {craftsman.area ? ` — ${craftsman.area}` : ""}
+                  </span>
+                  <Stars tenths={craftsman.ratingTenths} />
+                  <span className="text-ink-3">({craftsman.reviewsCount} تقييم)</span>
+                </p>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <a href={phoneLink(craftsman.phone)} className="btn btn-clay">
+                <Icon name="phone" className="size-4" />
+                اتصل دلوقتي
+              </a>
+              <a
+                href={whatsappLink(
+                  craftsman.whatsapp || craftsman.phone,
+                  `أهلاً ${craftsman.name}، شفت ملفك على حِرفتي`,
+                )}
+                target="_blank"
+                rel="noreferrer"
+                className="btn btn-outline"
+              >
+                <Icon name="whatsapp" className="size-4" />
+                واتساب
+              </a>
+              <FavoriteButton craftsmanId={craftsman.id} />
+              <CompareToggle slug={craftsman.slug} name={craftsman.name} className="px-3 py-2.5 text-xs" />
+            </div>
+          </div>
+
+          {badges.length ? (
+            <div className="mt-6 flex flex-wrap gap-2">
+              {badges.map((badge) => (
+                <span key={badge.label} className="chip" title={badge.hint}>
+                  <Icon name={badge.icon} className="size-4 text-clay" />
+                  {badge.label}
+                </span>
+              ))}
+              {craftsman.showOnMap && craftsman.locationConsent ? (
+                <a
+                  href={`https://www.google.com/maps/search/?api=1&query=${craftsman.lat},${craftsman.lng}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="chip hover:border-clay"
+                  title="موقع تقريبي فقط"
+                >
+                  <Icon name="pin" className="size-4 text-clay" />
+                  الموقع التقريبي على الخريطة
+                </a>
+              ) : null}
+            </div>
+          ) : null}
+
+          {achievements.length ? (
+            <div className="card mt-6 p-5">
+              <h2 className="flex items-center gap-2 text-lg">
+                <Icon name="medal" className="size-5 text-gold" />
+                حائط الإنجازات
+              </h2>
+              <div className="mt-3 flex flex-wrap gap-2">
+                {achievements.map((a) => (
+                  <span key={a.label} className="chip border-gold/40 bg-gold/10" title={a.hint}>
+                    <Icon name={a.icon} className="size-4 text-clay" />
+                    {a.label}
+                  </span>
+                ))}
+              </div>
+            </div>
+          ) : null}
+        </div>
+      </section>
+
+      <section className="shell grid gap-10 pb-16 lg:grid-cols-[1.6fr_1fr]">
+        <div className="space-y-10">
+          {/* About + Stats + Availability */}
+          <div className="card p-6 sm:p-8">
+            <h2 className="text-2xl">عن صاحب الحرفة</h2>
+            <p className="mt-4 leading-9 text-ink-2">{craftsman.description || craftsman.bio}</p>
+
+            <dl className="mt-8 grid gap-4 sm:grid-cols-3">
+              {[
+                { icon: "briefcase", label: "أعمال مكتملة", value: `${craftsman.jobsDone}` },
+                { icon: "clock", label: "سنين الخبرة", value: `${craftsman.yearsExperience} سنة` },
+                {
+                  icon: "zap",
+                  label: "وقت الرد",
+                  value: craftsman.responseMinutes <= 30 ? "أقل من نص ساعة" : "خلال ساعة",
+                },
+              ].map((item) => (
+                <div key={item.label} className="rounded-2xl bg-sand-2 p-4">
+                  <Icon name={item.icon} className="size-5 text-clay" />
+                  <dt className="mt-2 text-xs text-ink-3">{item.label}</dt>
+                  <dd className="font-display text-xl">{item.value}</dd>
+                </div>
+              ))}
+            </dl>
+
+            {avail ? (
+              <div className="mt-6 rounded-2xl border border-ink/10 bg-sand-2 p-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="flex items-center gap-2 font-semibold">
+                    <Icon name="calendar" className="size-4 text-clay" />
+                    مواعيد العمل والتوفر
+                  </span>
+                  <div className="flex flex-wrap gap-2">
+                    <span
+                      className={`chip text-[11px] ${
+                        avail.availableNow ? "border-olive/40 text-olive" : "border-clay/40 text-clay"
+                      }`}
+                    >
+                      {avail.availableNow ? "متاح لاستقبال الطلبات اليوم" : "مشغول حالياً"}
+                    </span>
+                    {avail.emergency24h ? (
+                      <span className="chip border-clay/40 bg-clay/10 text-[11px] text-clay">
+                        طوارئ 24 ساعة
+                      </span>
+                    ) : null}
+                  </div>
+                </div>
+                <p className="mt-2 text-sm text-ink-2">
+                  الأيام: {avail.days.join("، ")} • من <span dir="ltr">{avail.from}</span> إلى{" "}
+                  <span dir="ltr">{avail.to}</span>
+                </p>
+                {avail.note ? <p className="mt-1 text-xs text-ink-3">{avail.note}</p> : null}
+              </div>
+            ) : null}
+          </div>
+
+          {/* Services */}
+          <div>
+            <h2 className="text-2xl">الخدمات والأسعار</h2>
+            <div className="mt-5 grid gap-4 sm:grid-cols-2">
+              {services.map((service) => (
+                <div key={service.id} className="card card-hover p-5">
+                  <div className="flex items-start justify-between gap-3">
+                    <h3 className="text-lg">{service.title}</h3>
+                    <span className="shrink-0 rounded-full bg-clay/10 px-3 py-1 text-sm font-bold text-clay">
+                      {service.discountPercent > 0 ? (
+                        <>
+                          <s className="me-1 opacity-60">{service.price.toLocaleString("ar-EG")}</s>
+                          {Math.round(service.price * (1 - service.discountPercent / 100)).toLocaleString("ar-EG")} ج.م
+                        </>
+                      ) : (
+                        <>{service.price.toLocaleString("ar-EG")} ج.م</>
+                      )}
+                    </span>
+                  </div>
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    {service.discountPercent > 0 ? (
+                      <span className="chip border-clay/40 bg-clay/10 text-[10px] text-clay">
+                        <Icon name="tag" className="size-3" /> خصم {service.discountPercent}%
+                      </span>
+                    ) : null}
+                    {service.warrantyMonths > 0 ? (
+                      <span className="chip border-olive/40 bg-olive/10 text-[10px] text-olive">
+                        <Icon name="shield" className="size-3" /> ضمان {service.warrantyMonths} شهر
+                      </span>
+                    ) : null}
+                  </div>
+                  <p className="mt-2 text-sm leading-7 text-ink-2">{service.description}</p>
+                  <p className="mt-3 flex items-center gap-2 text-xs text-ink-3">
+                    <Icon name="clock" className="size-3.5" />
+                    {service.duration || "المدة بتحدد بعد المعاينة"} • {service.unit}
+                  </p>
+                </div>
+              ))}
+              {!services.length ? (
+                <p className="text-ink-3">الحرفي لسه بيضيف خدماته، كلّمه على الواتساب.</p>
+              ) : null}
+            </div>
+          </div>
+
+          {/* Gallery: Photos & Videos */}
+          {photos.length || videos.length ? (
+            <div className="space-y-6">
+              {photos.length ? (
+                <div>
+                  <h2 className="text-2xl">معرض الصور — قبل وبعد</h2>
+                  <div className="mt-5 grid grid-cols-2 gap-4 sm:grid-cols-3">
+                    {photos.map((item) => (
+                      <div
+                        key={item.id}
+                        className="group relative aspect-square overflow-hidden rounded-2xl border border-ink/10"
+                      >
+                        {item.beforeUrl ? (
+                          <div className="grid h-full w-full grid-cols-2">
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img src={item.beforeUrl} alt="قبل" className="h-full w-full object-cover" loading="lazy" />
+                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                            <img src={item.url} alt="بعد" className="h-full w-full object-cover" loading="lazy" />
+                          </div>
+                        ) : (
+                          /* eslint-disable-next-line @next/next/no-img-element */
+                          <img
+                            src={item.url}
+                            alt={item.caption || "شغل الحرفي"}
+                            className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-110"
+                            loading="lazy"
+                          />
+                        )}
+                        {item.beforeUrl ? (
+                          <span className="absolute inset-x-0 top-0 flex justify-between px-2 py-1 text-[10px] font-bold text-sand">
+                            <span className="rounded bg-ink/75 px-1.5">قبل</span>
+                            <span className="rounded bg-olive/85 px-1.5">بعد</span>
+                          </span>
+                        ) : null}
+                        {item.caption ? (
+                          <span className="absolute inset-x-0 bottom-0 bg-ink/75 px-3 py-1.5 text-[11px] text-sand">
+                            {item.caption}
+                          </span>
+                        ) : null}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ) : null}
+
+              {stories.length > 1 ? (
+                <div>
+                  <h2 className="text-2xl">قصص من الورشة</h2>
+                  <div className="mt-4 flex gap-3 overflow-x-auto pb-2">
+                    {stories.map((s) => (
+                      <div key={`story-${s.id}`} className="w-36 shrink-0">
+                        <div className="aspect-[3/4] overflow-hidden rounded-2xl border-2 border-ink/10 bg-ink">
+                          {s.mediaType === "video" ? (
+                            <div className="grid h-full place-items-center text-sand">
+                              <Icon name="video" className="size-8 text-clay-2" />
+                            </div>
+                          ) : (
+                            /* eslint-disable-next-line @next/next/no-img-element */
+                            <img src={s.url} alt="" className="h-full w-full object-cover" loading="lazy" />
+                          )}
+                        </div>
+                        <p className="mt-1 truncate text-[11px] text-ink-3">{s.caption || "من يوميات الشغل"}</p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ) : null}
+
+              {videos.length ? (
+                <div>
+                  <h2 className="text-2xl">فيديوهات من الموقع</h2>
+                  <div className="mt-4 grid gap-4 sm:grid-cols-2">
+                    {videos.map((vid) => {
+                      const yt = extractYoutubeEmbed(vid.url);
+                      return (
+                        <div key={vid.id} className="card overflow-hidden p-3">
+                          {yt ? (
+                            <iframe
+                              src={yt}
+                              title={vid.caption || "فيديو من شغل الحرفي"}
+                              className="aspect-video w-full rounded-xl"
+                              allowFullScreen
+                            />
+                          ) : (
+                            <video
+                              src={vid.url}
+                              controls
+                              preload="metadata"
+                              className="aspect-video w-full rounded-xl bg-ink"
+                            />
+                          )}
+                          {vid.caption ? (
+                            <p className="mt-2 text-xs font-semibold text-ink-2">{vid.caption}</p>
+                          ) : null}
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              ) : null}
+            </div>
+          ) : null}
+
+          {/* Reviews */}
+          <div>
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h2 className="text-2xl">آراء وتقييمات العملاء</h2>
+              <span className="text-sm text-ink-3">{reviews.length} تقييم</span>
+            </div>
+
+            <div className="mt-5 space-y-4">
+              {reviews.map((review) => (
+                <div key={review.id} className="card p-6">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-3">
+                      <span className="grid size-10 place-items-center rounded-full bg-clay/12 font-display font-bold text-clay">
+                        {review.authorName.slice(0, 1)}
+                      </span>
+                      <div>
+                        <p className="flex flex-wrap items-center gap-2 font-semibold">
+                          {review.authorName}
+                          {review.verifiedJob ? (
+                            <span className="chip border-olive/40 bg-olive/10 text-[10px] text-olive">
+                              تجربة مكتملة موثّقة ✓
+                            </span>
+                          ) : null}
+                        </p>
+                        <p className="text-xs text-ink-3">{formatDate(review.createdAt)}</p>
+                      </div>
+                    </div>
+                    <span className="flex items-center gap-1 text-sm font-semibold">
+                      {Array.from({ length: review.rating }).map((_, i) => (
+                        <Icon key={i} name="star" className="size-4 text-gold" filled />
+                      ))}
+                    </span>
+                  </div>
+                  <p className="mt-4 leading-8 text-ink-2">{review.comment}</p>
+                  {review.reply ? (
+                    <p className="mt-4 rounded-xl bg-sand-2 p-4 text-sm leading-7 text-ink-2">
+                      <span className="font-semibold">رد {craftsman.name}: </span>
+                      {review.reply}
+                    </p>
+                  ) : null}
+                </div>
+              ))}
+              {!reviews.length ? (
+                <p className="text-ink-3">لسه مفيش تقييمات — كن أول اللي يكتب رأيه.</p>
+              ) : null}
+            </div>
+
+            <div className="card mt-6 p-6">
+              <h3 className="text-xl">اشتغلت مع {craftsman.name}؟ أضف تقييمك</h3>
+              <div className="mt-4">
+                <ReviewForm craftsmanId={craftsman.id} />
+              </div>
+            </div>
+
+            <div className="mt-4">
+              <ReportBox
+                targetType="craftsman"
+                targetId={craftsman.id}
+                craftsmanId={craftsman.id}
+                label="إبلاغ عن حساب وهمي أو مخالفة"
+              />
+            </div>
+          </div>
+        </div>
+
+        <aside className="space-y-6 lg:sticky lg:top-24 lg:self-start">
+          <div className="card p-6">
+            <h2 className="text-xl">اطلب الخدمة مباشرة</h2>
+            <p className="mt-1 text-sm text-ink-3">
+              اوصف المشكلة وأرفق صورها وهيتواصل معاك {craftsman.name} على طول.
+            </p>
+            <div className="mt-5">
+              <LeadForm
+                craftsmanId={craftsman.id}
+                services={services.map((s) => ({ id: s.id, title: s.title, price: s.price }))}
+              />
+            </div>
+          </div>
+
+          <div className="card p-6">
+            <div className="flex items-center justify-between">
+              <h2 className="text-xl">بطاقة الحرفي</h2>
+              <span className="chip text-[11px]">PNG</span>
+            </div>
+            <p className="mt-1 text-sm text-ink-3">
+              نزّل البطاقة وشاركها على واتساب وفيسبوك وتيك توك.
+            </p>
+            <div className="mt-5">
+              <BusinessCard data={cardData} style={cardStyle} />
+            </div>
+            <div className="mt-4">
+              <CardDownload data={cardData} style={cardStyle} className="w-full" />
+            </div>
+            <div className="mt-4 border-t border-ink/10 pt-4">
+              <p className="mb-2 text-xs font-semibold text-ink-3">شارك الملف الشخصي</p>
+              <ShareRow
+                url={profileUrl}
+                title={`${craftsman.name} — ${craftsman.craft}`}
+                text={`${craftsman.name}، ${craftsman.craft} في ${craftsman.city}. شوف ملفه على حِرفتي`}
+                phone={craftsman.phone}
+              />
+            </div>
+          </div>
+
+          <div className="card bg-ink p-6 text-sand">
+            <h2 className="text-xl">حرفيون في نفس التخصص</h2>
+            <p className="mt-2 text-sm leading-7 text-sand/70">
+              قارن أو شوف اختيارات تانية في {craftsman.craft}:
+            </p>
+            <ul className="mt-4 space-y-2">
+              {(others.length ? others : sameCraft.slice(0, 3)).map((other) => (
+                <li key={other.id}>
+                  <Link
+                    href={`/craftsmen/${other.slug}`}
+                    className="flex items-center justify-between rounded-xl border border-sand/15 bg-sand/5 px-3 py-2.5 text-sm transition-colors hover:border-clay-2"
+                  >
+                    <span className="font-semibold">{other.name}</span>
+                    <span className="flex items-center gap-1 text-xs text-sand/60">
+                      <Icon name="star" className="size-3.5 text-gold" filled />
+                      {(other.ratingTenths / 10).toFixed(1)}
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+            <Link
+              href={`/craftsmen?craft=${encodeURIComponent(craftsman.craft)}`}
+              className="btn btn-clay mt-5 w-full"
+            >
+              كل حرفيي {craftsman.craft}
+            </Link>
+          </div>
+        </aside>
+      </section>
+    </>
+  );
+}

@@ -1,0 +1,130 @@
+import type { Metadata, Viewport } from "next";
+import type { ReactNode } from "react";
+
+import "@fontsource/ibm-plex-sans-arabic/400.css";
+import "@fontsource/ibm-plex-sans-arabic/500.css";
+import "@fontsource/ibm-plex-sans-arabic/600.css";
+import "@fontsource/ibm-plex-sans-arabic/700.css";
+import "@fontsource/reem-kufi/400.css";
+import "@fontsource/reem-kufi/600.css";
+import "@fontsource/reem-kufi/700.css";
+import "@fontsource/tajawal/400.css";
+import "@fontsource/tajawal/500.css";
+import "@fontsource/tajawal/700.css";
+import "./globals.css";
+
+import { JsonLd } from "@/components/json-ld";
+import { ServiceWorkerRegister } from "@/components/pwa";
+import { ensureSeeded } from "@/lib/seed";
+import { cachedSettings } from "@/lib/cache";
+
+const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://hirfati.eg";
+
+export async function generateMetadata(): Promise<Metadata> {
+  const settings = await cachedSettings();
+  const verification = settings.googleVerification || process.env.GOOGLE_SITE_VERIFICATION || "";
+  return {
+    metadataBase: new URL(SITE_URL),
+    title: {
+      default: `${settings.siteName} | سوق ودليل أصحاب الحرف في مصر`,
+      template: `%s | ${settings.siteName}`,
+    },
+    description:
+      "ابحث عن أمهر الحرفيين وشركات الصيانة بالقرب منك، قارن الأسعار والتقييمات، اطلب خدمة وأرفق الصور واستقبل عروض أسعار من حرفيين موثّقين.",
+    keywords: ["حرفتي", "حرفيين", "حرفيين بالقرب منك", "نجار", "سباك", "كهربائي", "صيانة", "عروض أسعار", "مصر"],
+    applicationName: settings.siteName,
+    manifest: "/manifest.webmanifest",
+    alternates: { canonical: "/" },
+    icons: {
+      icon: [
+        { url: "/brand/favicon-32.png", sizes: "32x32", type: "image/png" },
+        { url: "/brand/icon-192.png", sizes: "192x192", type: "image/png" },
+      ],
+      apple: [{ url: "/brand/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
+    },
+    appleWebApp: {
+      capable: true,
+      title: settings.siteName,
+      statusBarStyle: "default",
+    },
+    openGraph: {
+      title: `${settings.siteName} | سوق ودليل أصحاب الحرف في مصر`,
+      description:
+        "حرفيين بالقرب منك • عروض أسعار • مقارنة • توثيق • حجز مواعيد • ضمان خدمة",
+      type: "website",
+      locale: "ar_EG",
+      siteName: settings.siteName,
+      images: [{ url: "/brand/og-image.png", width: 1200, height: 630, alt: settings.siteName }],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: `${settings.siteName} | سوق ودليل أصحاب الحرف في مصر`,
+      description: "اطلب خدمة واستقبل عروض أسعار خلال دقائق من حرفيين موثّقين.",
+      images: ["/brand/og-image.png"],
+    },
+    verification: verification ? { google: verification } : undefined,
+    robots: { index: true, follow: true },
+  };
+}
+
+export const viewport: Viewport = {
+  themeColor: "#17140f",
+  width: "device-width",
+  initialScale: 1,
+};
+
+export default async function RootLayout({ children }: { children: ReactNode }) {
+  await ensureSeeded();
+  const settings = await cachedSettings();
+
+  return (
+    <html
+      lang="ar"
+      dir="rtl"
+      style={
+        {
+          "--brand": settings.primary,
+          "--brand-2": settings.secondary,
+          "--ink": settings.ink,
+          "--sand": settings.sand,
+        } as React.CSSProperties
+      }
+    >
+      <body className="min-h-screen bg-sand text-ink antialiased">
+        <JsonLd
+          data={[
+            {
+              "@context": "https://schema.org",
+              "@type": "Organization",
+              name: settings.siteName,
+              url: SITE_URL,
+              logo: `${SITE_URL}/brand/icon-512.png`,
+              image: `${SITE_URL}/brand/og-image.png`,
+              contactPoint: {
+                "@type": "ContactPoint",
+                telephone: settings.phone,
+                contactType: "customer service",
+                areaServed: "EG",
+                availableLanguage: "Arabic",
+              },
+            },
+            {
+              "@context": "https://schema.org",
+              "@type": "WebSite",
+              name: settings.siteName,
+              url: SITE_URL,
+              inLanguage: "ar",
+              potentialAction: {
+                "@type": "SearchAction",
+                target: `${SITE_URL}/craftsmen?q={search_term_string}`,
+                "query-input": "required name=search_term_string",
+              },
+            },
+          ]}
+        />
+        <ServiceWorkerRegister />
+        {children}
+      </body>
+    </html>
+  );
+}
