@@ -30,7 +30,6 @@ import { hashPassword, isValidEmail, normalizeEmail } from "@/lib/auth";
 import { cityCoords } from "@/lib/design";
 import { requirePermission } from "@/lib/guard";
 import { roleDefaults } from "@/lib/permissions";
-import { logAdminAction } from "@/lib/audit";
 import { rateLimit } from "@/lib/rate-limit";
 import { isSafeMediaUrl, isSafeYoutubeUrl, sanitizeText } from "@/lib/security";
 import { DEFAULT_SETTINGS, type SiteSettings } from "@/lib/settings";
@@ -894,32 +893,24 @@ export async function deleteAdAction(formData: FormData) {
 /* -------------------------- subscription -------------------------- */
 
 export async function changeSubscriptionAction(formData: FormData) {
-  const { user, permissions } = await requirePermission("subscription.manage");
+  const { user } = await requirePermission("subscription.manage");
   const planId = num(formData, "planId", 0);
-  if (!planId) return;
-
-  const [chosenPlan] = await db.select().from(plans).where(eq(plans.id, planId)).limit(1);
-  if (!chosenPlan || !chosenPlan.active) return;
-
-  // Paid plans can never be self-activated: they require an approved wallet
-  // transfer reviewed by the owner. Only free plans switch instantly.
-  if (chosenPlan.price > 0) {
-    const { redirect } = await import("next/navigation");
-    void user;
-    void permissions;
-    redirect(`/checkout?plan=${encodeURIComponent(chosenPlan.slug)}`);
-  }
-
   const craftsman = await db
     .select({ id: craftsmen.id })
     .from(craftsmen)
     .where(eq(craftsmen.userId, user.id))
     .limit(1);
-  if (!craftsman[0]) return;
+  if (!craftsman[0] || !planId) return;
 
+  const [chosenPlan] = await db.select().from(plans).where(eq(plans.id, planId)).limit(1);
   await db
     .update(craftsmen)
-    .set({ planId, accountType: "individual", featuredOrder: 0, featured: false })
+    .set({
+      planId,
+      accountType: chosenPlan?.category === "company" ? "company" : "individual",
+      featuredOrder: chosenPlan?.searchBoost ?? 0,
+      featured: (chosenPlan?.searchBoost ?? 0) >= 60,
+    })
     .where(eq(craftsmen.id, craftsman[0].id));
 
   const existing = await db
@@ -931,19 +922,17 @@ export async function changeSubscriptionAction(formData: FormData) {
   if (existing.length) {
     await db
       .update(subscriptions)
-      .set({ planId, status: "active", endsAt: null })
+      .set({ planId, status: "active", endsAt: new Date(Date.now() + 30 * 86_400_000) })
       .where(eq(subscriptions.id, existing[0].id));
   } else {
-    await db.insert(subscriptions).values({ craftsmanId: craftsman[0].id, planId, status: "active" });
+    await db.insert(subscriptions).values({
+      craftsmanId: craftsman[0].id,
+      planId,
+      status: "active",
+      endsAt: new Date(Date.now() + 30 * 86_400_000),
+      autoRenew: true,
+    });
   }
-
-  await logAdminAction({
-    actorId: user.id,
-    actorRole: "craftsman",
-    action: "subscription.switch_free",
-    targetType: "plan",
-    targetId: planId,
-  });
 
   revalidatePath("/dashboard/subscription");
   revalidatePath("/dashboard");

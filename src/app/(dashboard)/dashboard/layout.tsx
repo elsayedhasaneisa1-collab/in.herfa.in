@@ -12,9 +12,8 @@ import {
   getUserNotifications,
 } from "@/lib/data";
 import { getStaffForUser } from "@/lib/guard";
-import { normalizeRole, PLATFORM_ONLY_KEYS, resolvePermissions, type PermissionKey } from "@/lib/permissions";
+import { ALL_PERMISSIONS, hasPermission, type PermissionKey } from "@/lib/permissions";
 import { cachedSettings } from "@/lib/cache";
-import { paymentsAwaitingReview } from "@/lib/payments";
 
 const NAV: Array<{
   href: string;
@@ -40,39 +39,50 @@ const NAV: Array<{
   { href: "/dashboard/plans", label: "الباقات والاشتراكات", icon: "crown", permission: "plans.manage" },
   { href: "/dashboard/reports", label: "البلاغات والحماية", icon: "flag", permission: "reports.manage" },
   { href: "/dashboard/analytics", label: "تحليلات المنصة", icon: "chart", permission: "analytics.view" },
-  { href: "/dashboard/payments", label: "مراجعة المدفوعات", icon: "wallet", permission: "payments.manage" },
-  { href: "/dashboard/payment-methods", label: "وسائل الدفع", icon: "building", permission: "payment_methods.manage" },
-  { href: "/dashboard/security", label: "الأمان والسجل", icon: "shield", permission: "security.view" },
-  { href: "/dashboard/admins", label: "المدراء والصلاحيات", icon: "users", permission: "admins.manage" },
   { href: "/dashboard/settings", label: "إعدادات الموقع", icon: "gear", permission: "settings.manage" },
 ];
 
-const ADMIN_ONLY_KEYS: PermissionKey[] = PLATFORM_ONLY_KEYS;
+const ADMIN_ONLY_KEYS: PermissionKey[] = [
+  "plans.manage",
+  "craftsmen.manage",
+  "settings.manage",
+  "users.manage",
+  "verifications.manage",
+  "requests.manage",
+  "taxonomy.manage",
+  "ads.manage",
+  "reports.manage",
+  "analytics.view",
+];
 
 export default async function DashboardLayout({ children }: { children: ReactNode }) {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
   if (user.role === "customer") redirect("/account");
 
-  const role = normalizeRole(user.role);
   const [staffRow, craftsman, settings, notifs, unreadCount] = await Promise.all([
-    role === "admin" || role === "moderator" ? getStaffForUser(user.id) : Promise.resolve(null),
-    role === "craftsman" ? getCraftsmanByUserId(user.id) : Promise.resolve(null),
+    user.role === "staff" ? getStaffForUser(user.id) : Promise.resolve(null),
+    user.role === "craftsman" ? getCraftsmanByUserId(user.id) : Promise.resolve(null),
     cachedSettings(),
     getUserNotifications(user.id, 12),
     getUnreadNotificationsCount(user.id),
   ]);
 
-  const granted = new Set<string>(
-    resolvePermissions({ role, staffPermissions: staffRow?.permissions ?? null }),
-  );
-
-  const pendingPayments = granted.has("payments.manage") ? await paymentsAwaitingReview() : 0;
+  const granted: string[] = user.role === "admin" ? ALL_PERMISSIONS : (staffRow?.permissions ?? []);
 
   const items = NAV.filter((item) => {
     if (!item.permission) return true;
-    if (role === "craftsman") return !ADMIN_ONLY_KEYS.includes(item.permission);
-    return granted.has(item.permission);
+    if (user.role === "admin") {
+      // Admin sees admin tools + shared views, skips craftsman-only personal sections
+      if (["profile.edit", "card.edit", "quotes.manage", "leads.view", "subscription.manage"].includes(item.permission)) {
+        return false;
+      }
+      return true;
+    }
+    if (user.role === "craftsman") {
+      return !ADMIN_ONLY_KEYS.includes(item.permission);
+    }
+    return hasPermission(granted, item.permission);
   });
 
   return (
@@ -84,15 +94,13 @@ export default async function DashboardLayout({ children }: { children: ReactNod
               <Logo label={settings.siteName} variant="dark" />
             </Link>
             <span className="rounded-full border border-sand/20 px-2.5 py-1 text-[10px] font-bold">
-              {role === "owner"
-                ? "مالك المنصة"
-                : role === "admin"
-                  ? "مدير"
-                  : role === "moderator"
-                    ? "مشرف"
-                    : craftsman?.accountType === "company"
-                      ? "شركة صيانة"
-                      : "حرفي"}
+              {user.role === "admin"
+                ? "إدارة المنصة"
+                : user.role === "staff"
+                  ? "عضو طاقم"
+                  : craftsman?.accountType === "company"
+                    ? "شركة صيانة"
+                    : "حرفي"}
             </span>
           </div>
 
@@ -143,7 +151,7 @@ export default async function DashboardLayout({ children }: { children: ReactNod
               <p className="text-xs text-ink-3">
                 {craftsman
                   ? `ملف ${craftsman.name} — ${craftsman.craft} ${craftsman.verified ? "✓ موثّق" : ""}`
-                  : "لوحة تحكم المنصة"}
+                  : "لوحة تحكم إدارة المنصة"}
               </p>
               <p className="font-display text-lg">أهلاً {user.name.split(" ")[0]} 👋</p>
             </div>

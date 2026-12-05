@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { AdBanner } from "@/components/ad-banner";
 import { CraftsmanCard } from "@/components/craftsman-card";
-import { Icon } from "@/components/icons";
+import { Icon, IconBadge } from "@/components/icons";
 import { NearestButton } from "@/components/nearest-button";
 import { Reveal } from "@/components/reveal";
 import { cachedAds, cachedDirectory, cachedLocations, cachedSpecialties } from "@/lib/cache";
@@ -177,21 +177,36 @@ export default async function CraftsmenPage({ searchParams }: { searchParams: Se
 
           {/* Quick Filters */}
           <div className="mt-6 flex flex-wrap gap-2">
-            <Link href={`/craftsmen${queryString({ craft: "" })}`} className="chip hover:border-clay">
+            <Link
+              href={`/craftsmen${queryString({ craft: "" })}`}
+              className={`chip gap-1.5 transition-all hover:border-clay ${
+                !craft ? "border-ink bg-ink text-sand" : ""
+              }`}
+            >
+              <Icon name="tools" className="size-3.5" />
               كل التخصصات
             </Link>
-            {specialties.map((item) => (
-              <Link
-                key={item.id}
-                href={`/craftsmen${queryString({ craft: item.name })}`}
-                className={`chip transition-colors hover:border-clay ${
-                  craft === item.name ? "border-clay bg-clay text-white" : ""
-                }`}
-              >
-                <Icon name={item.icon} className="size-3.5" />
-                {item.name}
-              </Link>
-            ))}
+            {specialties.map((item) => {
+              const active = craft === item.name;
+              return (
+                <Link
+                  key={item.id}
+                  href={`/craftsmen${queryString({ craft: item.name })}`}
+                  className={`chip gap-1.5 py-1 pr-1.5 pl-3 transition-all hover:-translate-y-0.5 hover:border-clay ${
+                    active ? "border-clay bg-clay text-white shadow-soft" : ""
+                  }`}
+                >
+                  {active ? (
+                    <span className="grid size-6 place-items-center rounded-full bg-white/20 text-white">
+                      <Icon name={item.icon} className="size-3.5" />
+                    </span>
+                  ) : (
+                    <IconBadge name={item.icon} size="sm" tone="auto" className="size-6 rounded-full" />
+                  )}
+                  <span className="font-semibold">{item.name}</span>
+                </Link>
+              );
+            })}
           </div>
 
           <div className="mt-4 flex flex-wrap items-center gap-2">

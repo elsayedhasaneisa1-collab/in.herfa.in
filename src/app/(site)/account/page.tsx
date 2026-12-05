@@ -8,9 +8,6 @@ import {
   updateCustomerRequestStatusAction,
 } from "@/app/actions/public";
 import { CraftsmanCard } from "@/components/craftsman-card";
-import { PasswordForm } from "@/components/dashboard/password-form";
-import { revokeOtherSessionsAction } from "@/app/actions/payments";
-import { logoutEverywhereFromAccountAction } from "@/app/actions/auth";
 import { Icon } from "@/components/icons";
 import { JobReviewForm } from "@/components/job-review-form";
 import { QuoteCompare } from "@/components/quote-compare";
@@ -316,36 +313,6 @@ export default async function CustomerAccountPage() {
             </p>
           ) : null}
         </div>
-      </div>
-
-      {/* Account security */}
-      <div className="mt-12 grid gap-4 lg:grid-cols-2">
-        <section className="card p-6">
-          <h2 className="text-xl">أمان الحساب</h2>
-          <p className="mt-1 text-xs text-ink-3">غيّر كلمة السر أو اقفل الجلسات المفتوحة على أجهزة تانية.</p>
-          <div className="mt-4">
-            <PasswordForm />
-          </div>
-        </section>
-        <section className="card p-6">
-          <h2 className="text-xl">الأجهزة المسجَّلة</h2>
-          <p className="mt-1 text-xs text-ink-3">
-            تسجيل الخروج من الأجهزة الأخرى لا يؤثر على الجلسة الحالية.
-          </p>
-          <div className="mt-4 grid gap-2">
-            <form action={revokeOtherSessionsAction}>
-              <button type="submit" className="btn btn-outline w-full justify-center text-sm">
-                <Icon name="logout" className="size-4" />
-                خروج من الأجهزة الأخرى
-              </button>
-            </form>
-            <form action={logoutEverywhereFromAccountAction}>
-              <button type="submit" className="btn btn-ghost w-full justify-center text-sm text-clay">
-                خروج من كل الأجهزة
-              </button>
-            </form>
-          </div>
-        </section>
       </div>
 
       {/* Favorites */}

@@ -90,12 +90,18 @@ export default function LoginPage() {
             </button>
           </form>
 
-          <p className="mt-4 text-center text-sm">
-            <Link href="/forgot-password" className="font-semibold text-ink-2 hover:text-clay hover:underline">
-              نسيت كلمة السر؟
-            </Link>
-          </p>
-
+          <div className="mt-6 rounded-2xl border border-ink/10 bg-sand-2 p-4 text-xs leading-6 text-ink-2">
+            <p className="font-semibold text-ink">حسابات تجريبية للاختبار</p>
+            <p className="mt-1" dir="ltr">
+              admin@hirfa.eg · hirfa1234 <span className="text-ink-3">(إدارة)</span>
+            </p>
+            <p className="mt-1" dir="ltr">
+              amir-fathy@hirfa.eg · hirfa1234 <span className="text-ink-3">(حرفي)</span>
+            </p>
+            <p className="mt-1" dir="ltr">
+              sara@hirfa.eg · hirfa1234 <span className="text-ink-3">(عميل)</span>
+            </p>
+          </div>
 
           <p className="mt-6 text-center text-sm text-ink-3">
             حساب جديد؟{" "}

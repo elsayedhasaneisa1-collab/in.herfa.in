@@ -895,7 +895,7 @@ async function runSeed() {
           email: "admin@hirfa.eg",
           phone: "01001234567",
           passwordHash: hashPassword("hirfa1234"),
-          role: "owner",
+          role: "admin",
         })
         .returning();
 

@@ -1,19 +1,13 @@
-import { createHash, randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
-import { cookies, headers } from "next/headers";
+import { randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
+import { cookies } from "next/headers";
 import { cache } from "react";
-import { and, desc, eq, gt, isNull, ne, sql } from "drizzle-orm";
+import { and, eq, gt } from "drizzle-orm";
 import { db } from "@/db";
-import { passwordResets, sessions, users } from "@/db/schema";
-import { clientIpFromHeaders } from "@/lib/security";
+import { sessions, users } from "@/db/schema";
 
 export const SESSION_COOKIE = "hirfa_session";
 const SESSION_TTL_DAYS = 30;
-const SESSION_IDLE_DAYS = 14;
-const RESET_TTL_MINUTES = 30;
 
-/* ------------------------------- passwords ------------------------------ */
-
-/** scrypt with a per-password salt (64-byte key, stored as `salt:hash`). */
 export function hashPassword(password: string) {
   const salt = randomBytes(16).toString("hex");
   const hash = scryptSync(password, salt, 64).toString("hex");
@@ -29,105 +23,41 @@ export function verifyPassword(password: string, stored: string) {
   return timingSafeEqual(test, known);
 }
 
-/** Password policy shared by every account-creating flow. */
-export function passwordProblem(password: string): string | null {
-  if (password.length < 8) return "كلمة السر لازم 8 حروف على الأقل.";
-  if (!/[A-Za-z]/.test(password) || !/[0-9]/.test(password)) {
-    return "كلمة السر لازم تحتوي حروف وأرقام.";
-  }
-  if (/^(12345678|password|hirfa1234)$/i.test(password)) return "كلمة السر ضعيفة، اختار كلمة أقوى.";
-  return null;
-}
-
-/* -------------------------------- sessions ------------------------------ */
-
-async function requestFingerprint() {
-  try {
-    const h = await headers();
-    return {
-      ip: clientIpFromHeaders(h),
-      userAgent: (h.get("user-agent") ?? "").slice(0, 250),
-    };
-  } catch {
-    return { ip: "", userAgent: "" };
-  }
-}
-
 export async function createSession(userId: number) {
   const token = randomBytes(32).toString("hex");
   const expiresAt = new Date(Date.now() + SESSION_TTL_DAYS * 86_400_000);
-  const { ip, userAgent } = await requestFingerprint();
-  await db.insert(sessions).values({ id: token, userId, expiresAt, ip, userAgent });
+  await db.insert(sessions).values({ id: token, userId, expiresAt });
   const jar = await cookies();
   jar.set(SESSION_COOKIE, token, {
     httpOnly: true,
     sameSite: "lax",
     path: "/",
     maxAge: SESSION_TTL_DAYS * 86_400,
-    secure: process.env.HTTPS_ONLY === "1" || process.env.NODE_ENV === "production",
+    secure: process.env.HTTPS_ONLY === "1",
   });
-  return token;
 }
 
 export async function destroySession() {
   const jar = await cookies();
   const token = jar.get(SESSION_COOKIE)?.value;
   if (token) {
-    await db.update(sessions).set({ revokedAt: new Date() }).where(eq(sessions.id, token));
     await db.delete(sessions).where(eq(sessions.id, token));
   }
   jar.delete(SESSION_COOKIE);
-}
-
-/** Sign out everywhere (optionally keeping the current device signed in). */
-export async function revokeAllSessions(userId: number, keepCurrent = false) {
-  const jar = await cookies();
-  const token = jar.get(SESSION_COOKIE)?.value ?? "";
-  const where = keepCurrent && token
-    ? and(eq(sessions.userId, userId), ne(sessions.id, token))
-    : eq(sessions.userId, userId);
-  await db.update(sessions).set({ revokedAt: new Date() }).where(where);
-  await db.delete(sessions).where(where);
-}
-
-export async function listSessions(userId: number) {
-  return db
-    .select()
-    .from(sessions)
-    .where(and(eq(sessions.userId, userId), gt(sessions.expiresAt, new Date()), isNull(sessions.revokedAt)))
-    .orderBy(desc(sessions.lastSeenAt))
-    .limit(20);
-}
-
-export async function currentSessionToken() {
-  const jar = await cookies();
-  return jar.get(SESSION_COOKIE)?.value ?? "";
 }
 
 export const getCurrentUser = cache(async () => {
   const jar = await cookies();
   const token = jar.get(SESSION_COOKIE)?.value;
   if (!token) return null;
-  const idleCutoff = new Date(Date.now() - SESSION_IDLE_DAYS * 86_400_000);
   const rows = await db
-    .select({ user: users, lastSeenAt: sessions.lastSeenAt })
+    .select({ user: users, expiresAt: sessions.expiresAt })
     .from(sessions)
     .innerJoin(users, eq(users.id, sessions.userId))
-    .where(
-      and(
-        eq(sessions.id, token),
-        gt(sessions.expiresAt, new Date()),
-        isNull(sessions.revokedAt),
-        eq(users.status, "active"),
-      ),
-    )
+    .where(and(eq(sessions.id, token), gt(sessions.expiresAt, new Date()), eq(users.status, "active")))
     .limit(1);
   const row = rows[0];
   if (!row) return null;
-  if (row.lastSeenAt < idleCutoff) {
-    await db.delete(sessions).where(eq(sessions.id, token));
-    return null;
-  }
   return row.user;
 });
 
@@ -140,63 +70,10 @@ export async function requireUser() {
   return user!;
 }
 
-/**
- * Sensitive operations (changing email/password, approving money, deleting an
- * account) require the user to re-confirm their password — proving account
- * ownership even with a stolen session cookie.
- */
-export async function confirmPassword(password: string): Promise<boolean> {
-  const user = await getCurrentUser();
-  if (!user || !password) return false;
-  return verifyPassword(password, user.passwordHash);
-}
-
-/* ----------------------------- password reset --------------------------- */
-
-const sha256 = (value: string) => createHash("sha256").update(value).digest("hex");
-
-export async function createPasswordReset(userId: number) {
-  const token = randomBytes(32).toString("hex");
-  await db.insert(passwordResets).values({
-    userId,
-    tokenHash: sha256(token),
-    expiresAt: new Date(Date.now() + RESET_TTL_MINUTES * 60_000),
-  });
-  return token;
-}
-
-export async function consumePasswordReset(token: string) {
-  if (!token || token.length < 32) return null;
-  const rows = await db
-    .select()
-    .from(passwordResets)
-    .where(and(eq(passwordResets.tokenHash, sha256(token)), isNull(passwordResets.usedAt)))
-    .limit(1);
-  const row = rows[0];
-  if (!row || row.expiresAt < new Date()) return null;
-  await db.update(passwordResets).set({ usedAt: new Date() }).where(eq(passwordResets.id, row.id));
-  await db.delete(passwordResets).where(eq(passwordResets.userId, row.userId));
-  return row.userId;
-}
-
-/* --------------------------------- helpers ------------------------------ */
-
 export function normalizeEmail(email: string) {
   return email.trim().toLowerCase();
 }
 
 export function isValidEmail(email: string) {
-  return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email) && email.length <= 160;
-}
-
-export function isValidEgyptPhone(phone: string) {
-  return /^01[0125][0-9]{8}$/.test(phone.replace(/[^\d]/g, ""));
-}
-
-export async function sessionCount(userId: number) {
-  const rows = await db
-    .select({ count: sql<number>`count(*)::int` })
-    .from(sessions)
-    .where(and(eq(sessions.userId, userId), gt(sessions.expiresAt, new Date()), isNull(sessions.revokedAt)));
-  return rows[0]?.count ?? 0;
+  return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email);
 }

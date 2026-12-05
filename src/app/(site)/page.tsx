@@ -5,7 +5,7 @@ import { LocateButton } from "@/components/locate-button";
 import { BusinessCard, DEFAULT_CARD_STYLE } from "@/components/business-card";
 import { CardDownload } from "@/components/card-download";
 import { CraftsmanCard, Stars } from "@/components/craftsman-card";
-import { Icon } from "@/components/icons";
+import { Icon, IconBadge } from "@/components/icons";
 import { PlanCard } from "@/components/plan-card";
 import { Reveal } from "@/components/reveal";
 import {
@@ -22,6 +22,7 @@ import {
   cachedTopRated,
 } from "@/lib/cache";
 import { getCraftsmen } from "@/lib/data";
+import { craftIcon } from "@/lib/design";
 import { parseGeoCookie } from "@/lib/geo";
 
 export default async function HomePage() {
@@ -127,13 +128,14 @@ export default async function HomePage() {
                 قارن الحرفيين
               </Link>
               <span className="text-xs font-semibold text-ink-3">الأكثر طلباً:</span>
-              {specialties.slice(0, 4).map((term) => (
+              {specialties.slice(0, 5).map((term) => (
                 <Link
                   key={term.id}
                   href={`/craftsmen?craft=${encodeURIComponent(term.name)}`}
-                  className="chip transition-colors hover:border-clay hover:text-clay"
+                  className="chip group gap-1.5 py-1 pr-1.5 pl-3 transition-all hover:-translate-y-0.5 hover:border-clay hover:text-clay"
                 >
-                  {term.name}
+                  <IconBadge name={term.icon} size="sm" tone="auto" className="size-6 rounded-full" />
+                  <span className="font-semibold">{term.name}</span>
                 </Link>
               ))}
             </div>
@@ -217,36 +219,41 @@ export default async function HomePage() {
 
       {/* --------------------------- TRUST STRIP --------------------------- */}
       <section className="border-y border-ink/10 bg-sand-2">
-        <div className="shell grid gap-4 py-6 sm:grid-cols-4">
+        <div className="shell grid gap-4 py-7 sm:grid-cols-2 lg:grid-cols-4">
           {[
             {
               icon: "shield",
+              tone: "clay" as const,
               title: "نظام توثيق حقيقي",
               text: "مراجعة الهوية ومقر الورشة قبل منح شارة التوثيق.",
             },
             {
               icon: "scale",
+              tone: "gold" as const,
               title: "مقارنة وعروض أسعار",
               text: "قارن بين الحرفيين في السعر والخبرة واستقبل أكتر من عرض.",
             },
             {
               icon: "compass",
+              tone: "teal" as const,
               title: "الأقرب لموقعك",
               text: "ابحث بالتخصص والمحافظة والمنطقة أو فعّل الأقرب ليك.",
             },
             {
               icon: "flag",
+              tone: "olive" as const,
               title: "مكافحة الحسابات الوهمية",
               text: "نظام بلاغات فوري ومراجعة مستمرة لحماية العملاء.",
             },
           ].map((item) => (
-            <div key={item.title} className="flex items-start gap-3">
-              <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-ink text-sand">
-                <Icon name={item.icon} className="size-5" />
-              </span>
+            <div
+              key={item.title}
+              className="flex items-start gap-3.5 rounded-2xl border border-ink/8 bg-[#fffdf8]/85 p-4 shadow-2xs transition-transform duration-300 hover:-translate-y-0.5"
+            >
+              <IconBadge name={item.icon} tone={item.tone} size="lg" />
               <span>
-                <span className="block font-semibold">{item.title}</span>
-                <span className="text-xs leading-6 text-ink-3">{item.text}</span>
+                <span className="block font-display text-base font-bold text-ink">{item.title}</span>
+                <span className="mt-0.5 block text-xs leading-6 text-ink-3">{item.text}</span>
               </span>
             </div>
           ))}
@@ -266,21 +273,27 @@ export default async function HomePage() {
             <div className="mt-6 flex flex-wrap items-center gap-3">
               <LocateButton />
               <Link href="/nearby" className="btn btn-outline">
-                <Icon name="compass" className="size-4" />
+                <Icon name="compass" className="size-4 text-teal" />
                 صفحة بالقرب منك
               </Link>
-              <Link href="/emergency" className="btn btn-ghost">
-                ⚡ حرفي طوارئ
+              <Link href="/emergency" className="btn btn-ghost text-clay">
+                <Icon name="zap" className="size-4 text-clay" />
+                حرفي طوارئ
               </Link>
             </div>
             <div className="mt-6 flex flex-wrap gap-2">
               {[
-                { href: "/estimate", label: "حاسبة التكلفة" },
-                { href: "/challenge", label: "تحدي أفضل حرفي" },
-                { href: "/materials", label: "سوق الخامات" },
-                { href: "/help", label: "مركز المساعدة" },
+                { href: "/estimate", label: "حاسبة التكلفة", icon: "scale" },
+                { href: "/challenge", label: "تحدي أفضل حرفي", icon: "medal" },
+                { href: "/materials", label: "سوق الخامات", icon: "tools" },
+                { href: "/help", label: "مركز المساعدة", icon: "chat" },
               ].map((l) => (
-                <Link key={l.href} href={l.href} className="chip hover:border-clay hover:text-clay">
+                <Link
+                  key={l.href}
+                  href={l.href}
+                  className="chip gap-1.5 transition-all hover:-translate-y-0.5 hover:border-clay hover:text-clay"
+                >
+                  <Icon name={l.icon} className="size-3.5 text-clay" />
                   {l.label}
                 </Link>
               ))}
@@ -349,9 +362,9 @@ export default async function HomePage() {
             <Reveal key={craft.id} delay={index * 35}>
               <Link
                 href={`/craftsmen?craft=${encodeURIComponent(craft.name)}`}
-                className="group relative block overflow-hidden rounded-2xl border border-ink/10 bg-ink"
+                className="group relative block overflow-hidden rounded-2xl border border-ink/12 bg-ink shadow-soft transition-all duration-300 hover:-translate-y-1.5 hover:shadow-pop"
               >
-                <div className="relative h-40 overflow-hidden">
+                <div className="relative h-44 overflow-hidden">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={craft.photo}
@@ -359,14 +372,19 @@ export default async function HomePage() {
                     loading="lazy"
                     className="h-full w-full object-cover opacity-85 transition-transform duration-700 group-hover:scale-110"
                   />
-                  <div className="absolute inset-0 bg-gradient-to-t from-ink via-ink/35 to-transparent" />
-                </div>
-                <div className="absolute inset-x-4 bottom-3 flex items-center justify-between">
-                  <span className="flex items-center gap-2 font-display text-lg text-sand">
-                    <Icon name={craft.icon} className="size-5 text-clay-2" />
-                    {craft.name}
+                  <div className="absolute inset-0 bg-gradient-to-t from-ink via-ink/45 to-ink/10" />
+                  <span className="absolute right-3.5 top-3.5 grid size-11 place-items-center rounded-2xl border border-sand/25 bg-ink/75 text-clay-2 shadow-soft backdrop-blur-md transition-all duration-300 group-hover:scale-110 group-hover:border-clay group-hover:bg-clay group-hover:text-white">
+                    <Icon name={craft.icon} className="size-5.5" />
                   </span>
-                  <span className="grid size-8 place-items-center rounded-full border border-sand/30 text-sand transition-colors group-hover:border-clay group-hover:bg-clay">
+                </div>
+                <div className="absolute inset-x-4 bottom-3.5 flex items-end justify-between gap-2">
+                  <div>
+                    <span className="block font-display text-lg font-bold text-sand">
+                      {craft.name}
+                    </span>
+                    <span className="text-[11px] text-sand/70">حرفيون وشركات معتمدة</span>
+                  </div>
+                  <span className="grid size-8 shrink-0 place-items-center rounded-full border border-sand/30 bg-sand/10 text-sand backdrop-blur-xs transition-all duration-300 group-hover:-translate-x-1 group-hover:border-clay group-hover:bg-clay">
                     <Icon name="arrowLeft" className="size-4" />
                   </span>
                 </div>
@@ -427,21 +445,37 @@ export default async function HomePage() {
               <Link
                 key={row.service.id}
                 href={`/craftsmen/${row.craftsmanSlug}`}
-                className="card card-hover flex flex-col p-5"
+                className="card card-hover group flex flex-col p-5"
               >
-                <div className="flex items-start justify-between gap-2">
-                  <span className="chip text-[11px]">{row.craft}</span>
-                  <span className="rounded-full bg-clay/10 px-2.5 py-1 text-xs font-bold text-clay">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-ink/12 bg-sand/70 py-1 pr-1.5 pl-3 text-[11px] font-semibold text-ink">
+                    <IconBadge
+                      name={craftIcon(row.craft)}
+                      size="sm"
+                      tone="auto"
+                      className="size-6 rounded-full"
+                    />
+                    {row.craft}
+                  </span>
+                  <span className="rounded-full bg-clay/12 px-2.5 py-1 text-xs font-bold text-clay">
                     {row.service.price.toLocaleString("ar-EG")} ج.م
                   </span>
                 </div>
-                <h3 className="mt-3 text-lg">{row.service.title}</h3>
+                <h3 className="mt-3.5 text-lg transition-colors group-hover:text-clay">
+                  {row.service.title}
+                </h3>
                 <p className="mt-1 line-clamp-2 text-xs leading-6 text-ink-3">
                   {row.service.description}
                 </p>
-                <div className="mt-auto flex items-center justify-between border-t border-ink/10 pt-3 text-xs text-ink-2">
-                  <span className="font-semibold">{row.craftsmanName}</span>
-                  <span>{row.city}</span>
+                <div className="mt-auto flex items-center justify-between border-t border-ink/10 pt-3.5 text-xs text-ink-2">
+                  <span className="flex items-center gap-1.5 font-semibold">
+                    <Icon name="shield" className="size-3.5 text-clay" />
+                    {row.craftsmanName}
+                  </span>
+                  <span className="flex items-center gap-1 text-ink-3">
+                    <Icon name="pin" className="size-3.5 text-teal" />
+                    {row.city}
+                  </span>
                 </div>
               </Link>
             ))}
@@ -543,18 +577,39 @@ export default async function HomePage() {
 
             <ul className="mt-8 grid gap-4 sm:grid-cols-2">
               {[
-                { icon: "image", title: "صور وفيديو من شغله", text: "معرض أعمال متكامل قبل ما تختار" },
-                { icon: "star", title: "تقييمات بعد انتهاء الخدمة", text: "نجوم وتقييمات من عملاء فعليين" },
-                { icon: "calendar", title: "مواعيد التوفر", text: "اعرف الأيام والساعات المتاحة" },
-                { icon: "pin", title: "محافظة ومنطقة", text: "وصول سريع لأقرب حرفي ليك" },
+                {
+                  icon: "image",
+                  tone: "clay" as const,
+                  title: "صور وفيديو من شغله",
+                  text: "معرض أعمال متكامل قبل ما تختار",
+                },
+                {
+                  icon: "star",
+                  tone: "gold" as const,
+                  title: "تقييمات بعد انتهاء الخدمة",
+                  text: "نجوم وتقييمات من عملاء فعليين",
+                },
+                {
+                  icon: "calendar",
+                  tone: "teal" as const,
+                  title: "مواعيد التوفر",
+                  text: "اعرف الأيام والساعات المتاحة",
+                },
+                {
+                  icon: "pin",
+                  tone: "olive" as const,
+                  title: "محافظة ومنطقة",
+                  text: "وصول سريع لأقرب حرفي ليك",
+                },
               ].map((item) => (
-                <li key={item.title} className="flex gap-3">
-                  <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-ink text-sand">
-                    <Icon name={item.icon} className="size-5" />
-                  </span>
+                <li
+                  key={item.title}
+                  className="flex items-start gap-3.5 rounded-2xl border border-ink/8 bg-[#fffdf8] p-3.5 shadow-2xs"
+                >
+                  <IconBadge name={item.icon} tone={item.tone} size="md" />
                   <span>
-                    <span className="block font-semibold">{item.title}</span>
-                    <span className="text-sm text-ink-3">{item.text}</span>
+                    <span className="block font-semibold text-ink">{item.title}</span>
+                    <span className="text-xs leading-6 text-ink-3">{item.text}</span>
                   </span>
                 </li>
               ))}

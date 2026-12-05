@@ -1,4 +1,4 @@
-import { ICON_SVG, Icon } from "@/components/icons";
+import { Icon } from "@/components/icons";
 import { fontByKey } from "@/lib/design";
 import { truncate } from "@/lib/utils";
 
@@ -48,6 +48,43 @@ export const DEFAULT_CARD_STYLE: CardStyle = {
   showRating: true,
 };
 
+/** Deterministic 11x11 QR-like matrix derived from the craftsman's slug */
+export function buildSlugQrMatrix(slug: string): boolean[][] {
+  const size = 11;
+  const grid: boolean[][] = Array.from({ length: size }, () => Array(size).fill(false));
+
+  const placeFinder = (r0: number, c0: number) => {
+    for (let r = 0; r < 3; r++) {
+      for (let c = 0; c < 3; c++) {
+        grid[r0 + r][c0 + c] = true;
+      }
+    }
+    grid[r0 + 1][c0 + 1] = true;
+  };
+  placeFinder(0, 0);
+  placeFinder(0, size - 3);
+  placeFinder(size - 3, 0);
+
+  let hash = 2166136261;
+  for (let i = 0; i < slug.length; i++) {
+    hash ^= slug.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+
+  for (let r = 0; r < size; r++) {
+    for (let c = 0; c < size; c++) {
+      const inTopLeft = r < 4 && c < 4;
+      const inTopRight = r < 4 && c >= size - 4;
+      const inBottomLeft = r >= size - 4 && c < 4;
+      if (inTopLeft || inTopRight || inBottomLeft) continue;
+      hash ^= (r * 31 + c * 17) & 0xff;
+      hash = Math.imul(hash, 16777619);
+      grid[r][c] = (Math.abs(hash) % 10) < 5;
+    }
+  }
+  return grid;
+}
+
 export function patternBackground(pattern: string, accent: string) {
   switch (pattern) {
     case "grid":
@@ -84,6 +121,7 @@ export function BusinessCard({
   const pattern = patternBackground(style.pattern, style.accent);
   const tagline = style.tagline || data.bio;
   const rating = (data.ratingTenths / 10).toFixed(1);
+  const qrMatrix = buildSlugQrMatrix(data.slug || "hirfati");
 
   return (
     <div
@@ -147,7 +185,7 @@ export function BusinessCard({
               </div>
             )}
           </div>
-          <div className="min-w-0">
+          <div className="min-w-0 flex-1">
             <p className="text-[11px] font-semibold" style={{ color: style.accent }}>
               {data.craft}
             </p>
@@ -157,6 +195,30 @@ export function BusinessCard({
               {data.area ? ` • ${data.area}` : ""}
             </p>
           </div>
+          {!compact ? (
+            <div
+              className="shrink-0 rounded-xl p-1.5 shadow-2xs"
+              style={{ background: style.textColor, color: style.bgStart }}
+              title={`hirfa.eg/craftsmen/${data.slug}`}
+            >
+              <svg viewBox="0 0 11 11" className="size-10" shapeRendering="crispEdges">
+                {qrMatrix.map((row, r) =>
+                  row.map((cell, c) =>
+                    cell ? (
+                      <rect
+                        key={`${r}-${c}`}
+                        x={c}
+                        y={r}
+                        width={1}
+                        height={1}
+                        fill={style.bgStart}
+                      />
+                    ) : null,
+                  ),
+                )}
+              </svg>
+            </div>
+          ) : null}
         </div>
 
         <p
@@ -199,9 +261,4 @@ export function BusinessCard({
       </div>
     </div>
   );
-}
-
-export function cardMarkup(style: CardStyle, size = 24) {
-  const markup = ICON_SVG[style.icon] ?? ICON_SVG.tools;
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="${style.accent}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${markup}</svg>`;
 }

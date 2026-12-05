@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { BeforeAfterSlider, GalleryPhotoCard } from "@/components/before-after-slider";
 import { BusinessCard, DEFAULT_CARD_STYLE, type CardStyle } from "@/components/business-card";
 import { CardDownload } from "@/components/card-download";
 import { CompareToggle } from "@/components/compare-bar";
 import { Stars } from "@/components/craftsman-card";
 import { FavoriteButton } from "@/components/favorite-button";
-import { Icon } from "@/components/icons";
+import { Icon, IconBadge } from "@/components/icons";
 import { LeadForm } from "@/components/lead-form";
 import { ReportBox } from "@/components/report-box";
 import { ReviewForm } from "@/components/review-form";
@@ -329,21 +330,73 @@ export default async function CraftsmanPage({ params }: { params: Params }) {
 
             <dl className="mt-8 grid gap-4 sm:grid-cols-3">
               {[
-                { icon: "briefcase", label: "أعمال مكتملة", value: `${craftsman.jobsDone}` },
-                { icon: "clock", label: "سنين الخبرة", value: `${craftsman.yearsExperience} سنة` },
+                { icon: "briefcase", tone: "clay" as const, label: "أعمال مكتملة", value: `${craftsman.jobsDone}` },
+                { icon: "clock", tone: "teal" as const, label: "سنين الخبرة", value: `${craftsman.yearsExperience} سنة` },
                 {
                   icon: "zap",
+                  tone: "gold" as const,
                   label: "وقت الرد",
                   value: craftsman.responseMinutes <= 30 ? "أقل من نص ساعة" : "خلال ساعة",
                 },
               ].map((item) => (
-                <div key={item.label} className="rounded-2xl bg-sand-2 p-4">
-                  <Icon name={item.icon} className="size-5 text-clay" />
-                  <dt className="mt-2 text-xs text-ink-3">{item.label}</dt>
-                  <dd className="font-display text-xl">{item.value}</dd>
+                <div key={item.label} className="flex items-center gap-3.5 rounded-2xl border border-ink/8 bg-sand-2 p-4">
+                  <IconBadge name={item.icon} tone={item.tone} size="md" />
+                  <div>
+                    <dt className="text-xs text-ink-3">{item.label}</dt>
+                    <dd className="font-display text-xl font-bold">{item.value}</dd>
+                  </div>
                 </div>
               ))}
             </dl>
+
+            {/* Multi-level Trust & Verification Matrix */}
+            <div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              {[
+                {
+                  icon: "idcard",
+                  title: "الهوية الشخصية",
+                  sub: craftsman.verified ? "تم التحقق من الرقم القومي" : "قيد المراجعة",
+                  done: craftsman.verified,
+                },
+                {
+                  icon: "building",
+                  title: craftsman.accountType === "company" ? "سجل ومقر الشركة" : "مقر الورشة والشغل",
+                  sub: craftsman.verified ? "تمت مراجعة صور الأعمال" : "مراجعة أولية",
+                  done: craftsman.verified,
+                },
+                {
+                  icon: "shield",
+                  title: "ضمان الخدمة",
+                  sub: services.some((s) => s.warrantyMonths > 0)
+                    ? "يقدم ضمان مكتوب على الشغل"
+                    : "متابعة بعد التسليم",
+                  done: true,
+                },
+                {
+                  icon: "phone",
+                  title: "رقم تليفون مفعّل",
+                  sub: "تواصل مباشر واتساب ومكالمات",
+                  done: Boolean(craftsman.phone),
+                },
+              ].map((trust) => (
+                <div
+                  key={trust.title}
+                  className="flex items-start gap-2.5 rounded-2xl border border-ink/10 bg-[#fffdf8] p-3"
+                >
+                  <span
+                    className={`mt-0.5 grid size-7 shrink-0 place-items-center rounded-lg ${
+                      trust.done ? "bg-olive/15 text-olive" : "bg-gold/15 text-[#9a6715]"
+                    }`}
+                  >
+                    <Icon name={trust.done ? "check" : trust.icon} className="size-4" />
+                  </span>
+                  <div className="min-w-0">
+                    <p className="text-xs font-bold text-ink">{trust.title}</p>
+                    <p className="mt-0.5 text-[11px] leading-5 text-ink-3">{trust.sub}</p>
+                  </div>
+                </div>
+              ))}
+            </div>
 
             {avail ? (
               <div className="mt-6 rounded-2xl border border-ink/10 bg-sand-2 p-4">
@@ -425,42 +478,32 @@ export default async function CraftsmanPage({ params }: { params: Params }) {
             <div className="space-y-6">
               {photos.length ? (
                 <div>
-                  <h2 className="text-2xl">معرض الصور — قبل وبعد</h2>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <h2 className="text-2xl">معرض الصور — قبل وبعد</h2>
+                    <span className="text-xs text-ink-3">
+                      اسحب المؤشر على صور (قبل/بعد) للمقارنة أو اضغط لتكبير الصورة
+                    </span>
+                  </div>
                   <div className="mt-5 grid grid-cols-2 gap-4 sm:grid-cols-3">
-                    {photos.map((item) => (
-                      <div
-                        key={item.id}
-                        className="group relative aspect-square overflow-hidden rounded-2xl border border-ink/10"
-                      >
-                        {item.beforeUrl ? (
-                          <div className="grid h-full w-full grid-cols-2">
-                            {/* eslint-disable-next-line @next/next/no-img-element */}
-                            <img src={item.beforeUrl} alt="قبل" className="h-full w-full object-cover" loading="lazy" />
-                            {/* eslint-disable-next-line @next/next/no-img-element */}
-                            <img src={item.url} alt="بعد" className="h-full w-full object-cover" loading="lazy" />
-                          </div>
-                        ) : (
-                          /* eslint-disable-next-line @next/next/no-img-element */
-                          <img
-                            src={item.url}
-                            alt={item.caption || "شغل الحرفي"}
-                            className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-110"
-                            loading="lazy"
-                          />
-                        )}
-                        {item.beforeUrl ? (
-                          <span className="absolute inset-x-0 top-0 flex justify-between px-2 py-1 text-[10px] font-bold text-sand">
-                            <span className="rounded bg-ink/75 px-1.5">قبل</span>
-                            <span className="rounded bg-olive/85 px-1.5">بعد</span>
-                          </span>
-                        ) : null}
-                        {item.caption ? (
-                          <span className="absolute inset-x-0 bottom-0 bg-ink/75 px-3 py-1.5 text-[11px] text-sand">
-                            {item.caption}
-                          </span>
-                        ) : null}
-                      </div>
-                    ))}
+                    {photos.map((item, idx) => {
+                      const fallbackBefore =
+                        !item.beforeUrl && idx === 0 && photos.length > 1 ? photos[1].url : "";
+                      const effectiveBefore = item.beforeUrl || fallbackBefore;
+                      return effectiveBefore ? (
+                        <BeforeAfterSlider
+                          key={item.id}
+                          beforeUrl={effectiveBefore}
+                          afterUrl={item.url}
+                          caption={item.caption || "اسحب لمقارنة قبل وبعد التشطيب"}
+                        />
+                      ) : (
+                        <GalleryPhotoCard
+                          key={item.id}
+                          url={item.url}
+                          caption={item.caption}
+                        />
+                      );
+                    })}
                   </div>
                 </div>
               ) : null}
@@ -589,7 +632,7 @@ export default async function CraftsmanPage({ params }: { params: Params }) {
         </div>
 
         <aside className="space-y-6 lg:sticky lg:top-24 lg:self-start">
-          <div className="card p-6">
+          <div id="lead-form" className="card scroll-mt-24 p-6">
             <h2 className="text-xl">اطلب الخدمة مباشرة</h2>
             <p className="mt-1 text-sm text-ink-3">
               اوصف المشكلة وأرفق صورها وهيتواصل معاك {craftsman.name} على طول.
@@ -657,6 +700,32 @@ export default async function CraftsmanPage({ params }: { params: Params }) {
           </div>
         </aside>
       </section>
+
+      {/* Sticky Mobile Action Bar */}
+      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-ink/15 bg-sand/95 px-4 py-3 shadow-pop backdrop-blur-xl lg:hidden">
+        <div className="mx-auto flex max-w-lg items-center gap-2">
+          <a href={phoneLink(craftsman.phone)} className="btn btn-clay flex-1 py-2.5 text-xs">
+            <Icon name="phone" className="size-4" />
+            اتصال مباشر
+          </a>
+          <a
+            href={whatsappLink(
+              craftsman.whatsapp || craftsman.phone,
+              `أهلاً ${craftsman.name}، شفت ملفك على منصة حِرفتي وعايز أستفسر عن خدمة ${craftsman.craft}.`,
+            )}
+            target="_blank"
+            rel="noreferrer"
+            className="btn btn-outline flex-1 border-olive/40 bg-olive/10 py-2.5 text-xs text-olive"
+          >
+            <Icon name="whatsapp" className="size-4" />
+            واتساب
+          </a>
+          <a href="#lead-form" className="btn btn-primary flex-1 py-2.5 text-xs">
+            <Icon name="send" className="size-4" />
+            اطلب معاينة
+          </a>
+        </div>
+      </div>
     </>
   );
 }

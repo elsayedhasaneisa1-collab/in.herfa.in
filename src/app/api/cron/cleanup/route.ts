@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { purgeExpiredAttachments, purgeSecurityEphemera } from "@/lib/maintenance";
+import { purgeExpiredAttachments } from "@/lib/maintenance";
 import { getSettings } from "@/lib/settings";
 
 export const runtime = "nodejs";
@@ -19,7 +19,6 @@ export async function GET(request: Request) {
   }
 
   const purged = await purgeExpiredAttachments(true);
-  const maintenance = await purgeSecurityEphemera();
 
   let storageRemoved = 0;
   const supabaseUrl = process.env.SUPABASE_URL;
@@ -64,5 +63,5 @@ export async function GET(request: Request) {
     }
   }
 
-  return NextResponse.json({ ok: true, purged, storageRemoved, maintenance });
+  return NextResponse.json({ ok: true, purged, storageRemoved });
 }

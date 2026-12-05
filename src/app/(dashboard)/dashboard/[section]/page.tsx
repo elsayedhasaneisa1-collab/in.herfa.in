@@ -70,55 +70,19 @@ import {
   getStaff,
 } from "@/lib/data";
 import { AD_PLACEMENTS, PLAN_CATEGORIES, REQUEST_STATUS_MAP, WEEK_DAYS } from "@/lib/design";
-import { PERMISSION_GROUPS, ROLES, normalizeRole, type PermissionKey } from "@/lib/permissions";
-import { canAccess } from "@/lib/guard";
-import { AdminsSection } from "@/components/dashboard/admins-section";
-import { PaymentMethodsSection } from "@/components/dashboard/payment-methods-section";
-import { PaymentsSection } from "@/components/dashboard/payments-section";
-import { SecuritySection } from "@/components/dashboard/security-section";
+import { PERMISSION_GROUPS, ROLES } from "@/lib/permissions";
 import { getSettings } from "@/lib/settings";
 import { formatDate, timeAgo } from "@/lib/utils";
 
 export default async function DashboardSectionPage({
   params,
-  searchParams,
 }: {
   params: Promise<{ section: string }>;
-  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const { section } = await params;
-  const sp = await searchParams;
-
-  const SECTION_PERMISSION: Record<string, PermissionKey | undefined> = {
-    profile: "profile.edit",
-    calendar: "profile.edit",
-    analytics: "analytics.view",
-    market: "quotes.manage",
-    card: "card.edit",
-    leads: "leads.view",
-    reviews: "reviews.reply",
-    team: "team.view",
-    subscription: "subscription.manage",
-    plans: "plans.manage",
-    craftsmen: "craftsmen.manage",
-    users: "users.manage",
-    verifications: "verifications.manage",
-    requests: "requests.manage",
-    taxonomy: "taxonomy.manage",
-    ads: "ads.manage",
-    reports: "reports.manage",
-    settings: "settings.manage",
-    payments: "payments.manage",
-    "payment-methods": "payment_methods.manage",
-    security: "security.view",
-    admins: "admins.manage",
-  };
-  const requiredPermission = SECTION_PERMISSION[section];
-  const allowed = await canAccess(requiredPermission);
-  if (!allowed.allowed) redirect(requiredPermission ? "/dashboard?denied=1" : "/dashboard");
   const user = await getCurrentUser();
   if (!user) redirect("/login");
-  if (normalizeRole(user.role) === "customer") redirect("/account");
+  if (user.role === "customer") redirect("/account");
 
   switch (section) {
     case "profile":
@@ -157,19 +121,6 @@ export default async function DashboardSectionPage({
       return <ReportsSection />;
     case "settings":
       return <SettingsSection />;
-    case "payments":
-      return (
-        <PaymentsSection
-          status={typeof sp.status === "string" ? sp.status : "pending"}
-          page={Number(typeof sp.page === "string" ? sp.page : 1) || 1}
-        />
-      );
-    case "payment-methods":
-      return <PaymentMethodsSection />;
-    case "security":
-      return <SecuritySection />;
-    case "admins":
-      return <AdminsSection />;
     default:
       redirect("/dashboard");
   }
@@ -858,7 +809,7 @@ async function LeadsSection() {
 async function ReviewsSection() {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
-  const isAdmin = normalizeRole(user.role) === "owner" || normalizeRole(user.role) === "admin";
+  const isAdmin = user.role === "admin";
 
   if (isAdmin) {
     const rows = await getPendingReviews();
@@ -1145,15 +1096,9 @@ async function SubscriptionSection() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-3xl">الاشتراك والترقية</h1>
-          <p className="mt-2 text-ink-2">اختار الباقة المناسبة وادفع بالمحفظة، والتفعيل بعد المراجعة.</p>
-        </div>
-        <Link href="/checkout" className="btn btn-primary px-4 py-2 text-xs">
-          <Icon name="wallet" className="size-4" />
-          صفحة الدفع
-        </Link>
+      <div>
+        <h1 className="text-3xl">الاشتراك والترقية</h1>
+        <p className="mt-2 text-ink-2">اختار بين باقات الحرفيين، الظهور المميز، أو باقة الشركات.</p>
       </div>
 
       <div className="card p-6">
@@ -1202,26 +1147,16 @@ async function SubscriptionSection() {
                 </li>
               ))}
             </ul>
-            {plan.price > 0 ? (
-              <Link
-                href={`/checkout?plan=${plan.slug}`}
-                className={`btn w-full justify-center ${craftsman.planId === plan.id ? "btn-outline" : "btn-primary"}`}
+            <form action={changeSubscriptionAction} className="mt-5">
+              <input type="hidden" name="planId" value={plan.id} />
+              <button
+                type="submit"
+                disabled={craftsman.planId === plan.id}
+                className="btn btn-primary w-full disabled:opacity-40"
               >
-                <Icon name="wallet" className="size-4" />
-                {craftsman.planId === plan.id ? "تجديد الباقة" : "الدفع والتفعيل"}
-              </Link>
-            ) : (
-              <form action={changeSubscriptionAction} className="mt-2">
-                <input type="hidden" name="planId" value={plan.id} />
-                <button
-                  type="submit"
-                  disabled={craftsman.planId === plan.id}
-                  className="btn btn-outline w-full disabled:opacity-40"
-                >
-                  {craftsman.planId === plan.id ? "خطتك الحالية" : "التحويل للباقة المجانية"}
-                </button>
-              </form>
-            )}
+                {craftsman.planId === plan.id ? "خطتك الحالية" : "اختار الباقة دي"}
+              </button>
+            </form>
           </div>
         ))}
       </div>
@@ -1507,15 +1442,13 @@ async function UsersSection() {
                 <p className="flex flex-wrap items-center gap-2 font-semibold">
                   {u.name}
                   <span className="chip text-[10px]">
-                    {u.role === "owner"
-                      ? "مالك"
-                      : u.role === "admin"
-                        ? "مدير"
-                        : u.role === "moderator" || u.role === "staff"
-                          ? "مشرف"
-                          : u.role === "customer"
-                            ? "عميل"
-                            : "حرفي"}
+                    {u.role === "admin"
+                      ? "إدارة"
+                      : u.role === "customer"
+                        ? "عميل"
+                        : u.role === "staff"
+                          ? "طاقم"
+                          : "حرفي"}
                   </span>
                   {u.status === "banned" ? (
                     <span className="chip border-clay bg-clay/15 text-[10px] text-clay">محظور</span>
@@ -1526,7 +1459,7 @@ async function UsersSection() {
                 </p>
               </div>
 
-              {u.role !== "owner" && u.role !== "admin" ? (
+              {u.role !== "admin" ? (
                 <form action={adminUserAction}>
                   <input type="hidden" name="userId" value={u.id} />
                   <input type="hidden" name="status" value={u.status === "banned" ? "active" : "banned"} />

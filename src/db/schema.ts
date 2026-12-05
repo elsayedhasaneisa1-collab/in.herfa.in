@@ -50,23 +50,14 @@ export const users = pgTable("users", {
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
 });
 
-export const sessions = pgTable(
-  "sessions",
-  {
-    id: text("id").primaryKey(),
-    userId: integer("user_id")
-      .notNull()
-      .references(() => users.id, { onDelete: "cascade" }),
-    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
-    /** session fingerprint (never exposed to the client) */
-    ip: text("ip").notNull().default(""),
-    userAgent: text("user_agent").notNull().default(""),
-    lastSeenAt: timestamp("last_seen_at", { withTimezone: true }).defaultNow().notNull(),
-    revokedAt: timestamp("revoked_at", { withTimezone: true }),
-    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
-  },
-  (table) => [index("sessions_user_idx").on(table.userId)],
-);
+export const sessions = pgTable("sessions", {
+  id: text("id").primaryKey(),
+  userId: integer("user_id")
+    .notNull()
+    .references(() => users.id, { onDelete: "cascade" }),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+});
 
 /* ------------------------------------------------------------------ */
 /* Team members + permissions                                           */
@@ -243,7 +234,6 @@ export const craftsmen = pgTable(
     index("craftsmen_city_idx").on(table.city),
     index("craftsmen_craft_idx").on(table.craft),
     index("craftsmen_status_idx").on(table.status),
-    index("craftsmen_user_idx").on(table.userId),
   ],
 );
 
@@ -308,10 +298,7 @@ export const reviews = pgTable(
     reply: text("reply").notNull().default(""),
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
   },
-  (table) => [
-    index("reviews_craftsman_idx").on(table.craftsmanId),
-    index("reviews_status_idx").on(table.status, table.createdAt),
-  ],
+  (table) => [index("reviews_craftsman_idx").on(table.craftsmanId)],
 );
 
 export const leads = pgTable(
@@ -387,8 +374,6 @@ export const serviceRequests = pgTable(
     index("sreq_craft_idx").on(table.craft),
     index("sreq_city_idx").on(table.city),
     index("sreq_status_idx").on(table.status),
-    index("sreq_customer_idx").on(table.customerUserId),
-    index("sreq_created_idx").on(table.createdAt),
   ],
 );
 
@@ -564,145 +549,3 @@ export type VerificationRequestRow = typeof verificationRequests.$inferSelect;
 export type ReportRow = typeof reports.$inferSelect;
 export type AdRow = typeof ads.$inferSelect;
 export type NotificationRow = typeof notifications.$inferSelect;
-
-
-/* ------------------------------------------------------------------ */
-/* Account security: login attempts, password resets, audit trail       */
-/* ------------------------------------------------------------------ */
-
-export const loginAttempts = pgTable(
-  "login_attempts",
-  {
-    id: serial("id").primaryKey(),
-    email: text("email").notNull().default(""),
-    ip: text("ip").notNull().default(""),
-    success: boolean("success").notNull().default(false),
-    userAgent: text("user_agent").notNull().default(""),
-    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
-  },
-  (table) => [
-    index("login_attempts_email_idx").on(table.email, table.createdAt),
-    index("login_attempts_ip_idx").on(table.ip, table.createdAt),
-  ],
-);
-
-export const passwordResets = pgTable(
-  "password_resets",
-  {
-    id: serial("id").primaryKey(),
-    userId: integer("user_id")
-      .notNull()
-      .references(() => users.id, { onDelete: "cascade" }),
-    tokenHash: text("token_hash").notNull().unique(),
-    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
-    usedAt: timestamp("used_at", { withTimezone: true }),
-    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
-  },
-  (table) => [index("password_resets_user_idx").on(table.userId)],
-);
-
-/* ------------------------------------------------------------------ */
-/* Payments: owner-managed wallets + manual transfer proofs            */
-/* ------------------------------------------------------------------ */
-
-export const paymentMethods = pgTable("payment_methods", {
-  id: serial("id").primaryKey(),
-  /** vodafone_cash | etisalat_cash */
-  provider: text("provider").notNull(),
-  accountName: text("account_name").notNull().default(""),
-  /** wallet number — only ever served to signed-in users on the checkout page */
-  walletNumber: text("wallet_number").notNull(),
-  instructions: text("instructions").notNull().default(""),
-  active: boolean("active").notNull().default(true),
-  sortOrder: integer("sort_order").notNull().default(0),
-  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
-  updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
-});
-
-export const payments = pgTable(
-  "payments",
-  {
-    id: serial("id").primaryKey(),
-    userId: integer("user_id")
-      .notNull()
-      .references(() => users.id, { onDelete: "cascade" }),
-    craftsmanId: integer("craftsman_id").references(() => craftsmen.id, { onDelete: "set null" }),
-    planId: integer("plan_id")
-      .notNull()
-      .references(() => plans.id, { onDelete: "restrict" }),
-    /** amount is copied from the plan server-side; never trusted from the client */
-    amount: integer("amount").notNull(),
-    currency: text("currency").notNull().default("EGP"),
-    methodId: integer("method_id").references(() => paymentMethods.id, { onDelete: "set null" }),
-    /** snapshot so historical receipts stay readable if a wallet is deleted */
-    provider: text("provider").notNull().default(""),
-    walletSnapshot: text("wallet_snapshot").notNull().default(""),
-    reference: text("reference").notNull().default(""),
-    transferDate: timestamp("transfer_date", { withTimezone: true }),
-    /** private receipt reference (data URL or private storage path) */
-    receiptImage: text("receipt_image").notNull().default(""),
-    /** pending | approved | rejected | expired */
-    status: text("status").notNull().default("pending"),
-    rejectionReason: text("rejection_reason").notNull().default(""),
-    adminNote: text("admin_note").notNull().default(""),
-    reviewedBy: integer("reviewed_by").references(() => users.id, { onDelete: "set null" }),
-    reviewedAt: timestamp("reviewed_at", { withTimezone: true }),
-    /** idempotency: client retries can never duplicate a charge */
-    idempotencyKey: text("idempotency_key").notNull().unique(),
-    expiresAt: timestamp("expires_at", { withTimezone: true }),
-    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
-    updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
-  },
-  (table) => [
-    index("payments_user_idx").on(table.userId),
-    index("payments_status_idx").on(table.status, table.createdAt),
-    index("payments_craftsman_idx").on(table.craftsmanId),
-  ],
-);
-
-/* ------------------------------------------------------------------ */
-/* Security monitoring + administrative audit trail                    */
-/* ------------------------------------------------------------------ */
-
-export const securityEvents = pgTable(
-  "security_events",
-  {
-    id: serial("id").primaryKey(),
-    /** auth.failed | auth.locked | ratelimit | request.denied | upload.rejected | api.error | db.slow | admin.action | payment.review */
-    type: text("type").notNull(),
-    /** info | warning | critical */
-    severity: text("severity").notNull().default("info"),
-    userId: integer("user_id").references(() => users.id, { onDelete: "set null" }),
-    ip: text("ip").notNull().default(""),
-    path: text("path").notNull().default(""),
-    message: text("message").notNull().default(""),
-    meta: jsonb("meta")
-      .$type<Record<string, unknown>>()
-      .notNull()
-      .default(sql`'{}'::jsonb`),
-    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
-  },
-  (table) => [
-    index("security_events_created_idx").on(table.createdAt),
-    index("security_events_type_idx").on(table.type, table.createdAt),
-  ],
-);
-
-export const auditLogs = pgTable(
-  "audit_logs",
-  {
-    id: serial("id").primaryKey(),
-    actorId: integer("actor_id").references(() => users.id, { onDelete: "set null" }),
-    actorRole: text("actor_role").notNull().default(""),
-    action: text("action").notNull(),
-    targetType: text("target_type").notNull().default(""),
-    targetId: text("target_id").notNull().default(""),
-    meta: jsonb("meta")
-      .$type<Record<string, unknown>>()
-      .notNull()
-      .default(sql`'{}'::jsonb`),
-    ip: text("ip").notNull().default(""),
-    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
-  },
-  (table) => [index("audit_logs_created_idx").on(table.createdAt)],
-);
