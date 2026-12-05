@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { db } from "@/db";
 import { craftsmen, notifications, serviceRequests, services } from "@/db/schema";
 import { getCurrentUser } from "@/lib/auth";
+import { normalizeRole } from "@/lib/permissions";
 import { requirePermission } from "@/lib/guard";
 import { rateLimit } from "@/lib/rate-limit";
 import { sanitizeText } from "@/lib/security";
@@ -97,7 +98,7 @@ export async function reorderRequestAction(formData: FormData) {
   const [req] = await db.select().from(serviceRequests).where(eq(serviceRequests.id, requestId)).limit(1);
   if (!req) return;
   const authorized =
-    (user && (user.id === req.customerUserId || user.role === "admin")) ||
+    (user && (user.id === req.customerUserId || ["owner", "admin", "moderator"].includes(normalizeRole(user.role)))) ||
     (phone && phone === req.customerPhone);
   if (!authorized) return;
 

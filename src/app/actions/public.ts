@@ -16,6 +16,7 @@ import {
   serviceRequests,
 } from "@/db/schema";
 import { getCurrentUser } from "@/lib/auth";
+import { normalizeRole } from "@/lib/permissions";
 import { currentAttachmentExpiry, purgeExpiredAttachments } from "@/lib/maintenance";
 import { rateLimit } from "@/lib/rate-limit";
 import { sanitizeText } from "@/lib/security";
@@ -208,7 +209,7 @@ export async function acceptQuoteAction(formData: FormData) {
   if (!req) return;
 
   const authorized =
-    (user && (user.id === req.customerUserId || user.role === "admin")) ||
+    (user && (user.id === req.customerUserId || ["owner", "admin", "moderator"].includes(normalizeRole(user.role)))) ||
     (phone && phone === req.customerPhone);
   if (!authorized) return;
 
@@ -273,7 +274,7 @@ export async function updateCustomerRequestStatusAction(formData: FormData) {
   if (!req) return;
 
   const authorized =
-    (user && (user.id === req.customerUserId || user.role === "admin")) ||
+    (user && (user.id === req.customerUserId || ["owner", "admin", "moderator"].includes(normalizeRole(user.role)))) ||
     (phone && phone === req.customerPhone);
   if (!authorized) return;
 

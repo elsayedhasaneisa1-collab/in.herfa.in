@@ -64,3 +64,69 @@ export function safeJsonLd(data: unknown): string {
 export function clientIpFromHeaders(h: Headers): string {
   return h.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "local";
 }
+
+/* --------------------------- request hardening --------------------------- */
+
+/**
+ * CSRF guard for state-changing API routes: the browser sends Origin, and it
+ * must match the host that served the request. Cross-site form/fetch posts to
+ * our API are rejected before touching the database.
+ */
+export function isSameOrigin(request: Request): boolean {
+  const origin = request.headers.get("origin");
+  if (!origin) {
+    // Non-browser clients don't send Origin; other guards (session + rate limit)
+    // still apply. Server actions are protected by Next's own action tokens.
+    return true;
+  }
+  try {
+    const originHost = new URL(origin).host;
+    const forwarded = request.headers.get("x-forwarded-host")?.split(",")[0]?.trim();
+    const host = forwarded || request.headers.get("host") || "";
+    return Boolean(host) && originHost === host;
+  } catch {
+    return false;
+  }
+}
+
+/** Generic outward-facing messages — never leak internal error details. */
+export const SAFE_ERRORS = {
+  generic: "حدث خطأ مؤقت. حاول تاني بعد لحظات.",
+  unauthorized: "لازم تسجّل الدخول الأول.",
+  forbidden: "مالكش صلاحية للعملية دي.",
+  invalid: "البيانات المرسلة مش صحيحة.",
+  rate: "محاولات كتير — استنى شوية وحاول تاني.",
+  notFound: "العنصر المطلوب مش موجود.",
+} as const;
+
+export function jsonError(message: string, status: number) {
+  return Response.json({ error: message }, { status });
+}
+
+/** Only raster images are accepted; executables/SVG/HTML are refused. */
+export function isAllowedImageDataUrl(value: string, maxBytes = 4_000_000) {
+  const match = /^data:image\/(jpeg|jpg|png|webp);base64,([A-Za-z0-9+/=]+)$/.exec(value ?? "");
+  if (!match) return null;
+  const approxBytes = Math.floor((match[2].length * 3) / 4);
+  if (approxBytes > maxBytes) return null;
+  return { mime: `image/${match[1] === "jpg" ? "jpeg" : match[1]}`, approxBytes };
+}
+
+/** Wallet numbers are digits only, 8–20 chars (no spaces/letters). */
+export function normalizeWalletNumber(value: string) {
+  const digits = (value ?? "").replace(/[^\d]/g, "").slice(0, 20);
+  return digits.length >= 8 ? digits : null;
+}
+
+/** Never expose a full wallet number to unprivileged views. */
+export function maskWalletNumber(value: string) {
+  const digits = (value ?? "").replace(/[^\d]/g, "");
+  if (digits.length < 4) return "••••";
+  return `${"•".repeat(Math.max(0, digits.length - 4))}${digits.slice(-4)}`;
+}
+
+/** Internal error codes stored in the security log, never shown to users. */
+export function errorCode(error: unknown) {
+  const message = error instanceof Error ? error.message : String(error);
+  return message.slice(0, 300);
+}

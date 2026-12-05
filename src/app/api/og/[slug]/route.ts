@@ -11,7 +11,8 @@ import {
   roundRect,
 } from "@/lib/brand-canvas";
 import { getCraftsmanBySlug } from "@/lib/data";
-import { contrastText } from "@/lib/security";
+import { contrastText, clientIpFromHeaders } from "@/lib/security";
+import { rateLimit } from "@/lib/rate-limit";
 
 export const runtime = "nodejs";
 
@@ -33,7 +34,11 @@ async function loadAvatar(src: string) {
 }
 
 /** Distinct per-craftsman Open Graph PNG: his photo, name, craft, rating + site logo. */
-export async function GET(_req: Request, { params }: { params: Promise<{ slug: string }> }) {
+export async function GET(req: Request, { params }: { params: Promise<{ slug: string }> }) {
+  const ip = clientIpFromHeaders(req.headers);
+  if (!rateLimit(`og:${ip}`, 40, 60_000)) {
+    return NextResponse.json({ error: "too many requests" }, { status: 429 });
+  }
   const { slug } = await params;
   const craftsman = await getCraftsmanBySlug(slug);
   if (!craftsman) return NextResponse.json({ error: "not found" }, { status: 404 });
@@ -152,7 +157,8 @@ export async function GET(_req: Request, { params }: { params: Promise<{ slug: s
   // clay CTA bar
   ctx.font = `700 27px "TajawalBold"`;
   const barText = "اطلب خدمته واستقبل عرض سعر على حِرفتي";
-  const barW = Math.ceil(ctx.measureText(barText).width) + 72;
+  const maxBarW = rx - (px0 + pw) - 36;
+  const barW = Math.min(Math.ceil(ctx.measureText(barText).width) + 72, maxBarW);
   roundRect(ctx, rx - barW, 510, barW, 62, 31);
   ctx.fillStyle = BRAND.clay;
   ctx.fill();
