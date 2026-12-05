@@ -5,13 +5,18 @@ import { acceptQuoteAction, updateCustomerRequestStatusAction } from "@/app/acti
 import { Icon } from "@/components/icons";
 import { JobReviewForm } from "@/components/job-review-form";
 import { QuoteCompare } from "@/components/quote-compare";
+import {
+  DigitalWarrantyCertificate,
+  OrderQuickActionsPanel,
+} from "@/components/warranty-certificate";
 import { getRequestByTracking } from "@/lib/data";
 import { REQUEST_STATUS_MAP } from "@/lib/design";
 import { formatDate } from "@/lib/utils";
 
 export const metadata: Metadata = {
-  title: "متابعة طلب الخدمة والعروض",
-  description: "تابع حالة طلبك، قارن عروض الأسعار من الحرفيين، واقبل العرض المناسب.",
+  title: "متابعة طلب الخدمة وشهادة الضمان",
+  description:
+    "تابع حالة طلبك، قارن عروض الأسعار من الحرفيين، تواصل مع الحرفي، وحمّل شهادة الضمان الرقمية.",
 };
 
 export default async function TrackRequestPage({
@@ -26,15 +31,19 @@ export default async function TrackRequestPage({
   const request = code && phone ? await getRequestByTracking(code, phone) : null;
   const statusInfo = request ? REQUEST_STATUS_MAP[request.status] ?? REQUEST_STATUS_MAP.open : null;
   const acceptedQuote = request?.quotes.find((q) => q.quote.id === request.acceptedQuoteId);
+  const topQuote = acceptedQuote ?? request?.quotes[0];
+  const minQuotePrice = request?.quotes.length
+    ? Math.min(...request.quotes.map((q) => q.quote.price))
+    : undefined;
 
   return (
     <section className="shell py-14">
       <div className="mx-auto max-w-3xl">
-        <span className="eyebrow">متابعة الطلبات</span>
+        <span className="eyebrow">متابعة الطلبات والضمان</span>
         <h1 className="mt-3 text-4xl">تابع حالة طلبك وعروض الأسعار</h1>
         <p className="mt-2 text-ink-2">
-          ادخل كود المتابعة ورقم الموبايل عشان تشوف العروض وتختار الحرفي أو تقيّم الخدمة بعد
-          انتهائها.
+          ادخل كود المتابعة ورقم الموبايل عشان تشوف العروض وتختار الحرفي أو تحمّل شهادة الضمان
+          الرقمية بعد التنفيذ.
         </p>
 
         <form method="get" className="card mt-6 grid gap-3 p-5 sm:grid-cols-[1fr_1fr_auto]">
@@ -50,7 +59,7 @@ export default async function TrackRequestPage({
             name="phone"
             defaultValue={phone}
             className="input"
-            placeholder="رقم الموبايل (مثال: 01022334455)"
+            placeholder="رقم الموبايل"
             dir="ltr"
             required
           />
@@ -114,31 +123,50 @@ export default async function TrackRequestPage({
               ) : null}
 
               {request.attachments.length ? (
-                <div className="mt-4 flex flex-wrap gap-2">
-                  {request.attachments.map((src, i) => (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      key={i}
-                      src={src}
-                      alt=""
-                      className="size-20 rounded-xl border border-ink/10 object-cover"
-                    />
-                  ))}
+                <div className="mt-4 space-y-2">
+                  <div className="flex flex-wrap gap-2">
+                    {request.attachments.map((src, i) => (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        key={i}
+                        src={src}
+                        alt=""
+                        className="size-20 rounded-xl border border-ink/10 object-cover"
+                      />
+                    ))}
+                  </div>
+                  <p className="inline-flex items-center gap-1.5 rounded-full border border-teal/30 bg-teal/10 px-3 py-1 text-[11px] font-semibold text-teal">
+                    <Icon name="lock" className="size-3.5" />
+                    حماية الخصوصية: صور المشكلة تُحذف تلقائياً من السيرفر بعد انتهاء صلاحيتها
+                  </p>
                 </div>
               ) : null}
 
               {["accepted", "in_progress"].includes(request.status) ? (
-                <form action={updateCustomerRequestStatusAction} className="mt-5 flex flex-wrap gap-2 border-t border-ink/10 pt-4">
+                <form
+                  action={updateCustomerRequestStatusAction}
+                  className="mt-5 flex flex-wrap gap-2 border-t border-ink/10 pt-4"
+                >
                   <input type="hidden" name="requestId" value={request.id} />
                   <input type="hidden" name="phone" value={request.customerPhone} />
                   {request.status === "accepted" ? (
-                    <button type="submit" name="status" value="in_progress" className="btn btn-outline px-4 py-2 text-xs">
+                    <button
+                      type="submit"
+                      name="status"
+                      value="in_progress"
+                      className="btn btn-outline px-4 py-2 text-xs"
+                    >
                       بدء التنفيذ
                     </button>
                   ) : null}
-                  <button type="submit" name="status" value="completed" className="btn btn-clay px-4 py-2 text-xs">
+                  <button
+                    type="submit"
+                    name="status"
+                    value="completed"
+                    className="btn btn-clay px-4 py-2 text-xs"
+                  >
                     <Icon name="check" className="size-4" />
-                    تأكيد انتهاء الخدمة
+                    تأكيد انتهاء الخدمة وإصدار الضمان
                   </button>
                 </form>
               ) : null}
@@ -152,6 +180,35 @@ export default async function TrackRequestPage({
                 />
               ) : null}
             </div>
+
+            {/* Digital Warranty Certificate */}
+            {topQuote ? (
+              <DigitalWarrantyCertificate
+                data={{
+                  trackingCode: request.trackingCode,
+                  customerName: request.customerName,
+                  craftsmanName: topQuote.craftsmanName,
+                  craftsmanPhone: topQuote.craftsmanPhone,
+                  craft: request.craft,
+                  title: request.title,
+                  price: topQuote.quote.price,
+                  completedDate: formatDate(request.createdAt),
+                  warrantyMonths: 6,
+                }}
+              />
+            ) : null}
+
+            {/* Quick Order Notes & WhatsApp Share */}
+            <OrderQuickActionsPanel
+              trackingCode={request.trackingCode}
+              title={request.title}
+              craft={request.craft}
+              city={request.city}
+              quotesCount={request.quotes.length}
+              bestPrice={minQuotePrice}
+              craftsmanPhone={topQuote?.craftsmanPhone}
+              craftsmanName={topQuote?.craftsmanName}
+            />
 
             <div>
               <h3 className="text-xl">عروض الأسعار المقدمة ({request.quotes.length})</h3>

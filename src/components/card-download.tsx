@@ -1,9 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { Icon } from "@/components/icons";
-import { ICON_SVG } from "@/components/icons";
-import type { CardData, CardStyle } from "@/components/business-card";
+import { Icon, ICON_SVG } from "@/components/icons";
+import { buildSlugQrMatrix, type CardData, type CardStyle } from "@/components/business-card";
 
 const SIZES = [
   { key: "4:5", label: "بوست 4:5", width: 1080, height: 1350 },
@@ -279,6 +278,26 @@ export async function renderCraftsmanCard(
   ctx.fillStyle = style.textColor;
   ctx.font = `600 ${Math.round(34 * s)}px "IBM Plex Sans Arabic", sans-serif`;
   ctx.fillText("اتصل دلوقتي واطلب عرض سعر", width / 2, panelY + 60 * s);
+
+  /* QR code badge ---------------------------------------------------- */
+  const qr = buildSlugQrMatrix(data.slug || "hirfati");
+  const qrBoxSize = 96 * s;
+  const qrX = 64 * s;
+  const qrY = 140 * s;
+  ctx.save();
+  roundRect(ctx, qrX, qrY, qrBoxSize, qrBoxSize, 16 * s);
+  ctx.fillStyle = style.textColor;
+  ctx.fill();
+  const cell = (qrBoxSize - 20 * s) / 11;
+  ctx.fillStyle = style.bgStart;
+  for (let r = 0; r < 11; r++) {
+    for (let c = 0; c < 11; c++) {
+      if (qr[r][c]) {
+        ctx.fillRect(qrX + 10 * s + c * cell, qrY + 10 * s + r * cell, Math.ceil(cell), Math.ceil(cell));
+      }
+    }
+  }
+  ctx.restore();
 
   /* footer ----------------------------------------------------------- */
   const rating = (data.ratingTenths / 10).toFixed(1);

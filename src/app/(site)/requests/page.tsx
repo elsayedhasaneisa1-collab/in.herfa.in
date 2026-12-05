@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { AdBanner } from "@/components/ad-banner";
+import { CompoundGroupDealBuilder } from "@/components/group-deal-builder";
 import { Icon } from "@/components/icons";
 import { RequestForm } from "@/components/request-form";
 import { getCurrentUser } from "@/lib/auth";
@@ -165,6 +166,9 @@ export default async function RequestsMarketplacePage({
             </div>
           </div>
         </div>
+
+        {/* Compound & Building Neighbors Group Deal Builder */}
+        <CompoundGroupDealBuilder />
       </section>
 
       {/* Priced Services Catalog */}

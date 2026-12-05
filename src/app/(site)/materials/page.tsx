@@ -1,12 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { AdBanner } from "@/components/ad-banner";
-import { Icon } from "@/components/icons";
+import { Icon, IconBadge } from "@/components/icons";
+import { MaterialsSmartTools } from "@/components/materials-tools";
 import { getActiveAds } from "@/lib/data";
 
 export const metadata: Metadata = {
-  title: "سوق الخامات والأدوات",
-  description: "موردو الخامات والأدوات ومواد البناء للحرفيين والعملاء، مع عروض معتمدة من محلات وشركات موثوقة.",
+  title: "سوق الخامات وحاسبة الكميات ومعاينة الألوان",
+  description:
+    "موردو الخامات والأدوات ومواد البناء للحرفيين والعملاء، مع حاسبة كميات الدهان والسيراميك ومعاينة ألوان الغرف التفاعلية.",
   alternates: { canonical: "/materials" },
 };
 
@@ -20,11 +22,11 @@ export default async function MaterialsPage() {
     <section className="shell py-14">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <span className="eyebrow">سوق الخامات</span>
-          <h1 className="mt-3 text-4xl sm:text-5xl">خامات وأدوات من موردين معتمدين</h1>
+          <span className="eyebrow">سوق الخامات والأدوات</span>
+          <h1 className="mt-3 text-4xl sm:text-5xl">خامات معتمدة + حاسبة الكميات والألوان</h1>
           <p className="mt-3 max-w-2xl leading-8 text-ink-2">
-            قسم بيربط الحرفيين والعملاء بمحلات بيع الأدوات والخامات ومواد البناء، بعروض وأسعار
-            مباشرة من الموردين.
+            احسب كميات الدهان والمعجون والسيراميك وأسلاك الكهرباء بدقة هندسية، جرّب تناسق ألوان
+            الحائط والخشب، وتصفح عروض الموردين المعتمدين.
           </p>
         </div>
         <Link href="/pricing" className="btn btn-clay">
@@ -33,25 +35,48 @@ export default async function MaterialsPage() {
         </Link>
       </div>
 
-      <div className="mt-8 space-y-4">
+      {/* Smart Materials Calculator + Interactive Room Color Visualizer */}
+      <MaterialsSmartTools />
+
+      <div className="mt-10 space-y-4">
+        <h2 className="text-2xl">عروض الموردين وتوكيلات الخامات</h2>
         {fallback.map((ad) => (
           <AdBanner key={ad.id} ad={ad} />
         ))}
         {!fallback.length ? (
-          <p className="card p-10 text-center text-ink-3">لسه مفيش موردين مسجّلين — كن أول مورد في سوق الخامات.</p>
+          <p className="card p-10 text-center text-ink-3">
+            لسه مفيش موردين مسجّلين — كن أول مورد في سوق الخامات.
+          </p>
         ) : null}
       </div>
 
       <div className="mt-10 grid gap-4 sm:grid-cols-3">
         {[
-          { icon: "tag", title: "اشتراكات للمحلات", text: "ظهور دائم في سوق الخامات مع متابعة نقرات وعروض" },
-          { icon: "building", title: "شركات توريدات", text: "باقات شركات للموردين الكبار بأسعار الجملة" },
-          { icon: "shield", title: "موردون معتمدون", text: "الإدارة بتراجع بيانات الموردين قبل النشر" },
+          {
+            icon: "tag",
+            tone: "clay" as const,
+            title: "اشتراكات للمحلات",
+            text: "ظهور دائم في سوق الخامات مع متابعة نقرات وعروض",
+          },
+          {
+            icon: "building",
+            tone: "gold" as const,
+            title: "شركات توريدات",
+            text: "باقات شركات للموردين الكبار بأسعار الجملة",
+          },
+          {
+            icon: "shield",
+            tone: "teal" as const,
+            title: "موردون معتمدون",
+            text: "الإدارة بتراجع بيانات الموردين قبل النشر",
+          },
         ].map((c) => (
-          <div key={c.title} className="card p-5">
-            <Icon name={c.icon} className="size-5 text-clay" />
-            <p className="mt-2 font-semibold">{c.title}</p>
-            <p className="text-xs text-ink-3">{c.text}</p>
+          <div key={c.title} className="card flex items-start gap-3.5 p-5">
+            <IconBadge name={c.icon} tone={c.tone} size="md" />
+            <div>
+              <p className="font-semibold">{c.title}</p>
+              <p className="mt-1 text-xs leading-6 text-ink-3">{c.text}</p>
+            </div>
           </div>
         ))}
       </div>

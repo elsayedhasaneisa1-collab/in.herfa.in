@@ -6,6 +6,7 @@ import { BusinessCard, DEFAULT_CARD_STYLE } from "@/components/business-card";
 import { CardDownload } from "@/components/card-download";
 import { CraftsmanCard, Stars } from "@/components/craftsman-card";
 import { Icon, IconBadge } from "@/components/icons";
+import { ModelAFeaturesHub } from "@/components/model-a-hub";
 import { PlanCard } from "@/components/plan-card";
 import { Reveal } from "@/components/reveal";
 import { SmartHeroSearch } from "@/components/smart-hero-search";
@@ -628,6 +629,9 @@ export default async function HomePage() {
           </div>
         </section>
       ) : null}
+
+      {/* ------------------------- MODEL A 24 FEATURES --------------------- */}
+      <ModelAFeaturesHub />
 
       {/* ------------------------------ FINAL CTA -------------------------- */}
       <section className="shell py-20">
