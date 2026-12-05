@@ -15,13 +15,17 @@ import {
 import {
   createSession,
   destroySession,
+  getCurrentUser,
   hashPassword,
   isValidEmail,
   normalizeEmail,
+  passwordProblem,
+  revokeAllSessions,
   verifyPassword,
 } from "@/lib/auth";
-import { rateLimit } from "@/lib/rate-limit";
+import { loginLocked, rateLimit, recordLoginAttempt } from "@/lib/rate-limit";
 import { clientIpFromHeaders } from "@/lib/security";
+import { logSecurityEvent } from "@/lib/audit";
 import { headers } from "next/headers";
 import {
   CARD_FONTS,
@@ -40,25 +44,64 @@ export async function loginAction(_prev: AuthState, formData: FormData): Promise
   const password = String(formData.get("password") ?? "");
 
   if (!email || !password) return { error: "اكتب الإيميل وكلمة السر." };
-  if (!isValidEmail(email)) return { error: "الإيميل شكله غلط." };
-  const ip = clientIpFromHeaders(await headers());
-  if (!rateLimit(`login:${ip}:${email}`, 8, 300_000)) {
-    return { error: "محاولات دخول كتير — استنى 5 دقائق وحاول تاني." };
+  if (!isValidEmail(email)) return { error: "الإيميل أو كلمة السر غير صحيحة." };
+  const h = await headers();
+  const ip = clientIpFromHeaders(h);
+  const userAgent = (h.get("user-agent") ?? "").slice(0, 250);
+
+  // Layer 1: burst protection. Layer 2: durable account/IP lockout.
+  if (!rateLimit(`login:${ip}:${email}`, 8, 300_000) || (await loginLocked(email, ip))) {
+    await recordLoginAttempt({ email, ip, success: false, userAgent });
+    await logSecurityEvent({
+      type: "auth.locked",
+      severity: "warning",
+      path: "/login",
+      message: "login blocked after repeated failures",
+      meta: { email },
+      ip,
+    });
+    return { error: "محاولات دخول كتير — استنى شوية وحاول تاني." };
   }
 
   const rows = await db.select().from(users).where(eq(users.email, email)).limit(1);
   const user = rows[0];
-  if (!user || !verifyPassword(password, user.passwordHash)) {
+  const valid = Boolean(user && verifyPassword(password, user.passwordHash));
+
+  await recordLoginAttempt({ email, ip, success: valid, userAgent });
+
+  if (!user || !valid) {
+    await logSecurityEvent({
+      type: "auth.failed",
+      severity: "warning",
+      userId: user?.id ?? null,
+      path: "/login",
+      message: "invalid credentials",
+      meta: { email },
+      ip,
+    });
     return { error: "الإيميل أو كلمة السر غير صحيحة." };
   }
   if (user.status === "banned") {
-    return { error: "تم حظر هذا الحساب لمخالفة شروط الاستخدام." };
+    await logSecurityEvent({
+      type: "auth.failed",
+      severity: "warning",
+      userId: user.id,
+      path: "/login",
+      message: "banned account login attempt",
+      ip,
+    });
+    return { error: "الحساب موقوف. تواصل مع الدعم." };
   }
 
   await createSession(user.id);
-  if (user.role === "customer") {
-    redirect("/account");
-  }
+  await logSecurityEvent({
+    type: "auth.success",
+    userId: user.id,
+    path: "/login",
+    message: "login success",
+    ip,
+  });
+  if (user.role === "customer") redirect("/account");
   redirect("/dashboard");
 }
 
@@ -84,7 +127,13 @@ export async function customerRegisterAction(
     return { error: "كمّل البيانات الأساسية المطلوبة." };
   }
   if (!isValidEmail(email)) return { error: "الإيميل شكله غلط." };
-  if (password.length < 6) return { error: "كلمة السر لازم 6 حروف على الأقل." };
+  const weak = passwordProblem(password);
+  if (weak) return { error: weak };
+
+  const ip = clientIpFromHeaders(await headers());
+  if (!rateLimit(`signup:${ip}`, 4, 60 * 60_000)) {
+    return { error: "تم إنشاء حسابات كتير من نفس الجهاز. حاول بعد شوية." };
+  }
 
   const existing = await db.select({ id: users.id }).from(users).where(eq(users.email, email)).limit(1);
   if (existing.length) return { error: "الإيميل ده مسجّل قبل كده. جرّب تسجّل دخول." };
@@ -132,8 +181,13 @@ export async function joinAction(_prev: AuthState, formData: FormData): Promise<
 
   if (!name || !email || !phone || !password) return { error: "كمّل كل البيانات الأساسية." };
   if (!isValidEmail(email)) return { error: "الإيميل شكله غلط." };
-  if (password.length < 6) return { error: "كلمة السر لازم 6 حروف على الأقل." };
+  const weak = passwordProblem(password);
+  if (weak) return { error: weak };
   if (!craft) return { error: "اختار التخصص." };
+  const ip = clientIpFromHeaders(await headers());
+  if (!rateLimit(`signup:${ip}`, 4, 60 * 60_000)) {
+    return { error: "تم إنشاء حسابات كتير من نفس الجهاز. حاول بعد شوية." };
+  }
   if (!city) return { error: "اختار المحافظة." };
 
   const existing = await db.select({ id: users.id }).from(users).where(eq(users.email, email)).limit(1);
@@ -233,4 +287,20 @@ export async function joinAction(_prev: AuthState, formData: FormData): Promise<
 
   await createSession(user.id);
   redirect("/dashboard?welcome=1");
+}
+
+
+export async function logoutEverywhereFromAccountAction() {
+  const user = await getCurrentUser();
+  if (!user) redirect("/login");
+  await revokeAllSessions(user.id, false);
+  await logSecurityEvent({
+    type: "auth.success",
+    userId: user.id,
+    path: "/account",
+    message: "logout from all devices",
+  });
+  const jar = await import("next/headers").then((m) => m.cookies());
+  (await jar).delete("hirfa_session");
+  redirect("/login");
 }

@@ -12,6 +12,7 @@ import {
   getLeads,
 } from "@/lib/data";
 import { getStaffForUser } from "@/lib/guard";
+import { normalizeRole } from "@/lib/permissions";
 
 export default async function DashboardPage({
   searchParams,
@@ -21,12 +22,14 @@ export default async function DashboardPage({
   const sp = await searchParams;
   const user = await getCurrentUser();
   if (!user) redirect("/login");
-  if (user.role === "customer") redirect("/account");
+  const role = normalizeRole(user.role);
+  if (role === "customer") redirect("/account");
 
-  const isAdmin = user.role === "admin";
-  const craftsman = user.role === "craftsman" ? await getCraftsmanByUserId(user.id) : null;
+  const denied = sp.denied === "1";
+  const isAdmin = role === "owner" || role === "admin" || role === "moderator";
+  const craftsman = role === "craftsman" ? await getCraftsmanByUserId(user.id) : null;
 
-  if (!isAdmin && !craftsman && user.role === "staff") {
+  if (!isAdmin && !craftsman) {
     const staffRow = await getStaffForUser(user.id);
     return (
       <div className="space-y-6">

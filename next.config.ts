@@ -30,7 +30,21 @@ const nextConfig: NextConfig = {
   // `canvas` ships a native binary; keep it external to the server bundle.
   serverExternalPackages: ["canvas"],
   async headers() {
-    return [{ source: "/:path*", headers: securityHeaders }];
+    return [
+      { source: "/:path*", headers: securityHeaders },
+      {
+        // no admin UI or private endpoint should ever be indexed
+        source: "/dashboard/:path*",
+        headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }],
+      },
+      {
+        source: "/api/:path*",
+        headers: [
+          { key: "X-Robots-Tag", value: "noindex, nofollow" },
+          { key: "Cache-Control", value: "private, no-store" },
+        ],
+      },
+    ];
   },
   outputFileTracingIncludes: {
     "/api/og/**": ["./public/fonts/**"],

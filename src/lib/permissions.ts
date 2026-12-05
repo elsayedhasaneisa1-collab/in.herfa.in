@@ -24,7 +24,12 @@ export type PermissionKey =
   | "ads.manage"
   | "reports.manage"
   | "reviews.moderate"
-  | "settings.manage";
+  | "settings.manage"
+  /* platform (owner/admin) only */
+  | "payments.manage"
+  | "payment_methods.manage"
+  | "security.view"
+  | "admins.manage";
 
 export const PERMISSION_GROUPS: Array<{
   group: string;
@@ -69,6 +74,10 @@ export const PERMISSION_GROUPS: Array<{
       { key: "ads.manage", label: "إدارة الإعلانات", hint: "إعلانات المحلات والشركات على المنصة" },
       { key: "reports.manage", label: "إدارة البلاغات", hint: "مراجعة البلاغات ومكافحة الحسابات الوهمية" },
       { key: "settings.manage", label: "إعدادات المنصة", hint: "الهوية، الألوان، الشروط، السياسات" },
+      { key: "payments.manage", label: "مراجعة المدفوعات", hint: "اعتماد أو رفض إيصالات الاشتراك" },
+      { key: "payment_methods.manage", label: "وسائل الدفع", hint: "أرقام محافظ فودافون وإتصالات" },
+      { key: "security.view", label: "السجل الأمني", hint: "محاولات الدخول والطلبات المرفوضة" },
+      { key: "admins.manage", label: "إدارة المدراء", hint: "إنشاء المدراء ومنح صلاحياتهم (للمالك فقط)" },
     ],
   },
 ];
@@ -112,4 +121,120 @@ export function hasPermission(
 ): boolean {
   if (!granted) return false;
   return granted.includes(key);
+}
+
+
+/* ------------------------------------------------------------------ */
+/* Platform RBAC                                                       */
+/* ------------------------------------------------------------------ */
+
+/**
+ * OWNER  — every permission, the only role that can create admins.
+ * ADMIN  — platform staff with exactly the permissions the owner granted.
+ * MODERATOR — limited staff (defaults to moderation keys only).
+ * CRAFTSMAN — owns one workspace (profile/services/quotes/subscription).
+ * CUSTOMER — own account, requests, favorites.
+ * GUEST — public read-only.
+ */
+export const PLATFORM_ROLES = ["owner", "admin", "moderator", "craftsman", "customer"] as const;
+export type PlatformRole = (typeof PLATFORM_ROLES)[number];
+
+/** Legacy rows used `admin` for the owner and `staff` for team members. */
+export function normalizeRole(role: string | null | undefined): PlatformRole {
+  switch ((role ?? "").toLowerCase()) {
+    case "owner":
+      return "owner";
+    case "admin":
+      return "admin";
+    case "moderator":
+    case "staff":
+      return "moderator";
+    case "craftsman":
+      return "craftsman";
+    case "customer":
+      return "customer";
+    default:
+      return "craftsman";
+  }
+}
+
+/** Keys that only make sense for the platform team (never for a craftsman workspace). */
+export const PLATFORM_ONLY_KEYS: PermissionKey[] = [
+  "plans.manage",
+  "craftsmen.manage",
+  "settings.manage",
+  "users.manage",
+  "verifications.manage",
+  "requests.manage",
+  "taxonomy.manage",
+  "ads.manage",
+  "reports.manage",
+  "reviews.moderate",
+  "payments.manage",
+  "payment_methods.manage",
+  "security.view",
+  "admins.manage",
+  "analytics.view",
+];
+
+/** Keys the owner alone may ever hold. */
+export const OWNER_ONLY_KEYS: PermissionKey[] = ["admins.manage", "payment_methods.manage"];
+
+export const CRAFTSMAN_DEFAULT_PERMISSIONS: PermissionKey[] = [
+  "profile.edit",
+  "card.edit",
+  "services.edit",
+  "leads.view",
+  "leads.manage",
+  "quotes.manage",
+  "reviews.reply",
+  "team.view",
+  "team.manage",
+  "subscription.manage",
+  "analytics.view",
+];
+
+export const MODERATOR_DEFAULT_PERMISSIONS: PermissionKey[] = [
+  "craftsmen.manage",
+  "verifications.manage",
+  "reports.manage",
+  "reviews.moderate",
+  "requests.manage",
+  "users.manage",
+];
+
+/**
+ * Resolve the effective permission set for a signed-in user.
+ * Admin / moderator permissions always come from the server-side staff row,
+ * so a compromised client can never escalate its own privileges.
+ */
+export function resolvePermissions(params: {
+  role: string;
+  staffPermissions?: string[] | null;
+  workspaceMember?: boolean;
+}): PermissionKey[] {
+  const role = normalizeRole(params.role);
+  const granted = (params.staffPermissions ?? []) as PermissionKey[];
+
+  if (role === "owner") return ALL_PERMISSIONS;
+  if (role === "admin" || role === "moderator") {
+    const filtered = granted.filter((p) => ALL_PERMISSIONS.includes(p));
+    if (filtered.length) {
+      return role === "admin" ? filtered : filtered.filter((p) => !OWNER_ONLY_KEYS.includes(p));
+    }
+    return role === "moderator" ? MODERATOR_DEFAULT_PERMISSIONS : [];
+  }
+  if (role === "craftsman") {
+    return Array.from(new Set([...CRAFTSMAN_DEFAULT_PERMISSIONS, ...granted]));
+  }
+  return [];
+}
+
+/** Owner grants may never include owner-only keys for somebody else. */
+export function sanitizeGrantedPermissions(role: string, keys: string[]): PermissionKey[] {
+  const clean = keys.filter((k): k is PermissionKey =>
+    (ALL_PERMISSIONS as string[]).includes(k),
+  );
+  if (role === "admin") return clean;
+  return clean.filter((k) => !OWNER_ONLY_KEYS.includes(k));
 }
