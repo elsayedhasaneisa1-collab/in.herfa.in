@@ -76,10 +76,13 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
   await ensureSeeded();
   const [settings, SITE_URL] = await Promise.all([cachedSettings(), getSiteUrl()]);
 
+  const themeBootScript = `try{var t=localStorage.getItem("hirfa_theme");if(t==="dark"||t==="light"){document.documentElement.setAttribute("data-theme",t);document.documentElement.style.colorScheme=t;}}catch(e){}`;
+
   return (
     <html
       lang="ar"
       dir="rtl"
+      suppressHydrationWarning
       style={
         {
           "--brand": settings.primary,
@@ -89,6 +92,9 @@ export default async function RootLayout({ children }: { children: ReactNode }) 
         } as React.CSSProperties
       }
     >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeBootScript }} />
+      </head>
       <body className="min-h-screen bg-sand text-ink antialiased">
         <JsonLd
           data={[

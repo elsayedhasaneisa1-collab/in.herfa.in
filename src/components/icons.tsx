@@ -197,6 +197,23 @@ export const ICON_SVG: Record<string, string> = {
     '<path d="M12 2.6c2.9 1.9 4.8 5.2 4.8 9.1 0 2.3-.7 4.4-2 6.1H9.2a10.6 10.6 0 0 1-2-6.1c0-3.9 1.9-7.2 4.8-9.1Z" fill="currentColor" fill-opacity="0.18" stroke="none"/>' +
     '<path d="M12 2.6c2.9 1.9 4.8 5.2 4.8 9.1 0 2.3-.7 4.4-2 6.1H9.2a10.6 10.6 0 0 1-2-6.1c0-3.9 1.9-7.2 4.8-9.1Z"/><circle cx="12" cy="9.6" r="1.9"/><path d="M9.2 15.4 7.4 20.2l2.8-1.7M14.8 15.4l1.8 4.8-2.8-1.7"/>',
 
+  /* ---- theme, voice & command ---- */
+  sun:
+    '<circle cx="12" cy="12" r="4.6" fill="currentColor" fill-opacity="0.25" stroke="none"/>' +
+    '<circle cx="12" cy="12" r="4.4"/><path d="M12 2.4v2.4M12 19.2v2.4M2.4 12h2.4M19.2 12h2.4M5.2 5.2l1.7 1.7M17.1 17.1l1.7 1.7M18.8 5.2l-1.7 1.7M6.9 17.1l-1.7 1.7"/>',
+  moon:
+    '<path d="M20.4 14.6A8.4 8.4 0 0 1 9.4 3.6a8.4 8.4 0 1 0 11 11Z" fill="currentColor" fill-opacity="0.24" stroke="none"/>' +
+    '<path d="M20.4 14.6A8.4 8.4 0 0 1 9.4 3.6a8.4 8.4 0 1 0 11 11Z"/><path d="m17.5 4.5.6 1.5 1.5.6-1.5.6-.6 1.5-.6-1.5-1.5-.6 1.5-.6Z"/>',
+  mic:
+    '<rect x="8.8" y="3.2" width="6.4" height="11" rx="3.2" fill="currentColor" fill-opacity="0.22" stroke="none"/>' +
+    '<rect x="8.8" y="3.2" width="6.4" height="11" rx="3.2"/><path d="M5.4 11a6.6 6.6 0 0 0 13.2 0"/><path d="M12 17.6v3.2M8.8 20.8h6.4"/>',
+  command:
+    '<rect x="6.5" y="6.5" width="11" height="11" rx="2" fill="currentColor" fill-opacity="0.16" stroke="none"/>' +
+    '<path d="M9 9V6.5a2.5 2.5 0 1 0-2.5 2.5H9Zm0 0h6m-6 0v6m6-6V6.5a2.5 2.5 0 1 1 2.5 2.5H15Zm0 0v6m0 0h2.5a2.5 2.5 0 1 1-2.5 2.5V15Zm0 0H9m0 0v2.5A2.5 2.5 0 1 1 6.5 15H9Z"/>',
+  radar:
+    '<circle cx="12" cy="12" r="8.6" fill="currentColor" fill-opacity="0.14" stroke="none"/>' +
+    '<circle cx="12" cy="12" r="8.6"/><circle cx="12" cy="12" r="4.6"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/><path d="m12 12 6-6"/>',
+
   /* ---- social ---- */
   facebook:
     '<g fill="currentColor" stroke="none"><path d="M13.8 21v-8.2h2.8l.4-3.3h-3.2V7.6c0-.9.3-1.6 1.6-1.6h1.7V3.1c-.3 0-1.3-.1-2.5-.1-2.5 0-4.1 1.5-4.1 4.2v2.5H7.7v3.3h2.8V21z"/></g>',
@@ -329,7 +346,7 @@ export function Mark({ className, size = 40 }: { className?: string; size?: numb
   );
 }
 
-/** Single professional PNG containing the mark + the wordmark (RTL). */
+/** Single professional PNG containing the mark + the wordmark (RTL), auto-switching in Dark Mode. */
 export function Logo({
   className,
   label = "حِرفتي",
@@ -339,15 +356,40 @@ export function Logo({
   label?: string;
   variant?: "light" | "dark";
 }) {
+  if (variant === "dark") {
+    return (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img
+        src="/brand/logo-light.png"
+        alt={label}
+        width={465}
+        height={164}
+        className={`h-10 w-auto select-none ${className ?? ""}`}
+        draggable={false}
+      />
+    );
+  }
+
   return (
-    // eslint-disable-next-line @next/next/no-img-element
-    <img
-      src={variant === "dark" ? "/brand/logo-light.png" : "/brand/logo.png"}
-      alt={label}
-      width={465}
-      height={164}
-      className={`h-10 w-auto select-none ${className ?? ""}`}
-      draggable={false}
-    />
+    <span className={`inline-flex items-center ${className ?? ""}`}>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src="/brand/logo.png"
+        alt={label}
+        width={465}
+        height={164}
+        className="logo-light-only h-10 w-auto select-none"
+        draggable={false}
+      />
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src="/brand/logo-light.png"
+        alt={label}
+        width={465}
+        height={164}
+        className="logo-dark-only h-10 w-auto select-none"
+        draggable={false}
+      />
+    </span>
   );
 }

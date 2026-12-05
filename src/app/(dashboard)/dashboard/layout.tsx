@@ -5,6 +5,7 @@ import { logoutAction } from "@/app/actions/auth";
 import { CopyProfileLink } from "@/components/copy-link";
 import { Icon, Logo } from "@/components/icons";
 import { NotificationBell } from "@/components/notification-bell";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { getCurrentUser } from "@/lib/auth";
 import {
   getCraftsmanByUserId,
@@ -148,6 +149,7 @@ export default async function DashboardLayout({ children }: { children: ReactNod
               <p className="font-display text-lg">أهلاً {user.name.split(" ")[0]} 👋</p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
+              <ThemeToggle />
               <NotificationBell items={notifs} unreadCount={unreadCount} />
               {craftsman ? (
                 <>

@@ -23,6 +23,7 @@ import {
 } from "@/lib/cache";
 import { achievementsFor } from "@/lib/data";
 import { contrastText } from "@/lib/security";
+import { getSiteUrl } from "@/lib/site-url";
 import { formatDate, phoneLink, whatsappLink } from "@/lib/utils";
 
 type Params = Promise<{ slug: string }>;
@@ -70,12 +71,13 @@ export default async function CraftsmanPage({ params }: { params: Params }) {
   const craftsman = await cachedCraftsman(slug);
   if (!craftsman) notFound();
 
-  const [services, gallery, reviews, design, sameCraft] = await Promise.all([
+  const [services, gallery, reviews, design, sameCraft, siteUrl] = await Promise.all([
     cachedServices(craftsman.id),
     cachedGallery(craftsman.id),
     cachedReviews(craftsman.id),
     cachedCardDesign(craftsman.id),
     cachedDirectory({ craft: craftsman.craft, limit: 4, sort: "top" }),
+    getSiteUrl(),
   ]);
   const others = sameCraft.filter((c) => c.id !== craftsman.id).slice(0, 3);
 
@@ -112,7 +114,6 @@ export default async function CraftsmanPage({ params }: { params: Params }) {
     planBadge: craftsman.planBadge,
   };
 
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "https://hirfati.eg";
   const profileUrl = `${siteUrl}/craftsmen/${craftsman.slug}`;
 
   const badges = [
@@ -146,7 +147,7 @@ export default async function CraftsmanPage({ params }: { params: Params }) {
     .slice(0, 6);
   const achievements = achievementsFor(craftsman);
   const avail = craftsman.availability;
-  const siteBase = process.env.NEXT_PUBLIC_SITE_URL ?? "https://hirfati.eg";
+  const siteBase = siteUrl;
 
   return (
     <>

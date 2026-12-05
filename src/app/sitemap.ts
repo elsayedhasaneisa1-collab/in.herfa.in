@@ -1,12 +1,15 @@
 import type { MetadataRoute } from "next";
 import { getCraftsmen, getSpecialties } from "@/lib/data";
-
-const base = process.env.NEXT_PUBLIC_SITE_URL ?? "https://hirfati.eg";
+import { getSiteUrl } from "@/lib/site-url";
 
 export const revalidate = 3600;
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const [craftsmen, specialties] = await Promise.all([getCraftsmen({ limit: 500 }), getSpecialties(true)]);
+  const [base, craftsmen, specialties] = await Promise.all([
+    getSiteUrl(),
+    getCraftsmen({ limit: 500 }),
+    getSpecialties(true),
+  ]);
   const now = new Date();
 
   const statics: MetadataRoute.Sitemap = [
