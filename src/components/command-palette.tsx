@@ -18,6 +18,14 @@ type QuickAction = {
 
 const QUICK_ACTIONS: QuickAction[] = [
   {
+    id: "lab",
+    label: "مختبر الابتكارات وكاشف المغالاة وعقود PNG ✨",
+    sub: "فحص الأسعار • عقد الدفعات • تحديد الأعطال على الصورة • استوديو ريلز",
+    icon: "rocket",
+    tone: "clay",
+    href: "/lab",
+  },
+  {
     id: "emergency",
     label: "طلب حرفي طوارئ 24 ساعة",
     sub: "سباكة • كهرباء • تكييف — استجابة فورية",

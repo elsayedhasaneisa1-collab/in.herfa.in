@@ -285,6 +285,30 @@ export function ModelAFeaturesHub() {
 
   return (
     <section id="model-a-features" className="shell scroll-mt-24 py-16">
+      {/* Exclusive Viral Innovation Lab Banner */}
+      <div className="mb-8 overflow-hidden rounded-3xl border-2 border-gold/50 bg-ink p-6 text-sand shadow-pop sm:p-8">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="max-w-2xl">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-gold/20 px-3 py-1 text-xs font-bold text-gold">
+              <Icon name="rocket" className="size-3.5" />
+              حصرياً ولأول مرة في منصات الخدمات العربية
+            </span>
+            <h2 className="mt-3 text-2xl text-sand sm:text-3xl">
+              مختبر ابتكارات «حِرفتي» وأدوات الترويج الفيروسي ✨
+            </h2>
+            <p className="mt-2 text-xs leading-6 text-sand/75 sm:text-sm">
+              جرّب 6 أدوات حصرية للترويج والانتشار: كاشف المغالاة وفاحص الأسعار • مُنشئ عقد الاتفاق
+              والدفعات المرحلية PNG • راسم الأعطال التفاعلي على الصور • استوديو بوسترات وريلز
+              الحرفيين • فحص أمان الشقة في 60 ثانية • ومولّد كروت الهدايا PNG.
+            </p>
+          </div>
+          <Link href="/lab" className="btn btn-clay shrink-0 text-sm">
+            <Icon name="sparkles" className="size-4" />
+            افتح مختبر الابتكارات الآن
+          </Link>
+        </div>
+      </div>
+
       <div className="card relative overflow-hidden border-2 border-ink/15 p-6 sm:p-10">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>

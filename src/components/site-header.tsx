@@ -16,6 +16,7 @@ const NAV = [
   { href: "/craftsmen", label: "الحرفيون", icon: "tools" },
   { href: "/nearby", label: "بالقرب منك", icon: "compass" },
   { href: "/requests", label: "سوق الخدمات", icon: "megaphone" },
+  { href: "/lab", label: "مختبر الابتكارات ✨", icon: "rocket" },
   { href: "/compare", label: "المقارنة", icon: "scale" },
   { href: "/pricing", label: "الباقات", icon: "crown" },
 ];
