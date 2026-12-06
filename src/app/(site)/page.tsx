@@ -246,7 +246,6 @@ export default async function HomePage() {
             </div>
             <div className="mt-6 flex flex-wrap gap-2">
               {[
-                { href: "/estimate", label: "حاسبة التكلفة" },
                 { href: "/challenge", label: "تحدي أفضل حرفي" },
                 { href: "/materials", label: "سوق الخامات" },
                 { href: "/help", label: "مركز المساعدة" },

@@ -18,7 +18,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     "/nearby",
     "/requests",
     "/compare",
-    "/estimate",
     "/emergency",
     "/challenge",
     "/materials",

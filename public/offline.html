@@ -1,1 +1,64 @@
-<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#d52531"><meta name="robots" content="noindex"><title>لا يوجد اتصال | حِرفتي</title><link rel="icon" href="/favicon.ico"><style>*{box-sizing:border-box}body{min-height:100dvh;margin:0;display:grid;place-items:center;padding:22px;background:#faf9f6;color:#252529;font-family:system-ui,sans-serif}main{background:white;border:1px solid #e4e1dc;border-radius:16px;padding:32px;max-width:430px;text-align:center}img{width:83px;height:83px}h1{font-size:25px;margin:18px 0 8px}p{color:#706e69;font-size:15px;line-height:1.9}a{display:inline-block;margin:10px 0 2px;background:#d52531;color:white;border-radius:8px;padding:10px 22px;text-decoration:none}</style></head><body><main><img src="/brand/icon-192.png" width="83" height="83" alt="حِرفتي"><h1>الاتصال بالإنترنت مقطوع</h1><p>لما الاتصال يرجع، افتح الدليل من جديد. بيانات الحساب والطلبات لا تُخزَّن في نسخة عدم الاتصال.</p><a href="/">إعادة المحاولة</a></main></body></html>
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#17140f">
+<meta name="robots" content="noindex">
+<title>بدون اتصال | حِرفتي</title>
+<style>
+  :root{--sand:#f7f2e8;--ink:#17140f;--ink2:#57503f;--clay:#c8553d;--teal:#1f6f6b;--card:#fffdf8}
+  *{box-sizing:border-box}
+  body{margin:0;min-height:100svh;background:var(--sand);color:var(--ink);font-family:"IBM Plex Sans Arabic","Tajawal",system-ui,-apple-system,"Segoe UI",sans-serif;display:flex;flex-direction:column;overflow-x:hidden}
+  body:before{content:"";position:fixed;top:-160px;right:-12%;width:34rem;height:34rem;border-radius:50%;background:rgba(200,85,61,.14);filter:blur(120px);z-index:-1}
+  header{width:min(1120px,calc(100% - 40px));margin:0 auto;padding:20px 0;display:flex;align-items:center;gap:10px}
+  header img{width:36px;height:36px;border-radius:12px}
+  header b{font-family:"Reem Kufi",serif;font-size:24px}
+  main{flex:1;width:min(1120px,calc(100% - 40px));margin:0 auto;display:grid;gap:28px;align-items:center;padding:4px 0 48px}
+  @media(min-width:960px){main{grid-template-columns:1fr 1.05fr;gap:56px}}
+  .art img{width:100%;height:auto;border-radius:32px;border:1px solid rgba(23,20,15,.1);box-shadow:0 26px 50px -30px rgba(23,20,15,.55);background:var(--sand)}
+  .copy{text-align:center}
+  @media(min-width:960px){.copy{text-align:right}}
+  .badge{display:inline-flex;align-items:center;gap:8px;border:1px solid rgba(200,85,61,.25);background:rgba(200,85,61,.1);color:var(--clay);font-weight:700;font-size:12px;border-radius:999px;padding:6px 14px}
+  .badge i{width:6px;height:6px;border-radius:50%;background:var(--clay)}
+  h1{font-family:"Reem Kufi",serif;font-size:clamp(34px,6vw,54px);line-height:1.2;margin:16px 0 0}
+  h1 span{color:var(--clay)}
+  p{color:var(--ink2);font-size:17px;line-height:1.9;margin:14px auto 0;max-width:36rem}
+  @media(min-width:960px){p{margin-right:0}}
+  .actions{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin-top:26px}
+  @media(min-width:960px){.actions{justify-content:flex-start}}
+  button{background:var(--ink);color:var(--sand);border:0;border-radius:999px;padding:13px 24px;font:inherit;font-weight:700;cursor:pointer}
+  button:hover{background:var(--clay)}
+  .status{display:inline-flex;align-items:center;gap:8px;border-radius:999px;padding:10px 14px;font-size:12px;font-weight:700;background:rgba(200,85,61,.1);color:var(--clay)}
+  .status i{width:8px;height:8px;border-radius:50%;background:currentColor;animation:p 1.4s infinite}
+  .status.on{background:rgba(31,111,107,.1);color:var(--teal)}
+  @keyframes p{50%{opacity:.35}}
+  ul{list-style:none;padding:0;margin:28px auto 0;max-width:36rem;display:grid;gap:10px;text-align:right}
+  @media(min-width:960px){ul{margin-right:0}}
+  li{background:rgba(255,253,248,.85);border:1px solid rgba(23,20,15,.1);border-radius:16px;padding:12px 16px;font-size:14px;color:var(--ink2)}
+</style>
+</head>
+<body>
+  <header><img src="/brand/icon-192.png" alt=""><b>حِرفتي</b></header>
+  <main>
+    <div class="art"><img src="/images/states/offline.png" alt="فني كهرباء بيوصّل سلك مقطوع" width="1000" height="667"></div>
+    <div class="copy">
+      <span class="badge"><i></i>بدون إنترنت</span>
+      <h1>النت <span>فصل</span>… وإحنا مستنيينك</h1>
+      <p>مش قادرين نوصل للإنترنت دلوقتي. أول ما الاتصال يرجع هنرجّعك تلقائياً لنفس الصفحة.</p>
+      <div class="actions">
+        <button type="button" onclick="location.reload()">إعادة المحاولة</button>
+        <span class="status" id="st"><i></i><span id="stt">في انتظار الاتصال…</span></span>
+      </div>
+      <ul>
+        <li>⚡ اتأكد إن الواي فاي أو بيانات الموبايل شغالة</li>
+        <li>✈️ اقفل وضع الطيران وافتحه تاني</li>
+        <li>❤️ الصفحات اللي زرتها قبل كده ممكن تفتح من غير نت</li>
+      </ul>
+    </div>
+  </main>
+  <script>
+    addEventListener("online",function(){var s=document.getElementById("st");s.className="status on";document.getElementById("stt").textContent="الاتصال رجع — جاري التحميل";setTimeout(function(){location.reload()},600)});
+  </script>
+</body>
+</html>

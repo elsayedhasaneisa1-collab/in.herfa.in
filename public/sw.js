@@ -1,11 +1,12 @@
 /* حِرفتي service worker — offline shell + static asset cache.
    Personalized routes (dashboard/account/api) are never cached. */
-const VERSION = "hirfati-b665d4c96b";
+const VERSION = "hirfati-b665d4c96b-s2";
 const STATIC_CACHE = `${VERSION}-static`;
 const OFFLINE_URL = "/offline.html";
 
 const PRECACHE = [
   OFFLINE_URL,
+  "/images/states/offline.png",
   "/brand/house-tools.svg",
   "/brand/craft-community.svg",
   "/brand/logo.png",

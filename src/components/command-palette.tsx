@@ -42,14 +42,6 @@ const QUICK_ACTIONS: QuickAction[] = [
     href: "/nearby",
   },
   {
-    id: "estimate",
-    label: "حاسبة التكلفة التقريبية",
-    sub: "اعرف رينج السعر قبل ما تطلب الحرفي",
-    icon: "scale",
-    tone: "olive",
-    href: "/estimate",
-  },
-  {
     id: "compare",
     label: "مقارنة الحرفيين جنباً إلى جنب",
     sub: "قارن التقييم والخبرة وبداية الأسعار",

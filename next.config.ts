@@ -46,6 +46,10 @@ const nextConfig: NextConfig = {
   },
   // `canvas` ships a native binary; keep it external to the server bundle.
   serverExternalPackages: ["canvas"],
+  async redirects() {
+    // the price calculator was retired — keep old links useful
+    return [{ source: "/estimate", destination: "/craftsmen", permanent: true }];
+  },
   async headers() {
     return [
       { source: "/:path*", headers: securityHeaders },

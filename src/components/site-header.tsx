@@ -59,7 +59,7 @@ export async function SiteHeader() {
       ) : null}
 
       <div className="sticky top-0 z-50 border-b border-ink/10 bg-sand/88 backdrop-blur-xl">
-        <div className="shell flex h-[74px] items-center justify-between gap-3">
+        <div className="shell flex h-16 items-center justify-between gap-3 sm:h-[70px]">
           <Link href="/" aria-label={settings.siteName} className="shrink-0">
             <Logo label={settings.siteName} />
           </Link>
@@ -106,11 +106,11 @@ export async function SiteHeader() {
                 <Link href="/register" className="btn btn-outline hidden xl:inline-flex">
                   حساب عميل
                 </Link>
-                <Link href="/craftsmen" className="btn btn-outline rounded-full px-5 sm:hidden">
+                <Link href="/craftsmen" className="btn btn-outline rounded-full px-3.5 py-1.5 text-xs sm:hidden">
                   تصفّح الحرفيين
                 </Link>
-                <Link href="/craftsmen" className="btn btn-clay hidden sm:inline-flex">
-                  <Icon name="search" className="size-4" />
+                <Link href="/craftsmen" className="btn btn-clay hidden px-4 py-2 text-sm sm:inline-flex">
+                  <Icon name="search" className="size-3.5" />
                   تصفّح الحرفيين
                 </Link>
               </>

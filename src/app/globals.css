@@ -492,3 +492,8 @@ html[data-theme="dark"] .grain::after {
     transform: none;
   }
 }
+
+html { scroll-padding-top: 88px; }
+
+/* state screens: keep illustrations crisp and calm */
+.state-illustration { image-rendering: auto; }

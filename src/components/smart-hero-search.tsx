@@ -13,35 +13,30 @@ const COMMON_PROBLEMS = [
     label: "تسريب مياه / سباكة",
     craft: "سباكة",
     icon: "drop",
-    est: "يبدأ من 250 ج.م",
     q: "تسريب مياه",
   },
   {
     label: "صيانة وشحن تكييف",
     craft: "تكييف وصيانة",
     icon: "snowflake",
-    est: "يبدأ من 350 ج.م",
     q: "صيانة تكييف",
   },
   {
     label: "قفلة أو تأسيس كهرباء",
     craft: "كهرباء",
     icon: "plug",
-    est: "يبدأ من 250 ج.م",
     q: "كهرباء",
   },
   {
     label: "صيانة أو تفصيل مطبخ",
     craft: "نجارة",
     icon: "hammer",
-    est: "يبدأ من 600 ج.م",
     q: "مطبخ",
   },
   {
     label: "دهان وتشطيب شقة",
     craft: "دهان وديكور",
     icon: "roller",
-    est: "يبدأ من 900 ج.م",
     q: "دهان",
   },
 ];
@@ -198,7 +193,7 @@ export function SmartHeroSearch({
       <div className="mt-4 flex flex-wrap items-center gap-2">
         <span className="flex items-center gap-1 text-xs font-bold text-ink-3">
           <Icon name="sparkles" className="size-3.5 text-clay" />
-          تشخيص سريع بالسعر:
+          مشاكل شائعة:
         </span>
         {COMMON_PROBLEMS.map((prob) => (
           <Link
@@ -208,9 +203,6 @@ export function SmartHeroSearch({
           >
             <IconBadge name={prob.icon} size="sm" tone="auto" className="size-6 rounded-full" />
             <span className="font-semibold text-ink group-hover:text-clay">{prob.label}</span>
-            <span className="rounded-full bg-clay/12 px-2 py-0.5 text-[10px] font-bold text-clay">
-              {prob.est}
-            </span>
           </Link>
         ))}
       </div>

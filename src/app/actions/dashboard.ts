@@ -755,13 +755,7 @@ export async function updateSettingsAction(formData: FormData) {
     fontDisplay: str(formData, "fontDisplay") || DEFAULT_SETTINGS.fontDisplay,
     fontBody: str(formData, "fontBody") || DEFAULT_SETTINGS.fontBody,
     motion: bool(formData, "motion"),
-    whatsapp: str(formData, "whatsapp"),
-    email: str(formData, "email"),
-    phone: str(formData, "phone"),
-    address: str(formData, "address"),
-    facebook: str(formData, "facebook"),
-    tiktok: str(formData, "tiktok"),
-    instagram: str(formData, "instagram"),
+    // contact & social links are owner-only (see actions/footer.ts) — kept as stored
     termsUpdatedAt:
       str(formData, "termsUpdatedAt") || DEFAULT_SETTINGS.termsUpdatedAt,
     privacyUpdatedAt:

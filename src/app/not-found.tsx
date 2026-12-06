@@ -1,51 +1,73 @@
 import Link from "next/link";
-import { Icon, Mark } from "@/components/icons";
+import { Icon } from "@/components/icons";
+import { StatePage } from "@/components/state-page";
+import { CRAFTS } from "@/lib/design";
 
-export const metadata = { title: "الصفحة غير موجودة" };
+export const metadata = { title: "الصفحة غير موجودة", robots: { index: false, follow: true } };
 
 export default function NotFound() {
   return (
-    <div className="grain relative grid min-h-screen place-items-center overflow-hidden px-6 py-16">
-      <div className="pointer-events-none absolute -top-32 right-[-10%] size-[30rem] rounded-full bg-clay/12 blur-[110px]" />
-      <div className="pointer-events-none absolute bottom-[-15%] left-[-8%] size-[26rem] rounded-full bg-teal/10 blur-[110px]" />
-
-      <div className="card relative w-full max-w-xl p-8 text-center sm:p-12">
-        <div className="mx-auto w-fit">
-          <Mark size={72} className="drop-shadow-[0_12px_28px_rgba(200,85,61,0.35)]" />
-        </div>
-
-        <p className="mt-6 font-display text-6xl leading-none text-clay">404</p>
-        <h1 className="mt-3 text-3xl sm:text-4xl">الصفحة دي مش موجودة</h1>
-        <p className="mt-3 text-ink-2">
-          يمكن الرابط قديم أو اتكتب غلط. بس الحرفيين كلهم لسه مستنيينك — اختار وجهتك من هنا.
-        </p>
-
-        <div className="mt-8 grid gap-2 sm:grid-cols-2">
-          <Link href="/" className="btn btn-primary justify-center">
+    <StatePage
+      image="/images/states/404.png"
+      imageAlt="حرفي بيدوّر بعدسة مكبّرة على صفحة مش موجودة"
+      badge="خطأ 404"
+      title={
+        <>
+          الصفحة دي <span className="text-clay">لسه تحت الإنشاء</span>… أو مش موجودة
+        </>
+      }
+      description="يمكن الرابط قديم أو اتكتب غلط. بس متقلقش، أمهر الحرفيين لسه مستنيينك — دوّر على اللي محتاجه من هنا."
+      actions={
+        <>
+          <Link href="/" className="btn btn-primary">
             <Icon name="home" className="size-4" />
             الرئيسية
           </Link>
-          <Link href="/craftsmen" className="btn btn-outline justify-center">
+          <Link href="/craftsmen" className="btn btn-outline">
             <Icon name="search" className="size-4" />
-            دليل الحرفيين
+            تصفّح الحرفيين
           </Link>
-          <Link href="/requests" className="btn btn-outline justify-center">
-            <Icon name="megaphone" className="size-4" />
-            سوق الخدمات
+        </>
+      }
+      footnote={
+        <>
+          محتاج مساعدة؟{" "}
+          <Link href="/help" className="font-semibold text-ink underline-offset-4 hover:underline">
+            مركز المساعدة
           </Link>
-          <Link href="/help" className="btn btn-outline justify-center">
-            <Icon name="chat" className="size-4" />
-            المساعدة
-          </Link>
+        </>
+      }
+    >
+      <form action="/craftsmen" method="get" role="search" className="mx-auto w-full max-w-xl lg:mx-0">
+        <label htmlFor="nf-q" className="sr-only">
+          ابحث عن حرفي
+        </label>
+        <div className="flex items-center gap-2 rounded-2xl border border-ink/15 bg-[#fffdf8] p-1.5 shadow-soft focus-within:border-clay">
+          <Icon name="search" className="mr-2 size-5 shrink-0 text-ink-3" />
+          <input
+            id="nf-q"
+            name="q"
+            placeholder="ابحث: نجار، سباك، تسريب مياه…"
+            size={1}
+            className="w-full min-w-0 flex-1 bg-transparent py-2 text-sm outline-none placeholder:text-ink-3"
+          />
+          <button type="submit" className="btn btn-clay shrink-0 px-4 py-2 text-sm">
+            ابحث
+          </button>
         </div>
-
-        <p className="mt-8 text-xs text-ink-3">
-          لو بتدور على حرفي معيّن، جرّب البحث من{" "}
-          <Link href="/" className="font-semibold text-clay hover:underline">
-            الصفحة الرئيسية
+      </form>
+      <div className="mt-4 flex flex-wrap justify-center gap-2 lg:justify-start">
+        {CRAFTS.slice(0, 6).map((craft) => (
+          <Link
+            key={craft.key}
+            href={`/craftsmen?craft=${encodeURIComponent(craft.key)}`}
+            className="chip gap-1.5 transition-colors hover:border-clay hover:text-clay"
+          >
+            <Icon name={craft.icon} className="size-3.5" />
+            {craft.label}
           </Link>
-        </p>
+        ))}
       </div>
-    </div>
+    </StatePage>
   );
 }

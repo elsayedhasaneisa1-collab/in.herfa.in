@@ -171,7 +171,7 @@ const NAV: Array<{
   },
   {
     href: "/dashboard/footer",
-    label: "الفوتر (للمالك)",
+    label: "الفوتر والتواصل (للمالك)",
     icon: "gear",
     permission: "footer.manage",
   },

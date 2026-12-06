@@ -51,7 +51,6 @@ export const DEFAULT_FOOTER: FooterSettings = {
       links: [
         { label: "اطلب خدمة واستقبل عروض أسعار", href: "/requests" },
         { label: "متابعة حالة طلب", href: "/track" },
-        { label: "حاسبة التكلفة", href: "/estimate" },
         { label: "حرفي الطوارئ", href: "/emergency" },
         { label: "سوق الخامات", href: "/materials" },
         { label: "مركز المساعدة", href: "/help" },

@@ -1947,16 +1947,13 @@ async function SettingsSection() {
             />
           </div>
           <div>
+            <p className="mb-3 rounded-xl border border-clay/20 bg-clay/5 px-3 py-2 text-xs leading-6 text-ink-2">
+              بيانات التواصل ووسائل السوشيال يديرها <b>المالك فقط</b> من صفحة «الفوتر والتواصل».
+            </p>
             <label className="label" htmlFor="s-heroTitle">
               عنوان الصفحة الرئيسية
             </label>
             <input id="s-heroTitle" name="heroTitle" defaultValue={settings.heroTitle} className="input" />
-          </div>
-          <div>
-            <label className="label" htmlFor="s-phone">
-              تليفون التواصل
-            </label>
-            <input id="s-phone" name="phone" defaultValue={settings.phone} className="input" dir="ltr" />
           </div>
           <div className="sm:col-span-2">
             <label className="label" htmlFor="s-heroSubtitle">
@@ -1974,36 +1971,6 @@ async function SettingsSection() {
               شريط الإعلان
             </label>
             <input id="s-announcement" name="announcement" defaultValue={settings.announcement} className="input" />
-          </div>
-          <div>
-            <label className="label" htmlFor="s-email">
-              بريد الدعم
-            </label>
-            <input id="s-email" name="email" defaultValue={settings.email} className="input" dir="ltr" />
-          </div>
-          <div>
-            <label className="label" htmlFor="s-whatsapp">
-              واتساب الدعم
-            </label>
-            <input id="s-whatsapp" name="whatsapp" defaultValue={settings.whatsapp} className="input" dir="ltr" />
-          </div>
-          <div>
-            <label className="label" htmlFor="s-facebook">
-              فيسبوك
-            </label>
-            <input id="s-facebook" name="facebook" defaultValue={settings.facebook} className="input" dir="ltr" />
-          </div>
-          <div>
-            <label className="label" htmlFor="s-tiktok">
-              تيك توك
-            </label>
-            <input id="s-tiktok" name="tiktok" defaultValue={settings.tiktok} className="input" dir="ltr" />
-          </div>
-          <div>
-            <label className="label" htmlFor="s-instagram">
-              انستجرام
-            </label>
-            <input id="s-instagram" name="instagram" defaultValue={settings.instagram} className="input" dir="ltr" />
           </div>
           <div>
             <label className="label" htmlFor="s-terms">

@@ -7,7 +7,8 @@ import { db } from "@/db";
 import { siteSettings, users } from "@/db/schema";
 import { requirePermission } from "@/lib/guard";
 import { logSecurityEvent } from "@/lib/audit";
-import { DEFAULT_FOOTER, parseGroups, type FooterSettings } from "@/lib/footer";
+import { DEFAULT_FOOTER, parseGroups, safeHref, type FooterSettings } from "@/lib/footer";
+import { DEFAULT_SETTINGS, type SiteSettings } from "@/lib/settings";
 
 /** Only the platform owner (role='owner' in the database) may edit the footer. */
 async function requireDatabaseOwner() {
@@ -53,6 +54,36 @@ export async function updateFooterAction(formData: FormData) {
     showInstall: on("showInstall"),
     groups: parseGroups(String(formData.get("groups") ?? "")),
   });
+  redirect("/dashboard/footer?saved=1");
+}
+
+/** Contact details & social links — owner only. */
+export async function updateContactAction(formData: FormData) {
+  await requireDatabaseOwner();
+  const text = (k: string, max: number) => String(formData.get(k) ?? "").trim().slice(0, max);
+  const url = (k: string) => {
+    const v = text(k, 300);
+    return v ? (safeHref(v) ?? "") : "";
+  };
+  const digits = (k: string) => text(k, 20).replace(/[^\d+]/g, "");
+  const email = text("email", 120);
+  const contact = {
+    phone: digits("phone"),
+    whatsapp: digits("whatsapp").replace(/^\+/, ""),
+    email: /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? email : "",
+    address: text("address", 160),
+    facebook: url("facebook"),
+    instagram: url("instagram"),
+    tiktok: url("tiktok"),
+  } satisfies Partial<SiteSettings>;
+  const [row] = await db.select().from(siteSettings).where(eq(siteSettings.key, "site")).limit(1);
+  const value = { ...DEFAULT_SETTINGS, ...((row?.value ?? {}) as Partial<SiteSettings>), ...contact };
+  await db
+    .insert(siteSettings)
+    .values({ key: "site", value })
+    .onConflictDoUpdate({ target: siteSettings.key, set: { value } });
+  revalidateTag("settings", { expire: 0 });
+  revalidatePath("/", "layout");
   redirect("/dashboard/footer?saved=1");
 }
 

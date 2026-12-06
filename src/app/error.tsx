@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 import { useEffect } from "react";
+import { Icon } from "@/components/icons";
+import { StatePage } from "@/components/state-page";
 
 export default function ErrorBoundary({
   error,
@@ -15,31 +17,38 @@ export default function ErrorBoundary({
   }, [error]);
 
   return (
-    <div className="grain relative grid min-h-[80vh] place-items-center overflow-hidden px-6 py-16">
-      <div className="pointer-events-none absolute -top-32 right-[-10%] size-[28rem] rounded-full bg-clay/12 blur-[110px]" />
-      <div className="card relative w-full max-w-lg p-8 text-center sm:p-10">
-        <span className="mx-auto grid size-16 place-items-center rounded-2xl bg-clay/12 font-display text-3xl text-clay">!</span>
-        <h1 className="mt-5 text-3xl">حصلت مشكلة بسيطة</h1>
-        <p className="mt-3 leading-8 text-ink-2">
-          الصفحة دي ما اتحمّلتش دلوقتي. جرّب تاني بعد لحظات، أو كمّل تصفّح الحرفيين من الدليل.
-        </p>
-        <div className="mt-7 grid gap-2 sm:grid-cols-2">
-          <button type="button" onClick={reset} className="btn btn-primary justify-center">
+    <StatePage
+      image="/images/states/error.png"
+      imageAlt="حرفي بيصلّح ترس كبير بمفتاح"
+      badge="عطل مؤقت"
+      title={
+        <>
+          فيه حاجة <span className="text-clay">بنصلّحها</span> حالاً
+        </>
+      }
+      description="الصفحة دي ما اتحمّلتش دلوقتي. فريقنا شغال عليها — جرّب تاني بعد لحظات، أو كمّل تصفّح الحرفيين."
+      actions={
+        <>
+          <button type="button" onClick={reset} className="btn btn-primary">
+            <Icon name="refresh" className="size-4" />
             إعادة المحاولة
           </button>
-          <Link href="/craftsmen" className="btn btn-outline justify-center">
+          <Link href="/craftsmen" className="btn btn-outline">
+            <Icon name="search" className="size-4" />
             دليل الحرفيين
           </Link>
-        </div>
-        <Link href="/" className="mt-3 inline-block text-sm text-ink-3 underline-offset-4 hover:text-ink hover:underline">
-          العودة للرئيسية
-        </Link>
-        {error.digest && (
-          <p className="mt-6 font-mono text-[11px] text-ink-3" dir="ltr">
+          <Link href="/" className="btn btn-ghost">
+            الرئيسية
+          </Link>
+        </>
+      }
+      footnote={
+        error.digest ? (
+          <span dir="ltr" className="font-mono">
             ref: {error.digest}
-          </p>
-        )}
-      </div>
-    </div>
+          </span>
+        ) : null
+      }
+    />
   );
 }

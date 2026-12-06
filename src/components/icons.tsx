@@ -492,18 +492,18 @@ export function Mark({ className = "", size = 40 }: { className?: string; size?:
 /** Brand lockup: our app icon + the "حِرفتي" Kufi wordmark (classic header style). */
 export function Logo({ className = "", label = "حِرفتي", variant = "light" }: { className?: string; label?: string; variant?: "light" | "dark" }) {
   return (
-    <span className={`inline-flex items-center gap-2.5 ${className}`}>
+    <span className={`inline-flex items-center gap-2 ${className}`}>
       <Image
         unoptimized
         src={brand.appIcon}
-        width={48}
-        height={48}
+        width={40}
+        height={40}
         alt=""
         draggable={false}
-        className="size-12 shrink-0 select-none rounded-2xl shadow-soft"
+        className="size-9 shrink-0 select-none rounded-xl shadow-soft sm:size-10"
       />
       <span
-        className={`font-display text-[1.9rem] font-bold leading-none ${variant === "dark" ? "text-sand" : "text-ink"}`}
+        className={`font-display text-[1.45rem] font-bold leading-none sm:text-[1.6rem] ${variant === "dark" ? "text-sand" : "text-ink"}`}
         style={{ fontFamily: '"Reem Kufi", serif' }}
       >
         {label}

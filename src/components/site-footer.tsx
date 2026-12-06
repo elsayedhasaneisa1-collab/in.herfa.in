@@ -21,13 +21,18 @@ function FooterLinkItem({ label, href }: { label: string; href: string }) {
 /** Mandatory developer credit — fixed in code, not editable from any dashboard. */
 function DeveloperCredit() {
   return (
-    <span className="font-mono text-sand/55" dir="ltr" translate="no">
+    <span
+      className="block whitespace-nowrap font-mono leading-none tracking-tight text-sand/45"
+      style={{ fontSize: "clamp(8.5px, 2.55vw, 11px)" }}
+      dir="ltr"
+      translate="no"
+    >
       &lt;Developed by =&quot;
       <a
         href={DEVELOPER_URL}
         target="_blank"
         rel="noopener noreferrer"
-        className="font-semibold text-clay-2 underline underline-offset-4 transition-colors hover:text-gold"
+        className="font-semibold text-clay-2 underline underline-offset-2 transition-colors hover:text-gold"
       >
         {DEVELOPER_NAME}
       </a>
@@ -102,6 +107,14 @@ export async function SiteFooter() {
                 </a>
               </li>
             )}
+            {settings.whatsapp && (
+              <li className="flex items-center gap-2">
+                <Icon name="whatsapp" className="size-4 text-clay-2" />
+                <a href={`https://wa.me/${settings.whatsapp.replace(/\D/g, "")}`} target="_blank" rel="noopener noreferrer" dir="ltr" className="hover:text-clay-2">
+                  واتساب
+                </a>
+              </li>
+            )}
             {settings.email && (
               <li className="flex items-center gap-2">
                 <Icon name="chat" className="size-4 text-clay-2" />
@@ -124,7 +137,7 @@ export async function SiteFooter() {
       </div>
 
       <div className="border-t border-sand/10">
-        <div className="shell flex flex-col items-center justify-between gap-3 py-5 text-xs text-sand/50 sm:flex-row">
+        <div className="shell flex flex-col items-center justify-between gap-3 pt-5 text-xs text-sand/50 sm:flex-row">
           <p>
             © {year} {settings.siteName} — {footer.copyright}
           </p>
@@ -135,8 +148,10 @@ export async function SiteFooter() {
             <Link href="/privacy" className="transition-colors hover:text-sand">
               سياسة الخصوصية
             </Link>
-            <DeveloperCredit />
           </div>
+        </div>
+        <div className="shell flex justify-center pb-5 pt-3">
+          <DeveloperCredit />
         </div>
       </div>
     </footer>

@@ -1,20 +1,22 @@
 "use client";
 
-export default function GlobalError({ reset }: { error: Error; reset: () => void }) {
+/** Last-resort screen (replaces the root layout, so styles are inline). */
+export default function GlobalError({ reset }: { error: Error & { digest?: string }; reset: () => void }) {
   return (
     <html lang="ar" dir="rtl">
-      <body style={{ fontFamily: "system-ui, sans-serif", background: "#f7f2e8", color: "#17140f" }}>
-        <main style={{ display: "grid", placeItems: "center", minHeight: "100vh", padding: 24 }}>
-          <div style={{ maxWidth: 420, textAlign: "center" }}>
-            <h1 style={{ fontSize: 24 }}>حدث خطأ مؤقت</h1>
-            <p style={{ color: "#57503f" }}>جرّب تحديث الصفحة بعد لحظات.</p>
-            <button
-              type="button"
-              onClick={reset}
-              style={{ marginTop: 16, padding: "10px 18px", borderRadius: 12, border: 0, background: "#c8553d", color: "#fff", fontWeight: 700 }}
-            >
+      <body style={{ margin: 0, minHeight: "100svh", background: "#f7f2e8", color: "#17140f", fontFamily: '"IBM Plex Sans Arabic","Tajawal",system-ui,sans-serif', display: "grid", placeItems: "center" }}>
+        <main style={{ width: "min(560px, calc(100% - 40px))", textAlign: "center", padding: "32px 0" }}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src="/images/states/error.png" alt="" width={1000} height={667} style={{ width: "100%", height: "auto", borderRadius: 28, border: "1px solid rgba(23,20,15,.1)", boxShadow: "0 24px 50px -30px rgba(23,20,15,.5)" }} />
+          <h1 style={{ fontFamily: '"Reem Kufi",serif', fontSize: 34, margin: "26px 0 8px" }}>فيه حاجة بنصلّحها حالاً</h1>
+          <p style={{ color: "#57503f", lineHeight: 1.9, margin: 0 }}>جرّب تاني بعد لحظات. لو المشكلة استمرت ارجع للرئيسية.</p>
+          <div style={{ display: "flex", gap: 10, justifyContent: "center", marginTop: 22, flexWrap: "wrap" }}>
+            <button type="button" onClick={reset} style={{ background: "#c8553d", color: "#fff", border: 0, borderRadius: 999, padding: "12px 22px", fontWeight: 700, fontSize: 15, cursor: "pointer" }}>
               إعادة المحاولة
             </button>
+            <a href="/" style={{ border: "1.5px solid rgba(23,20,15,.2)", color: "#17140f", borderRadius: 999, padding: "11px 22px", fontWeight: 700, fontSize: 15, textDecoration: "none" }}>
+              الرئيسية
+            </a>
           </div>
         </main>
       </body>
