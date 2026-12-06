@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { headers } from "next/headers";
 import { logoutAction } from "@/app/actions/auth";
 import { CopyProfileLink } from "@/components/copy-link";
 import { Icon, Logo } from "@/components/icons";
@@ -11,6 +12,9 @@ import { ThemeToggle } from "@/components/theme-toggle";
 import { DeveloperCredit } from "@/components/developer-credit";
 import { currentSessionToken, getCurrentUser, sessionLookupFailed } from "@/lib/auth";
 import { pushSyncKey } from "@/lib/push";
+import { isIpBlocked, registerTamper } from "@/lib/tamper";
+import { clientIpFromHeaders } from "@/lib/security";
+import { logSecurityEvent } from "@/lib/audit";
 import {
   getCraftsmanByUserId,
   getUnreadNotificationsCount,
@@ -199,8 +203,68 @@ export default async function DashboardLayout({
       </div>
     );
   }
-  if (!user) redirect("/login");
-  if (user.role === "customer") redirect("/account");
+  const headerList = await headers();
+  const requestedPath = headerList.get("x-hirfa-path") || "/dashboard";
+  /**
+   * Platform-team paths. Nobody outside the team has any business here, so a guest or a
+   * visitor account reaching for them is tampering — two attempts suspend the account
+   * (or block the guest IP) and the administration is notified.
+   */
+  const PLATFORM_PATHS = [
+    "security", "admins", "users", "settings", "footer", "payment-methods", "plans",
+    "taxonomy", "ads", "reports", "craftsmen", "activations", "verifications",
+    "requests", "payments", "analytics",
+  ];
+  const segment = requestedPath.replace(/^\/dashboard\/?/, "").split("/")[0];
+
+  if (!user) {
+    const guestIp = clientIpFromHeaders(headerList);
+    if (isIpBlocked(guestIp)) {
+      await logSecurityEvent({
+        type: "ratelimit",
+        severity: "warning",
+        path: requestedPath,
+        message: "blocked guest ip reached the dashboard again",
+        ip: guestIp,
+      });
+      return (
+        <div className="grid min-h-screen place-items-center bg-sand-2 px-4">
+          <div className="card w-full max-w-md p-8 text-center">
+            <h1 className="text-2xl">محاولات كتير على مسارات الإدارة</h1>
+            <p className="mt-3 leading-8 text-ink-2">
+              العنوان ده محظور مؤقتاً (٣٠ دقيقة) بسبب محاولات وصول لمسارات مش مصرّح بيها.
+              لو ده حصل بالغلط، سجّل دخولك من الصفحة الرئيسية.
+            </p>
+            <Link href="/login" className="btn btn-primary mt-6">تسجيل الدخول</Link>
+          </div>
+        </div>
+      );
+    }
+    if (PLATFORM_PATHS.includes(segment)) {
+      await registerTamper({
+        kind: "route.denied",
+        path: requestedPath,
+        detail: "guest reached for a platform-team path",
+        ip: guestIp,
+      });
+    }
+    redirect("/login");
+  }
+  if (normalizeRole(user.role) === "customer") {
+    // A visitor account never sees craftsmen / owner / staff routes at all. Reaching for a
+    // deep path twice suspends the account; the bare /dashboard is treated as a wrong turn.
+    if (segment) {
+      await registerTamper({
+        kind: "route.denied",
+        path: requestedPath,
+        userId: user.id,
+        role: user.role,
+        detail: "customer account reached for a dashboard path",
+        ip: clientIpFromHeaders(headerList),
+      });
+    }
+    redirect("/account");
+  }
 
   const access = await getAccess();
   if (!access) redirect("/login");

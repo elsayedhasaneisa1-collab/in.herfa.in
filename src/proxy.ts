@@ -37,8 +37,15 @@ function isPrefetch(req: NextRequest) {
   );
 }
 
+/** Forward the pathname so server components can tell a deep probe from a normal redirect. */
+function forward(req: NextRequest) {
+  const headers = new Headers(req.headers);
+  headers.set("x-hirfa-path", req.nextUrl.pathname.slice(0, 200));
+  return NextResponse.next({ request: { headers } });
+}
+
 export function proxy(req: NextRequest) {
-  if (AUTH_PATHS.test(req.nextUrl.pathname) || isPrefetch(req)) return NextResponse.next();
+  if (AUTH_PATHS.test(req.nextUrl.pathname) || isPrefetch(req)) return forward(req);
 
   const session = req.cookies.get("hirfa_session")?.value;
   const key = session ? `s:${session.slice(0, 24)}` : `ip:${clientIp(req)}`;
@@ -65,7 +72,7 @@ export function proxy(req: NextRequest) {
       },
     });
   }
-  return NextResponse.next();
+  return forward(req);
 }
 
 export const config = {

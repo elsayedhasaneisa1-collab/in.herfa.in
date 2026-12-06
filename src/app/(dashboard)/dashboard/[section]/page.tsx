@@ -84,6 +84,8 @@ import { PaymentMethodsSection } from "@/components/dashboard/payment-methods-se
 import { PaymentsSection } from "@/components/dashboard/payments-section";
 import { SecuritySection } from "@/components/dashboard/security-section";
 import { LocationFields } from "@/components/location-fields";
+import { PhotoStrip } from "@/components/photo-viewer";
+import { registerTamper } from "@/lib/tamper";
 import { getSettings } from "@/lib/settings";
 import { formatDate, timeAgo } from "@/lib/utils";
 
@@ -125,7 +127,19 @@ export default async function DashboardSectionPage({
   };
   const requiredPermission = section === "reviews" && (await canAccess("reviews.moderate")).allowed ? "reviews.moderate" : SECTION_PERMISSION[section];
   const allowed = await canAccess(requiredPermission);
-  if (!allowed.allowed) redirect(requiredPermission ? "/dashboard?denied=1" : "/dashboard");
+  if (!allowed.allowed) {
+    // Two failed reaches for a gated section suspend the account (see src/lib/tamper.ts).
+    if (requiredPermission && allowed.access?.user) {
+      await registerTamper({
+        kind: "route.denied",
+        path: `/dashboard/${section}`,
+        userId: allowed.access.user.id,
+        role: allowed.access.user.role,
+        detail: `missing permission: ${requiredPermission}`,
+      });
+    }
+    redirect(requiredPermission ? "/dashboard?denied=1" : "/dashboard");
+  }
   const user = await getCurrentUser();
   if (!user) redirect("/login");
   if (normalizeRole(user.role) === "customer") redirect("/account");
@@ -619,12 +633,7 @@ async function MarketSection() {
               </p>
 
               {Array.isArray(req.attachments) && req.attachments.length ? (
-                <div className="mt-3 flex flex-wrap gap-2">
-                  {req.attachments.map((src, i) => (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img key={i} src={src} alt="" className="size-20 rounded-xl object-cover" />
-                  ))}
-                </div>
+                <PhotoStrip photos={req.attachments} title={req.title} thumb="md" />
               ) : null}
 
               {alreadyQuoted ? (
@@ -813,12 +822,12 @@ async function LeadsSection() {
                 ) : null}
                 {lead.message ? <p className="mt-2 text-sm text-ink-2">{lead.message}</p> : null}
                 {Array.isArray(lead.attachments) && lead.attachments.length ? (
-                  <div className="mt-3 flex flex-wrap gap-2">
-                    {lead.attachments.map((src, i) => (
-                      // eslint-disable-next-line @next/next/no-img-element
-                      <img key={i} src={src} alt="" className="size-16 rounded-xl object-cover" />
-                    ))}
-                  </div>
+                  <PhotoStrip
+                    photos={lead.attachments}
+                    title={`صور من ${lead.name}`}
+                    thumb="sm"
+                    className="mt-3"
+                  />
                 ) : null}
               </div>
               <div className="flex flex-wrap items-center gap-2">
@@ -1657,6 +1666,11 @@ async function AdminRequestsSection() {
                 العميل: {req.customerName} ({req.customerPhone}) • {req.craft} • {req.city} •{" "}
                 {req.quotes.length} عروض
               </p>
+
+              {/* the owner reviews the same problem photos the craftsman sees */}
+              {Array.isArray(req.attachments) && req.attachments.length ? (
+                <PhotoStrip photos={req.attachments} title={req.title} thumb="md" />
+              ) : null}
 
               <div className="mt-4 flex flex-wrap items-center gap-3">
                 <AutoSubmitSelect

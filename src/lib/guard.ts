@@ -5,6 +5,7 @@ import { db } from "@/db";
 import { users, staff, craftsmen } from "@/db/schema";
 import { getCurrentUser } from "@/lib/auth";
 import { logSecurityEvent } from "@/lib/audit";
+import { registerTamper } from "@/lib/tamper";
 import {
   DELEGABLE_WORKSPACE_KEYS,
   OWNER_ONLY_KEYS,
@@ -100,12 +101,13 @@ export async function requirePermission(key: PermissionKey) {
     !a.permissions.has(key) ||
     (OWNER_ONLY_KEYS.includes(key) && a.role !== "owner")
   ) {
-    await logSecurityEvent({
-      type: "request.denied",
-      severity: "warning",
-      userId: a.user.id,
+    // logged + counted as a tampering strike (two strikes suspend, owner is notified)
+    await registerTamper({
+      kind: "action.denied",
       path: `/action:${key}`,
-      message: "permission denied",
+      userId: a.user.id,
+      role: a.user.role,
+      detail: "permission denied",
     });
     redirect("/dashboard?denied=1");
   }

@@ -2,12 +2,14 @@ import { redirect } from "next/navigation";
 import { revokeOtherSessionsAction } from "@/app/actions/payments";
 import { PasswordForm } from "@/components/dashboard/password-form";
 import { SectionSlider, type SlideMeta } from "@/components/dashboard/section-slider";
+import { TamperPanel } from "@/components/dashboard/tamper-panel";
 import { Icon } from "@/components/icons";
 import { getSecurityEvents, getAuditLogs, securityOverview } from "@/lib/audit";
 import { currentSessionToken, listSessions } from "@/lib/auth";
 import { canAccess } from "@/lib/guard";
 import { recentSecuritySummary } from "@/lib/rate-limit";
 import { databaseHealth } from "@/lib/monitoring";
+import { TAMPER_STRIKE_LIMIT, TAMPER_WINDOW_MINUTES, tamperOverview } from "@/lib/tamper";
 import { timeAgo } from "@/lib/utils";
 
 /** Phones get a swipeable deck; desktop keeps the original stacked/2-column layout. */
@@ -16,6 +18,7 @@ const SLIDES: SlideMeta[] = [
   { title: "الأحداث الأمنية", icon: "shield" },
   { title: "الجلسة وكلمة السر", icon: "lock" },
   { title: "سجل العمليات", icon: "grid", span: true },
+  { title: "الحماية من التلاعب", icon: "flag", span: true },
 ];
 
 const SEVERITY_STYLE: Record<string, string> = {
@@ -43,7 +46,7 @@ export async function SecuritySection() {
   const allowed = await canAccess("security.view");
   if (!allowed.allowed) redirect("/dashboard?denied=1");
 
-  const [events, logs, overview, loginSummary, sessions, token, dbHealth] = await Promise.all([
+  const [events, logs, overview, loginSummary, sessions, token, dbHealth, tamper] = await Promise.all([
     getSecurityEvents(30),
     getAuditLogs(20),
     securityOverview(),
@@ -51,6 +54,7 @@ export async function SecuritySection() {
     listSessions(allowed.access!.user.id),
     currentSessionToken(),
     databaseHealth(),
+    tamperOverview(25),
   ]);
 
   const stats = [
@@ -209,6 +213,22 @@ export async function SecuritySection() {
           {!logs.length ? <li className="p-4 text-sm text-ink-3">لا توجد عمليات إدارية بعد.</li> : null}
         </ul>
       </section>
+        {/* 5 — anti-tampering: strikes, auto-suspensions and reinstatement */}
+        <TamperPanel
+          events={tamper.events.map((event) => ({
+            id: event.id,
+            path: event.path,
+            message: event.message,
+            severity: event.severity,
+            createdAt: event.createdAt.toISOString(),
+            name: event.name,
+            email: event.email,
+            role: event.role,
+          }))}
+          suspended={tamper.suspended}
+          canReinstate={allowed.access!.permissions.has("users.manage")}
+          policy={{ strikes: TAMPER_STRIKE_LIMIT, windowMinutes: TAMPER_WINDOW_MINUTES }}
+        />
       </SectionSlider>
     </div>
   );
