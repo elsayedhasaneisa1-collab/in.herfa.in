@@ -616,3 +616,15 @@ code,
 .font-mono {
   overflow-wrap: anywhere;
 }
+
+/* Grid items may shrink below their content's min-content width (long URLs, nowrap
+   labels, business cards) instead of widening the page; long words wrap. */
+.grid > * {
+  min-width: 0;
+}
+p, h1, h2, h3, h4, li, dd, td, blockquote {
+  overflow-wrap: break-word;
+}
+body {
+  overflow-x: clip;
+}

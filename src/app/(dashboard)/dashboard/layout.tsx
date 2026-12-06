@@ -9,7 +9,7 @@ import { resubmitCraftsmanReviewAction } from "@/app/actions/dashboard";
 import { AccountStatusRefresh } from "@/components/account-status-refresh";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { DeveloperCredit } from "@/components/developer-credit";
-import { currentSessionToken, getCurrentUser } from "@/lib/auth";
+import { currentSessionToken, getCurrentUser, sessionLookupFailed } from "@/lib/auth";
 import { pushSyncKey } from "@/lib/push";
 import {
   getCraftsmanByUserId,
@@ -187,6 +187,18 @@ export default async function DashboardLayout({
   children: ReactNode;
 }) {
   const user = await getCurrentUser();
+  if (!user && sessionLookupFailed()) {
+    // database briefly unreachable — keep the session, offer a retry instead of a fake logout
+    return (
+      <div className="grid min-h-screen place-items-center bg-sand-2 px-4">
+        <div className="card w-full max-w-md p-8 text-center">
+          <h1 className="text-2xl">الاتصال بطيء شوية</h1>
+          <p className="mt-3 leading-8 text-ink-2">جلستك سليمة ومحدش سجّل خروجك. اضغط إعادة المحاولة بعد ثواني.</p>
+          <a href="" className="btn btn-primary mt-6">إعادة المحاولة</a>
+        </div>
+      </div>
+    );
+  }
   if (!user) redirect("/login");
   if (user.role === "customer") redirect("/account");
 
@@ -285,6 +297,9 @@ export default async function DashboardLayout({
                 تسجيل الخروج
               </button>
             </form>
+          </div>
+          <div className="mt-6 flex justify-center border-t border-ink/10 pt-4">
+            <DeveloperCredit tone="light" />
           </div>
         </div>
       </div>

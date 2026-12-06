@@ -10,6 +10,7 @@ import { clientIpFromHeaders } from "@/lib/security";
 export const SESSION_COOKIE = "hirfa_session";
 const SESSION_TTL_DAYS = 30;
 const SESSION_IDLE_DAYS = 14;
+const SESSION_TOUCH_MS = 60 * 60_000;
 const RESET_TTL_MINUTES = 30;
 
 /* ------------------------------- passwords ------------------------------ */
@@ -121,7 +122,7 @@ export async function currentSessionToken() {
 /* Session micro-cache: one DB lookup per token per 15s (and stale-on-error up to 5 min). */
 type CachedUser = { user: typeof users.$inferSelect; at: number };
 const SESSION_TTL_MS = 15_000;
-const SESSION_STALE_MS = 300_000;
+const SESSION_STALE_MS = 30 * 60_000; // serve a verified user through DB blips up to 30 min
 const sessionCache = new Map<string, CachedUser>();
 function rememberSession(token: string, user: typeof users.$inferSelect) {
   if (sessionCache.size > 5_000) sessionCache.clear();
@@ -165,15 +166,49 @@ export const getCurrentUser = cache(async () => {
     forgetSession(token);
     return null;
   }
+  // Sliding idle window: refresh "last seen" at most once an hour (one tiny write per user/hour).
+  // Before this, lastSeenAt was never updated, so active users were logged out 14 days after login.
+  if (Date.now() - new Date(row.lastSeenAt).getTime() > SESSION_TOUCH_MS) {
+    db.update(sessions)
+      .set({ lastSeenAt: new Date() })
+      .where(eq(sessions.id, token))
+      .catch(() => undefined);
+  }
   rememberSession(token, row.user);
   return row.user;
   } catch (error) {
     console.error("[auth] session lookup failed:", (error as Error)?.message ?? error);
-    // brief DB blip: keep a recently verified user signed in instead of logging everyone out
+    // A DB hiccup is NOT a logout: keep a recently verified user signed in, retry once,
+    // and flag the request so layouts show "retry" instead of bouncing to /login.
     if (hit && Date.now() - hit.at < SESSION_STALE_MS) return hit.user;
+    const retried = await retrySessionLookup(token);
+    if (retried) return retried;
+    lookupState().failed = true;
     return null;
   }
 });
+
+/** Per-request flag: true when the session could not be checked because the DB was unreachable. */
+const lookupState = cache(() => ({ failed: false }));
+export function sessionLookupFailed() {
+  return lookupState().failed;
+}
+
+async function retrySessionLookup(token: string) {
+  await new Promise((r) => setTimeout(r, 350));
+  try {
+    const [row] = await db
+      .select({ user: users })
+      .from(sessions)
+      .innerJoin(users, eq(users.id, sessions.userId))
+      .where(and(eq(sessions.id, token), gt(sessions.expiresAt, new Date()), isNull(sessions.revokedAt), eq(users.status, "active")))
+      .limit(1);
+    if (row) rememberSession(token, row.user);
+    return row?.user ?? null;
+  } catch {
+    return null;
+  }
+}
 
 export async function requireUser() {
   const user = await getCurrentUser();

@@ -3,7 +3,7 @@ import { LoginForm } from "@/components/login-form";
 
 import { Icon } from "@/components/icons";
 import { cookies } from "next/headers";
-import { getCurrentUser, SESSION_COOKIE } from "@/lib/auth";
+import { getCurrentUser, SESSION_COOKIE, sessionLookupFailed } from "@/lib/auth";
 
 export default async function LoginPage({
   searchParams,
@@ -14,7 +14,7 @@ export default async function LoginPage({
   // A leftover cookie without a live session = this device was signed out
   // (one session per account: the account was opened on another device) or it expired.
   const hadSession = Boolean((await cookies()).get(SESSION_COOKIE)?.value);
-  const signedOutElsewhere = hadSession && !(await getCurrentUser());
+  const signedOutElsewhere = hadSession && !(await getCurrentUser()) && !sessionLookupFailed();
   return (
     <section className="shell py-16">
       <div className="mx-auto grid max-w-4xl overflow-hidden rounded-[2rem] border border-ink/10 bg-[#fffdf8] shadow-soft lg:grid-cols-2">

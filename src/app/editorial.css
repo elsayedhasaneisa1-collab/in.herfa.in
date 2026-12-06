@@ -1668,3 +1668,6 @@ html[data-theme="dark"] .trade-visual {
   }
 }
 /* mandatory developer credit — keeps the original footer-end look */
+.footer-end .developer-credit { letter-spacing: 0; font-size: 10px; font-family: ui-monospace, Menlo, Consolas, monospace; }
+.footer-end .developer-credit a { color: #ff5a63; font-weight: 700; text-decoration: underline; text-underline-offset: 2px; }
+.footer-end .developer-credit a:hover { color: #fff; }

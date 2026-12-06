@@ -95,7 +95,7 @@ export function BusinessCard({
 
   return (
     <div
-      className={`relative isolate overflow-hidden rounded-[28px] border border-black/10 shadow-pop ${className}`}
+      className={`relative isolate w-full min-w-0 max-w-full overflow-hidden rounded-[28px] border border-black/10 shadow-pop ${className}`}
       style={{
         background: `linear-gradient(150deg, ${style.bgStart} 0%, ${style.bgEnd} 100%)`,
         color: style.textColor,
@@ -112,8 +112,8 @@ export function BusinessCard({
         style={{ background: style.accent, opacity: 0.18 }}
       />
 
-      <div className={`flex h-full flex-col ${compact ? "gap-3 p-4" : "gap-5 p-6"}`}>
-        <div className="flex items-center justify-between">
+      <div className={`flex h-full min-w-0 flex-col ${compact ? "gap-3 p-4" : "gap-5 p-6"}`}>
+        <div className="flex min-w-0 items-center justify-between gap-2">
           <span className="flex items-center gap-2 text-[11px] font-semibold tracking-wide opacity-80">
             <span
               className="grid size-7 place-items-center rounded-full"
@@ -133,7 +133,7 @@ export function BusinessCard({
           ) : null}
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex min-w-0 items-center gap-3">
           <div
             className="size-16 shrink-0 overflow-hidden rounded-2xl border-2"
             style={{ borderColor: style.accent }}
@@ -199,7 +199,7 @@ export function BusinessCard({
           {truncate(tagline, compact ? 70 : 130)}
         </p>
 
-        <div className="mt-auto space-y-2 border-t border-white/15 pt-3 text-[11px]">
+        <div className="mt-auto min-w-0 space-y-2 border-t border-white/15 pt-3 text-[11px] [&>div]:min-w-0 [&>div]:gap-2">
           <div className="flex items-center justify-between">
             {style.showPhone && data.phone ? (
               <span className="flex items-center gap-1.5 opacity-90" dir="ltr">
@@ -210,8 +210,8 @@ export function BusinessCard({
               <span />
             )}
             {style.showLocation ? (
-              <span className="flex items-center gap-1.5 opacity-90">
-                <Icon name="pin" className="size-3.5" />
+              <span className="flex min-w-0 items-center gap-1.5 truncate opacity-90">
+                <Icon name="pin" className="size-3.5 shrink-0" />
                 {data.city}
               </span>
             ) : null}
@@ -225,7 +225,7 @@ export function BusinessCard({
             ) : (
               <span />
             )}
-            <span dir="ltr" className="max-w-[58%] truncate tracking-tight">
+            <span dir="ltr" className="min-w-0 max-w-[58%] truncate tracking-tight">
               {SITE_HOST}/craftsmen/{data.slug}
             </span>
           </div>
