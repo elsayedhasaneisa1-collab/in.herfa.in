@@ -1,0 +1,102 @@
+[
+  {
+    "id": 1,
+    "slug": "carpentry",
+    "key": "نجارة",
+    "label": "نجارة",
+    "icon": "hammer",
+    "description": "أثاث، تفصيل وترميم",
+    "photo": "/images/crafts/craft-5.jpg",
+    "active": true
+  },
+  {
+    "id": 2,
+    "slug": "plumbing",
+    "key": "سباكة",
+    "label": "سباكة",
+    "icon": "plumbing",
+    "description": "تركيبات وصيانة",
+    "photo": "/images/crafts/craft-2.jpg",
+    "active": true
+  },
+  {
+    "id": 3,
+    "slug": "electrical",
+    "key": "كهرباء",
+    "label": "كهرباء",
+    "icon": "zap",
+    "description": "تأسيس وإضاءة",
+    "photo": "/images/crafts/craft-3.jpg",
+    "active": true
+  },
+  {
+    "id": 5,
+    "slug": "painting",
+    "key": "دهان وديكور",
+    "label": "دهان وديكور",
+    "icon": "roller",
+    "description": "ألوان وتشطيبات",
+    "photo": "/images/crafts/craft-4.jpg",
+    "active": true
+  },
+  {
+    "id": 4,
+    "slug": "air-conditioning",
+    "key": "تكييف وصيانة",
+    "label": "تكييف وتبريد",
+    "icon": "snowflake",
+    "description": "تركيب وتنظيف",
+    "photo": "/images/crafts/craft-1.jpg",
+    "active": true
+  },
+  {
+    "id": 7,
+    "slug": "metalwork",
+    "key": "حدادة ولحام",
+    "label": "حدادة ولحام",
+    "icon": "anvil",
+    "description": "معادن وأعمال حديد",
+    "photo": "/images/crafts/craft-8.jpg",
+    "active": true
+  },
+  {
+    "id": 6,
+    "slug": "tailoring",
+    "key": "خياطة وتفصيل",
+    "label": "خياطة وتفصيل",
+    "icon": "scissors",
+    "description": "ملابس وتعديلات",
+    "photo": "/images/crafts/craft-7.jpg",
+    "active": true
+  },
+  {
+    "id": 8,
+    "slug": "appliances",
+    "key": "أجهزة منزلية",
+    "label": "أجهزة منزلية",
+    "icon": "wrench",
+    "description": "إصلاح وصيانة الأجهزة",
+    "photo": "/images/crafts/craft-6.jpg",
+    "active": true
+  },
+  {
+    "id": 9,
+    "slug": "tiling",
+    "key": "سيراميك وبلاط",
+    "label": "سيراميك وبلاط",
+    "icon": "tile",
+    "description": "أرضيات وحوائط",
+    "photo": "/images/crafts/craft-9.jpg",
+    "active": true
+  },
+  {
+    "id": 10,
+    "slug": "cleaning",
+    "key": "تنظيف وصيانة",
+    "label": "تنظيف وصيانة",
+    "icon": "sparkles",
+    "description": "تنظيف وعناية بالبيت",
+    "photo": "/images/crafts/craft-10.jpg",
+    "active": true
+  }
+]

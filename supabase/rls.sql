@@ -80,3 +80,11 @@ create policy "public media read" on storage.objects for select
   using (bucket_id = 'hirfa-media');
 create policy "no direct private reads" on storage.objects for select
   using (bucket_id = 'hirfa-private' and false);
+
+-- Owner-generated, single-use invite digests are only accessed by the server.
+alter table if exists public.team_invites enable row level security;
+do $$ begin
+  if to_regclass('public.team_invites') is not null then
+    revoke all on table public.team_invites from anon, authenticated;
+  end if;
+end $$;

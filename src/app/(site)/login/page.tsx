@@ -1,13 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState } from "react";
+import { useActionState, useEffect, useState } from "react";
 import { loginAction, type AuthState } from "@/app/actions/auth";
 import { Icon } from "@/components/icons";
 
 export default function LoginPage() {
   const [state, formAction, pending] = useActionState<AuthState, FormData>(loginAction, {});
 
+  const [next,setNext]=useState("");
+  useEffect(()=>{setNext(new URLSearchParams(window.location.search).get("next")||"")},[]);
   return (
     <section className="shell py-16">
       <div className="mx-auto grid max-w-4xl overflow-hidden rounded-[2rem] border border-ink/10 bg-[#fffdf8] shadow-soft lg:grid-cols-2">
@@ -45,6 +47,7 @@ export default function LoginPage() {
           <p className="mt-2 text-sm text-ink-3">عميل، حرفي، أو إدارة المنصة.</p>
 
           <form action={formAction} className="mt-7 space-y-4">
+            <input type="hidden" name="next" value={next}/>
             <div>
               <label className="label" htmlFor="email">
                 الإيميل
@@ -97,6 +100,7 @@ export default function LoginPage() {
           </p>
 
 
+          <p className="mt-4 text-center text-sm"><Link className="text-clay underline" href="/join-team">معاك كود دعوة للفريق؟</Link></p>
           <p className="mt-6 text-center text-sm text-ink-3">
             حساب جديد؟{" "}
             <Link href="/register" className="font-semibold text-ink hover:underline">

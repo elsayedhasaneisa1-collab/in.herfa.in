@@ -1,12 +1,13 @@
 "use server";
 
-import { and, eq, or } from "drizzle-orm";
+import { and, eq, or, inArray } from "drizzle-orm";
 import { revalidatePath, revalidateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { db } from "@/db";
 import { craftsmen, notifications, serviceRequests, services } from "@/db/schema";
 import { getCurrentUser } from "@/lib/auth";
-import { normalizeRole } from "@/lib/permissions";
+import { canAccess } from "@/lib/guard";
+import { randomBytes } from "node:crypto";
 import { requirePermission } from "@/lib/guard";
 import { rateLimit } from "@/lib/rate-limit";
 import { sanitizeText } from "@/lib/security";
@@ -83,7 +84,7 @@ export async function updateServiceMetaAction(formData: FormData) {
       discountPercent: Math.min(90, Math.max(0, num(formData, "discountPercent", 0))),
       warrantyMonths: Math.min(60, Math.max(0, num(formData, "warrantyMonths", 0))),
     })
-    .where(eq(services.id, id));
+    .where(and(eq(services.id,id),inArray(services.craftsmanId,db.select({id:craftsmen.id}).from(craftsmen).where(eq(craftsmen.userId,user.id)))));
   revalidatePath("/dashboard/profile");
   revalidateTag("directory", "max");
 }
@@ -98,11 +99,11 @@ export async function reorderRequestAction(formData: FormData) {
   const [req] = await db.select().from(serviceRequests).where(eq(serviceRequests.id, requestId)).limit(1);
   if (!req) return;
   const authorized =
-    (user && (user.id === req.customerUserId || ["owner", "admin", "moderator"].includes(normalizeRole(user.role)))) ||
-    (phone && phone === req.customerPhone);
+    (user && (user.id === req.customerUserId || (await canAccess("requests.manage")).allowed)) ||
+    (!req.customerUserId && phone && phone === req.customerPhone && String(formData.get("trackingCode")??"")===req.trackingCode);
   if (!authorized) return;
 
-  const trackingCode = `HRF-${Math.floor(1000 + Math.random() * 9000)}`;
+  const trackingCode = `HRF-${randomBytes(5).toString("hex").toUpperCase()}`;
   await db.insert(serviceRequests).values({
     trackingCode,
     customerUserId: req.customerUserId,

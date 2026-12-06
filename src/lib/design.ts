@@ -1,17 +1,10 @@
 /** Central design tokens for the platform: crafts, governorates, coordinates, statuses, card templates. */
 
-export const CRAFTS = [
-  { key: "نجارة", label: "نجارة", icon: "hammer", photo: "/images/crafts/craft-5.jpg" },
-  { key: "سباكة", label: "سباكة", icon: "drop", photo: "/images/crafts/craft-2.jpg" },
-  { key: "كهرباء", label: "كهرباء", icon: "plug", photo: "/images/crafts/craft-3.jpg" },
-  { key: "تكييف وصيانة", label: "تكييف وصيانة", icon: "snowflake", photo: "/images/crafts/craft-1.jpg" },
-  { key: "دهان وديكور", label: "دهان وديكور", icon: "roller", photo: "/images/crafts/craft-4.jpg" },
-  { key: "خياطة وتفصيل", label: "خياطة وتفصيل", icon: "scissors", photo: "/images/crafts/craft-7.jpg" },
-  { key: "حدادة ولحام", label: "حدادة ولحام", icon: "anvil", photo: "/images/crafts/craft-8.jpg" },
-  { key: "أجهزة منزلية", label: "أجهزة منزلية", icon: "wrench", photo: "/images/crafts/craft-6.jpg" },
-  { key: "سيراميك وبلاط", label: "سيراميك وبلاط", icon: "tile", photo: "/images/crafts/craft-9.jpg" },
-  { key: "تنظيف وصيانة", label: "تنظيف وصيانة", icon: "sparkles", photo: "/images/crafts/craft-10.jpg" },
-] as const;
+import catalogue from "@/config/crafts.json";
+
+/** Source of truth: edit src/config/crafts.json, then redeploy. No DB sync. */
+export const CRAFT_CATALOGUE = catalogue;
+export const CRAFTS = catalogue.filter((craft) => craft.active !== false);
 
 export const GOVERNORATES_SEED = [
   {

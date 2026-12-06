@@ -39,7 +39,7 @@ export function JobReviewForm({
         <p className="text-sm font-semibold">قيّم {craftsmanName} بعد انتهاء الخدمة</p>
         <div className="flex items-center gap-1">
           {[1, 2, 3, 4, 5].map((value) => (
-            <button key={value} type="button" onClick={() => setRating(value)} className="p-0.5">
+            <button aria-label={`${value} نجوم`} key={value} type="button" onClick={() => setRating(value)} className="p-0.5">
               <Icon
                 name="star"
                 className={`size-5 ${value <= rating ? "text-gold" : "text-ink/20"}`}
@@ -50,13 +50,7 @@ export function JobReviewForm({
         </div>
       </div>
 
-      <input
-        name="authorName"
-        defaultValue={defaultName}
-        className="input"
-        placeholder="اسمك"
-        required
-      />
+      <p className="text-sm text-ink-3">هيتنشر التقييم باسم حسابك.</p>
       <textarea
         name="comment"
         className="input min-h-20"

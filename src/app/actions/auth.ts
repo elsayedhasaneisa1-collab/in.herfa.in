@@ -1,6 +1,7 @@
 "use server";
 
-import { eq } from "drizzle-orm";
+import { randomUUID, createHash } from "node:crypto";
+import { and, eq, isNull } from "drizzle-orm";
 import { redirect } from "next/navigation";
 import { db } from "@/db";
 import {
@@ -9,9 +10,13 @@ import {
   DEFAULT_AVAILABILITY,
   plans,
   serviceRequests,
+  staff,
   subscriptions,
+  teamInvites,
   users,
 } from "@/db/schema";
+import { sanitizeGrantedPermissions } from "@/lib/permissions";
+import { notifyPlatformTeam } from "@/lib/notify";
 import {
   createSession,
   destroySession,
@@ -39,7 +44,10 @@ import { slugify } from "@/lib/utils";
 
 export type AuthState = { error?: string; success?: string };
 
-export async function loginAction(_prev: AuthState, formData: FormData): Promise<AuthState> {
+export async function loginAction(
+  _prev: AuthState,
+  formData: FormData,
+): Promise<AuthState> {
   const email = normalizeEmail(String(formData.get("email") ?? ""));
   const password = String(formData.get("password") ?? "");
 
@@ -50,7 +58,10 @@ export async function loginAction(_prev: AuthState, formData: FormData): Promise
   const userAgent = (h.get("user-agent") ?? "").slice(0, 250);
 
   // Layer 1: burst protection. Layer 2: durable account/IP lockout.
-  if (!rateLimit(`login:${ip}:${email}`, 8, 300_000) || (await loginLocked(email, ip))) {
+  if (
+    !rateLimit(`login:${ip}:${email}`, 8, 300_000) ||
+    (await loginLocked(email, ip))
+  ) {
     await recordLoginAttempt({ email, ip, success: false, userAgent });
     await logSecurityEvent({
       type: "auth.locked",
@@ -63,7 +74,11 @@ export async function loginAction(_prev: AuthState, formData: FormData): Promise
     return { error: "محاولات دخول كتير — استنى شوية وحاول تاني." };
   }
 
-  const rows = await db.select().from(users).where(eq(users.email, email)).limit(1);
+  const rows = await db
+    .select()
+    .from(users)
+    .where(eq(users.email, email))
+    .limit(1);
   const user = rows[0];
   const valid = Boolean(user && verifyPassword(password, user.passwordHash));
 
@@ -81,7 +96,10 @@ export async function loginAction(_prev: AuthState, formData: FormData): Promise
     });
     return { error: "الإيميل أو كلمة السر غير صحيحة." };
   }
-  if (user.status === "banned") {
+  if (
+    user.status !== "active" ||
+    (user.role === "owner" && password === "hirfa1234")
+  ) {
     await logSecurityEvent({
       type: "auth.failed",
       severity: "warning",
@@ -101,6 +119,9 @@ export async function loginAction(_prev: AuthState, formData: FormData): Promise
     message: "login success",
     ip,
   });
+  const next = String(formData.get("next") ?? "");
+  if (/^\/craftsmen\/[a-zA-Z0-9_\-%\u0600-\u06ff]+(?:#reviews)?$/.test(next))
+    redirect(next);
   if (user.role === "customer") redirect("/account");
   redirect("/dashboard");
 }
@@ -135,8 +156,13 @@ export async function customerRegisterAction(
     return { error: "تم إنشاء حسابات كتير من نفس الجهاز. حاول بعد شوية." };
   }
 
-  const existing = await db.select({ id: users.id }).from(users).where(eq(users.email, email)).limit(1);
-  if (existing.length) return { error: "الإيميل ده مسجّل قبل كده. جرّب تسجّل دخول." };
+  const existing = await db
+    .select({ id: users.id })
+    .from(users)
+    .where(eq(users.email, email))
+    .limit(1);
+  if (existing.length)
+    return { error: "الإيميل ده مسجّل قبل كده. جرّب تسجّل دخول." };
 
   const [created] = await db
     .insert(users)
@@ -152,17 +178,25 @@ export async function customerRegisterAction(
     })
     .returning();
 
-  // Link any earlier guest requests with the same phone number
-  await db
-    .update(serviceRequests)
-    .set({ customerUserId: created.id })
-    .where(eq(serviceRequests.customerPhone, phone));
+  // Guest requests remain private to their tracking code; an unverified phone is not proof of ownership.
+
+  // The platform owner / team sees every new client.
+  await notifyPlatformTeam({
+    permission: "users.manage",
+    type: "account",
+    title: "عميل جديد انضم لحِرفتي",
+    body: `${name}${city ? ` — ${city}` : ""}`,
+    link: "/dashboard/users",
+  });
 
   await createSession(created.id);
   redirect("/account?welcome=1");
 }
 
-export async function joinAction(_prev: AuthState, formData: FormData): Promise<AuthState> {
+export async function joinAction(
+  _prev: AuthState,
+  formData: FormData,
+): Promise<AuthState> {
   const get = (key: string) => String(formData.get(key) ?? "").trim();
 
   const name = get("name");
@@ -177,118 +211,149 @@ export async function joinAction(_prev: AuthState, formData: FormData): Promise<
   const description = get("description");
   const priceFrom = Number(get("priceFrom") || 0);
   const planSlug = get("plan");
-  const accountType = get("accountType") === "company" ? "company" : "individual";
+  const accountType =
+    get("accountType") === "company" ? "company" : "individual";
 
-  if (!name || !email || !phone || !password) return { error: "كمّل كل البيانات الأساسية." };
+  if (!name || !email || !phone || !password)
+    return { error: "كمّل كل البيانات الأساسية." };
   if (!isValidEmail(email)) return { error: "الإيميل شكله غلط." };
   const weak = passwordProblem(password);
   if (weak) return { error: weak };
-  if (!craft) return { error: "اختار التخصص." };
+  if (!CRAFTS.some((c) => c.key === craft))
+    return { error: "اختار تخصص متاح من الدليل." };
   const ip = clientIpFromHeaders(await headers());
   if (!rateLimit(`signup:${ip}`, 4, 60 * 60_000)) {
     return { error: "تم إنشاء حسابات كتير من نفس الجهاز. حاول بعد شوية." };
   }
   if (!city) return { error: "اختار المحافظة." };
 
-  const existing = await db.select({ id: users.id }).from(users).where(eq(users.email, email)).limit(1);
-  if (existing.length) return { error: "الإيميل ده مسجّل قبل كده. جرّب تسجّل دخول." };
+  const existing = await db
+    .select({ id: users.id })
+    .from(users)
+    .where(eq(users.email, email))
+    .limit(1);
+  if (existing.length)
+    return { error: "الإيميل ده مسجّل قبل كده. جرّب تسجّل دخول." };
 
   const planRows = await db
     .select()
     .from(plans)
-    .where(eq(plans.slug, planSlug || "starter"))
+    .where(eq(plans.slug, "starter"))
     .limit(1);
   const plan = planRows[0];
 
-  const [user] = await db
-    .insert(users)
-    .values({
-      name,
-      email,
-      phone,
-      city,
-      area,
-      passwordHash: hashPassword(password),
-      role: "craftsman",
-      status: "active",
-    })
-    .returning();
+  const user = await db.transaction(async (tx) => {
+    const [user] = await tx
+      .insert(users)
+      .values({
+        name,
+        email,
+        phone,
+        city,
+        area,
+        passwordHash: hashPassword(password),
+        role: "craftsman",
+        status: "active",
+      })
+      .returning();
 
-  const baseSlug = slugify(name) || "harfa";
-  const slug = `${baseSlug}-${Math.random().toString(36).slice(2, 5)}`;
-  const coords = cityCoords(city);
+    const baseSlug = slugify(name) || "harfa";
+    const slug = `${baseSlug}-${randomUUID().slice(0, 8)}`;
+    const coords = cityCoords(city);
 
-  const [craftsman] = await db
-    .insert(craftsmen)
-    .values({
-      userId: user.id,
-      slug,
-      name,
-      craft,
-      city,
-      area,
-      lat: coords.lat,
-      lng: coords.lng,
-      phone,
-      whatsapp: phone,
-      bio,
-      description,
-      yearsExperience: Number.isFinite(years) ? years : 1,
-      priceFrom: Number.isFinite(priceFrom) ? priceFrom : 0,
-      accountType: plan?.category === "company" ? "company" : accountType,
-      locationConsent: get("locationConsent") === "on",
-      showOnMap: get("locationConsent") === "on",
-      serviceRadiusKm: 25,
-      serviceCities: city ? [city] : [],
-      availability: DEFAULT_AVAILABILITY,
-      planId: plan?.id ?? null,
-      status: "active",
-      avatarUrl: `/images/avatars/craftsman-${Math.floor(Math.random() * 10) + 1}.jpg`,
-      coverUrl: CRAFTS.find((c) => c.key === craft)?.photo ?? "/images/crafts/craft-1.jpg",
-      ratingTenths: 0,
-      reviewsCount: 0,
-      jobsDone: 0,
-      responseMinutes: 60,
-      featuredOrder: plan?.searchBoost ?? 0,
-    })
-    .returning();
+    const [craftsman] = await tx
+      .insert(craftsmen)
+      .values({
+        userId: user.id,
+        slug,
+        name,
+        craft,
+        city,
+        area,
+        lat: coords.lat,
+        lng: coords.lng,
+        phone,
+        whatsapp: phone,
+        bio,
+        description,
+        yearsExperience: Number.isFinite(years) ? years : 1,
+        priceFrom: Number.isFinite(priceFrom) ? priceFrom : 0,
+        accountType: plan?.category === "company" ? "company" : accountType,
+        locationConsent: get("locationConsent") === "on",
+        showOnMap: get("locationConsent") === "on",
+        serviceRadiusKm: 25,
+        serviceCities: city ? [city] : [],
+        availability: DEFAULT_AVAILABILITY,
+        planId: plan?.id ?? null,
+        // Account-activation gate (NOT identity verification): the profile
+        // stays hidden and the dashboard locked until the platform team
+        // reviews and activates the account.
+        status: "pending",
+        avatarUrl: "",
+        coverUrl:
+          CRAFTS.find((c) => c.key === craft)?.photo ??
+          "/images/crafts/craft-1.jpg",
+        ratingTenths: 0,
+        reviewsCount: 0,
+        jobsDone: 0,
+        responseMinutes: 60,
+        featuredOrder: plan?.searchBoost ?? 0,
+      })
+      .returning();
 
-  if (plan) {
-    await db.insert(subscriptions).values({
+    if (plan) {
+      await tx.insert(subscriptions).values({
+        craftsmanId: craftsman.id,
+        planId: plan.id,
+        status: "active",
+        endsAt: new Date(Date.now() + 30 * 86_400_000),
+        autoRenew: true,
+      });
+    }
+
+    const palette =
+      CARD_PALETTES.find((p) => p.key === get("palette")) ?? CARD_PALETTES[0];
+    const template = CARD_TEMPLATES.some((t) => t.key === get("template"))
+      ? get("template")
+      : CARD_TEMPLATES[0].key;
+    const font = CARD_FONTS.some((f) => f.key === get("font"))
+      ? get("font")
+      : CARD_FONTS[0].key;
+    const pattern = CARD_PATTERNS.some((p) => p.key === get("pattern"))
+      ? get("pattern")
+      : CARD_PATTERNS[0].key;
+
+    await tx.insert(cardDesigns).values({
       craftsmanId: craftsman.id,
-      planId: plan.id,
-      status: "active",
-      endsAt: new Date(Date.now() + 30 * 86_400_000),
-      autoRenew: true,
+      template,
+      bgStart: palette.bgStart,
+      bgEnd: palette.bgEnd,
+      accent: palette.accent,
+      textColor: palette.text,
+      font,
+      pattern,
+      icon: CRAFTS.find((c) => c.key === craft)?.icon ?? "tools",
+      tagline: bio.slice(0, 90),
     });
-  }
 
-  const palette = CARD_PALETTES.find((p) => p.key === get("palette")) ?? CARD_PALETTES[0];
-  const template = CARD_TEMPLATES.some((t) => t.key === get("template"))
-    ? get("template")
-    : CARD_TEMPLATES[0].key;
-  const font = CARD_FONTS.some((f) => f.key === get("font")) ? get("font") : CARD_FONTS[0].key;
-  const pattern = CARD_PATTERNS.some((p) => p.key === get("pattern"))
-    ? get("pattern")
-    : CARD_PATTERNS[0].key;
+    // Alert the owner + everyone who can manage craftsmen: a new account
+    // is waiting for review & activation.
+    await notifyPlatformTeam(
+      {
+        permission: "accounts.activate",
+        type: "account",
+        title: "طلب حساب حرفي جديد بانتظار المراجعة",
+        body: `${name} — ${craft} • ${city}${area ? ` • ${area}` : ""}`,
+        link: "/dashboard/activations",
+      },
+      tx,
+    );
 
-  await db.insert(cardDesigns).values({
-    craftsmanId: craftsman.id,
-    template,
-    bgStart: palette.bgStart,
-    bgEnd: palette.bgEnd,
-    accent: palette.accent,
-    textColor: palette.text,
-    font,
-    pattern,
-    icon: CRAFTS.find((c) => c.key === craft)?.icon ?? "tools",
-    tagline: bio.slice(0, 90),
+    return user;
   });
-
   await createSession(user.id);
   redirect("/dashboard?welcome=1");
 }
-
 
 export async function logoutEverywhereFromAccountAction() {
   const user = await getCurrentUser();
@@ -303,4 +368,112 @@ export async function logoutEverywhereFromAccountAction() {
   const jar = await import("next/headers").then((m) => m.cookies());
   (await jar).delete("hirfa_session");
   redirect("/login");
+}
+
+/* ------------------------------------------------------------------ */
+/* Team invite codes: the owner generates a code carrying a role +     */
+/* permissions; a team member redeems it to create their account.      */
+/* ------------------------------------------------------------------ */
+
+export async function redeemTeamInviteAction(
+  _prev: AuthState,
+  formData: FormData,
+): Promise<AuthState> {
+  const get = (key: string) => String(formData.get(key) ?? "").trim();
+
+  const code = get("code").toUpperCase().replace(/\s+/g, "");
+  const name = get("name");
+  const email = normalizeEmail(get("email"));
+  const phone = get("phone");
+  const password = get("password");
+
+  if (!code) return { error: "اكتب كود الدعوة." };
+  if (!name || !email || !password) return { error: "كمّل البيانات الأساسية." };
+  if (!isValidEmail(email)) return { error: "الإيميل شكله غلط." };
+  const weak = passwordProblem(password);
+  if (weak) return { error: weak };
+
+  const ip = clientIpFromHeaders(await headers());
+  if (!rateLimit(`invite:${ip}`, 6, 60 * 60_000)) {
+    return { error: "محاولات كتير. حاول بعد شوية." };
+  }
+
+  const result = await db.transaction(async (tx) => {
+    const digest = createHash("sha256").update(code).digest("hex");
+    const [invite] = await tx
+      .select()
+      .from(teamInvites)
+      .where(eq(teamInvites.code, digest))
+      .limit(1)
+      .for("update");
+    if (
+      !invite ||
+      invite.status !== "active" ||
+      !invite.expiresAt ||
+      invite.expiresAt.getTime() <= Date.now()
+    )
+      return {
+        error: "كود الدعوة غير صالح أو تم استخدامه أو انتهت صلاحيته.",
+      } as const;
+    const [owner] = await tx
+      .select({ id: users.id })
+      .from(users)
+      .where(
+        and(
+          eq(users.id, invite.createdById),
+          eq(users.role, "owner"),
+          eq(users.status, "active"),
+        ),
+      )
+      .limit(1);
+    if (!owner) return { error: "الدعوة لم تعد متاحة." } as const;
+    const [created] = await tx
+      .insert(users)
+      .values({
+        name: name.slice(0, 80),
+        email,
+        phone,
+        passwordHash: hashPassword(password),
+        role: "moderator",
+        status: "active",
+      })
+      .onConflictDoNothing({ target: users.email })
+      .returning({ id: users.id });
+    if (!created)
+      return {
+        error: "هذا البريد مسجل بالفعل. استخدم بريدًا آخر للدعوة.",
+      } as const;
+    await tx
+      .insert(staff)
+      .values({
+        ownerId: owner.id,
+        userId: created.id,
+        name,
+        email,
+        phone,
+        role: "moderator",
+        permissions: sanitizeGrantedPermissions(
+          "moderator",
+          invite.permissions,
+        ),
+        status: "active",
+      });
+    await tx
+      .update(teamInvites)
+      .set({ status: "used", usedById: created.id, usedAt: new Date() })
+      .where(eq(teamInvites.id, invite.id));
+    await notifyPlatformTeam(
+      {
+        type: "account",
+        title: "انضم عضو جديد لفريق المنصة",
+        body: `${name} — ${invite.label}`,
+        link: "/dashboard/team",
+      },
+      tx,
+    );
+    return { id: created.id } as const;
+  });
+  if (!result.id) return { error: result.error };
+  await createSession(result.id);
+  redirect("/dashboard?welcome=team");
 }

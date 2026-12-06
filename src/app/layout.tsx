@@ -12,12 +12,15 @@ import "@fontsource/tajawal/400.css";
 import "@fontsource/tajawal/500.css";
 import "@fontsource/tajawal/700.css";
 import "./globals.css";
+import "./editorial.css";
 
 import { JsonLd } from "@/components/json-ld";
 import { ServiceWorkerRegister } from "@/components/pwa";
 import { ensureSeeded } from "@/lib/seed";
 import { cachedSettings } from "@/lib/cache";
 import { getSiteUrl } from "@/lib/site-url";
+
+export const dynamic = "force-dynamic";
 
 export async function generateMetadata(): Promise<Metadata> {
   const [settings, siteUrl] = await Promise.all([cachedSettings(), getSiteUrl()]);
@@ -36,7 +39,7 @@ export async function generateMetadata(): Promise<Metadata> {
     alternates: { canonical: "/" },
     icons: {
       icon: [
-        { url: "/brand/favicon-32.png", sizes: "32x32", type: "image/png" },
+        { url: "/brand/favicon-32.png?v=3", sizes: "32x32", type: "image/png" },
         { url: "/brand/icon-192.png", sizes: "192x192", type: "image/png" },
       ],
       apple: [{ url: "/brand/apple-touch-icon.png", sizes: "180x180", type: "image/png" }],
@@ -49,11 +52,12 @@ export async function generateMetadata(): Promise<Metadata> {
     openGraph: {
       title: `${settings.siteName} | سوق ودليل أصحاب الحرف في مصر`,
       description:
-        "حرفيين بالقرب منك • عروض أسعار • مقارنة • توثيق • حجز مواعيد • ضمان خدمة",
+        "لكل شغلانة، حرفيّها الصح. اكتشف الحرفيين في منطقتك وقارن بين أعمالهم وتواصل معاهم مباشرة.",
       type: "website",
+      url: siteUrl,
       locale: "ar_EG",
       siteName: settings.siteName,
-      images: [{ url: "/brand/og-image.png", width: 1200, height: 630, alt: settings.siteName }],
+      images: [{ url: "/brand/og-image.png", width: 1200, height: 630, alt: `${settings.siteName} — دليل الحرفيين في مصر` }],
     },
     twitter: {
       card: "summary_large_image",
@@ -67,7 +71,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export const viewport: Viewport = {
-  themeColor: "#17140f",
+  themeColor: "#d52531",
   width: "device-width",
   initialScale: 1,
 };

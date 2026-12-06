@@ -14,17 +14,17 @@ export default async function JoinPage({
 }) {
   const sp = await searchParams;
   const requested = typeof sp.plan === "string" ? sp.plan : "";
-  const plans = await cachedPlans(true);
+  const plans = (await cachedPlans(true)).filter(p=>p.slug==="starter");
   const defaultPlan = plans.some((p) => p.slug === requested) ? requested : plans[0]?.slug ?? "starter";
 
   return (
     <section className="shell py-12">
       <div className="mb-8">
         <span className="eyebrow">التسجيل</span>
-        <h1 className="mt-3 text-4xl sm:text-5xl">سجّل على حِرفة… وابدأ تستقبل طلبات</h1>
+        <h1 className="mt-3 text-4xl sm:text-5xl">انضم لأهل الصنعة على حِرفتي</h1>
         <p className="mt-3 max-w-2xl leading-9 text-ink-2">
           أربع خطوات بسيطة: بياناتك، بيانات حرفتك، خطة الاشتراك، وتصميم بطاقتك. تقدر تعدّل في أي
-          حاجة بعدين من لوحة التحكم.
+          حاجة بعدين من لوحة التحكم. فريقنا بيراجع بيانات الحساب قبل نشره؛ التفعيل مش شارة توثيق.
         </p>
       </div>
 

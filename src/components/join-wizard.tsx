@@ -43,8 +43,8 @@ export function JoinWizard({
   const [craft, setCraft] = useState("");
   const [city, setCity] = useState("");
   const [area, setArea] = useState("");
-  const [years, setYears] = useState("3");
-  const [priceFrom, setPriceFrom] = useState("500");
+  const [years, setYears] = useState("0");
+  const [priceFrom, setPriceFrom] = useState("0");
   const [bio, setBio] = useState("");
   const [description, setDescription] = useState("");
   const [plan, setPlan] = useState(defaultPlan || plans[0]?.slug || "starter");
@@ -65,7 +65,7 @@ export function JoinWizard({
     area,
     phone: phone || "01000000000",
     bio: bio || "جمله بسيطة عن شغلك وخبرتك.",
-    avatarUrl: `/images/avatars/craftsman-${craft ? (CRAFTS.findIndex((c) => c.key === craft) % 10) + 1 : 1}.jpg`,
+    avatarUrl: "/brand/craft-community.svg",
     ratingTenths: 0,
     reviewsCount: 0,
     jobsDone: 0,
@@ -88,13 +88,13 @@ export function JoinWizard({
   };
 
   const canContinue = (() => {
-    if (step === 0) return name && email && phone && password.length >= 6;
+    if (step === 0) return name && email && phone && password.length >= 8;
     if (step === 1) return craft && city;
     return true;
   })();
 
   return (
-    <form action={formAction} className="grid gap-8 lg:grid-cols-[1.15fr_0.85fr]">
+    <form action={formAction} onSubmit={e=>{if(step!==STEPS.length-1)e.preventDefault()}} className="grid gap-8 lg:grid-cols-[1.15fr_0.85fr]">
       <div>
         <ol className="flex flex-wrap items-center gap-2">
           {STEPS.map((item, index) => (
@@ -329,6 +329,7 @@ export function JoinWizard({
 
         {/* step 3 */}
         <section className={`card mt-6 space-y-4 p-6 sm:p-8 ${step === 2 ? "block" : "hidden"}`}>
+          <p className="rounded-xl bg-clay/5 p-3 text-sm">حسابك بيبدأ مجاناً بعد المراجعة. تقدر تفعّل باقة مدفوعة بعد قبول الحساب وإتمام الدفع.</p>
           <h2 className="text-2xl">اختار اشتراكك</h2>
           <p className="text-sm text-ink-3">
             تقدر تغيّره في أي وقت من لوحة التحكم، والخطط دي بيديرها مالك المنصة.
@@ -520,7 +521,8 @@ export function JoinWizard({
           {step < STEPS.length - 1 ? (
             <button
               type="button"
-              onClick={() => canContinue && setStep((s) => s + 1)}
+              key="advance-step"
+              onClick={e => { e.preventDefault(); if(canContinue)setStep(s=>s+1); }}
               disabled={!canContinue}
               className="btn btn-primary disabled:opacity-40"
             >
@@ -528,9 +530,9 @@ export function JoinWizard({
               <Icon name="arrowLeft" className="size-4" />
             </button>
           ) : (
-            <button type="submit" disabled={pending} className="btn btn-clay disabled:opacity-70">
+            <button key="submit-account" type="submit" disabled={pending} className="btn btn-clay disabled:opacity-70">
               <Icon name="check" className="size-4" strokeWidth={2.4} />
-              {pending ? "جاري إنشاء حسابك..." : "ابدأ على حِرفة"}
+              {pending ? "جاري إنشاء حسابك..." : "إرسال الحساب للمراجعة"}
             </button>
           )}
 

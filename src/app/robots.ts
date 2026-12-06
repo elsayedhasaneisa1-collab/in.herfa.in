@@ -7,7 +7,7 @@ export default async function robots(): Promise<MetadataRoute.Robots> {
     rules: [
       {
         userAgent: "*",
-        allow: "/",
+        allow: ["/", "/api/og/"],
         disallow: ["/dashboard", "/account", "/api/", "/track", "/login", "/register", "/offline"],
       },
     ],

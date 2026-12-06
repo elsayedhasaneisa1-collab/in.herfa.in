@@ -30,12 +30,7 @@ export const cachedPlans = (onlyActive = true) =>
     { revalidate: 60, tags: ["plans"] },
   )();
 
-export const cachedSpecialties = (onlyActive = true) =>
-  unstable_cache(
-    () => rawGetSpecialties(onlyActive),
-    ["specialties", String(onlyActive)],
-    { revalidate: 60, tags: ["taxonomy"] },
-  )();
+export const cachedSpecialties = rawGetSpecialties;
 
 export const cachedLocations = (onlyActive = true) =>
   unstable_cache(

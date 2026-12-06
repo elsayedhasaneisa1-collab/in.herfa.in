@@ -1,9 +1,161 @@
-/* حِرفتي icon system — one consistent 24×24 Duotone + geometric line grid.
-   Combines a subtle duotone fill layer (fill="currentColor" fill-opacity="0.18")
-   with rounded geometric strokes. Kept as raw markup so the same shapes can be
-   rasterised on <canvas> for the downloadable business cards. */
+/* حِرفتي icon system — the UI renders one consistent modern line-icon set
+   (Lucide, 24×24 grid, rounded strokes) through the <Icon /> component.
+   The legacy ICON_SVG path strings below are kept only so the same shapes
+   can still be rasterised on <canvas> for the downloadable business cards
+   and for the few brand glyphs (social networks) Lucide does not ship. */
+
+import {
+  Anvil,
+  ArrowLeft,
+  ArrowRight,
+  Ban,
+  Bell,
+  Briefcase,
+  Building2,
+  Calendar,
+  Camera,
+  ChartColumn,
+  Check,
+  Clock,
+  Command,
+  Compass,
+  Crown,
+  Download,
+  Droplets,
+  ExternalLink,
+  Eye,
+  Flag,
+  Hammer,
+  HardHat,
+  Heart,
+  House,
+  IdCard,
+  Image as ImageIcon,
+  LayoutDashboard,
+  LayoutGrid,
+  Leaf,
+  Lock,
+  LogOut,
+  Map,
+  MapPin,
+  Medal,
+  Megaphone,
+  Menu,
+  MessageCircle,
+  Mic,
+  Moon,
+  PaintRoller,
+  Palette,
+  Pencil,
+  Phone,
+  Plug,
+  Plus,
+  Quote,
+  Radar,
+  RefreshCw,
+  Rocket,
+  Scale,
+  Scissors,
+  Search,
+  Send,
+  Settings,
+  Share2,
+  ShieldCheck,
+  SlidersHorizontal,
+  Snowflake,
+  Sparkles,
+  Star,
+  Sun,
+  Tag,
+  Toolbox,
+  Trash2,
+  TriangleAlert,
+  Users,
+  Video,
+  Wallet,
+  Wrench,
+  X,
+  Zap,
+  type LucideIcon,
+} from "lucide-react";
+
+/** name → Lucide glyph. Anything missing falls back to the legacy paths. */
+const LUCIDE_ICONS: Record<string, LucideIcon> = {
+  alert: TriangleAlert,
+  anvil: Anvil,
+  arrowLeft: ArrowLeft,
+  arrowRight: ArrowRight,
+  ban: Ban,
+  bell: Bell,
+  briefcase: Briefcase,
+  building: Building2,
+  calendar: Calendar,
+  camera: Camera,
+  chart: ChartColumn,
+  chat: MessageCircle,
+  check: Check,
+  clock: Clock,
+  close: X,
+  command: Command,
+  compass: Compass,
+  crown: Crown,
+  download: Download,
+  drop: Droplets,
+  external: ExternalLink,
+  eye: Eye,
+  filter: SlidersHorizontal,
+  flag: Flag,
+  gear: Settings,
+  grid: LayoutDashboard,
+  hammer: Hammer,
+  hardhat: HardHat,
+  heart: Heart,
+  home: House,
+  idcard: IdCard,
+  image: ImageIcon,
+  leaf: Leaf,
+  lock: Lock,
+  logout: LogOut,
+  map: Map,
+  medal: Medal,
+  megaphone: Megaphone,
+  menu: Menu,
+  mic: Mic,
+  moon: Moon,
+  palette: Palette,
+  pencil: Pencil,
+  phone: Phone,
+  pin: MapPin,
+  plug: Plug,
+  plus: Plus,
+  quote: Quote,
+  radar: Radar,
+  refresh: RefreshCw,
+  rocket: Rocket,
+  roller: PaintRoller,
+  scale: Scale,
+  scissors: Scissors,
+  search: Search,
+  send: Send,
+  share: Share2,
+  shield: ShieldCheck,
+  snowflake: Snowflake,
+  sparkles: Sparkles,
+  star: Star,
+  sun: Sun,
+  tag: Tag,
+  tile: LayoutGrid,
+  tools: Toolbox,
+  trash: Trash2,
+  users: Users,
+  video: Video,
+  wallet: Wallet,
+  wrench: Wrench,
+  zap: Zap,
+};
 
 export const ICON_SVG: Record<string, string> = {
+  plumbing: '<path d="M3 5h7v3h5a6 6 0 0 1 6 6v2h-5v-2a1 1 0 0 0-1-1H9v2H3z"/><path d="M10 8V4m-3 0h6m3 14h6M3 4v12"/>',
   /* ---- crafts & tools ---- */
   hammer:
     '<path d="M13.9 4.2 19.8 10.1a1.5 1.5 0 0 1 0 2.1l-1.7 1.7-8-8 1.7-1.7a1.5 1.5 0 0 1 2.1 0Z" fill="currentColor" fill-opacity="0.2" stroke="none"/>' +
@@ -252,6 +404,19 @@ export function Icon({
   strokeWidth?: number;
   filled?: boolean;
 }) {
+  const LucideGlyph = LUCIDE_ICONS[name];
+  if (LucideGlyph) {
+    return (
+      <LucideGlyph
+        className={className}
+        strokeWidth={strokeWidth}
+        fill={filled ? "currentColor" : "none"}
+        aria-hidden="true"
+      />
+    );
+  }
+
+  // Brand glyphs & canvas-era shapes keep the legacy path rendering.
   const markup = ICON_SVG[name] ?? ICON_SVG.tools;
   return (
     <svg
@@ -318,78 +483,12 @@ export function IconBadge({
 }
 
 /** Inline app mark (the same geometry as the PNG brand assets). */
-export function Mark({ className, size = 40 }: { className?: string; size?: number }) {
-  return (
-    <svg
-      viewBox="0 0 64 64"
-      width={size}
-      height={size}
-      className={className}
-      role="img"
-      aria-label="حِرفتي"
-    >
-      <defs>
-        <linearGradient id="hirfa-tile" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#2b241b" />
-          <stop offset="1" stopColor="#17140f" />
-        </linearGradient>
-      </defs>
-      <rect x="0" y="0" width="64" height="64" rx="15" fill="url(#hirfa-tile)" />
-      <rect x="0.75" y="0.75" width="62.5" height="62.5" rx="14.4" fill="none" stroke="#f7f2e8" strokeOpacity="0.1" />
-      <g transform="translate(32 32) rotate(-45)">
-        <rect x="-17" y="-15.5" width="34" height="12.5" rx="4.6" fill="#f7f2e8" />
-        <rect x="-4.6" y="-7" width="9.2" height="26" rx="4.6" fill="#f7f2e8" />
-        <rect x="-12.4" y="-13" width="24.8" height="2.4" rx="1.2" fill="#c8553d" />
-      </g>
-      <circle cx="48.5" cy="15.5" r="4.2" fill="#d99b3f" />
-    </svg>
-  );
+export function Mark({ className = "", size = 40 }: { className?: string; size?: number }) {
+  return <img src="/brand/house-tools.svg" width={size} height={size} className={className} alt="" draggable={false} />;
 }
 
-/** Single professional PNG containing the mark + the wordmark (RTL), auto-switching in Dark Mode. */
-export function Logo({
-  className,
-  label = "حِرفتي",
-  variant = "light",
-}: {
-  className?: string;
-  label?: string;
-  variant?: "light" | "dark";
-}) {
-  if (variant === "dark") {
-    return (
-      // eslint-disable-next-line @next/next/no-img-element
-      <img
-        src="/brand/logo-light.png"
-        alt={label}
-        width={465}
-        height={164}
-        className={`h-10 w-auto select-none ${className ?? ""}`}
-        draggable={false}
-      />
-    );
-  }
-
-  return (
-    <span className={`inline-flex items-center ${className ?? ""}`}>
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
-        src="/brand/logo.png"
-        alt={label}
-        width={465}
-        height={164}
-        className="logo-light-only h-10 w-auto select-none"
-        draggable={false}
-      />
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
-        src="/brand/logo-light.png"
-        alt={label}
-        width={465}
-        height={164}
-        className="logo-dark-only h-10 w-auto select-none"
-        draggable={false}
-      />
-    </span>
-  );
+export function Logo({ className = "", label = "حِرفتي", variant = "light" }: { className?: string; label?: string; variant?: "light" | "dark" }) {
+  return <span className={`brand-lockup ${variant === "dark" ? "brand-inverse" : ""} ${className}`}>
+    <Mark size={49} /><span className="brand-word"><strong>{label}</strong><small>دليل الحرفيين في مصر</small></span>
+  </span>;
 }

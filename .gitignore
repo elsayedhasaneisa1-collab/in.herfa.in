@@ -30,3 +30,7 @@ coverage/
 # local debug
 *.pem
 srv.log
+
+# Local browser artifacts and release exports
+.qa/
+*.bundle

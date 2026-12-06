@@ -253,7 +253,7 @@ export function BusinessCard({
             ) : (
               <span />
             )}
-            <span dir="ltr" className="tracking-tight">
+            <span dir="ltr" className="max-w-[58%] truncate tracking-tight">
               hirfa.eg/{data.slug}
             </span>
           </div>

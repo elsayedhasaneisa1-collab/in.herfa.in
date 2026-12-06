@@ -1,6 +1,7 @@
 "use server";
 
-import { and, eq, sql } from "drizzle-orm";
+import { randomBytes, createHash } from "node:crypto";
+import { and, eq, sql, inArray } from "drizzle-orm";
 import { revalidatePath, revalidateTag } from "next/cache";
 import { db } from "@/db";
 import {
@@ -23,20 +24,23 @@ import {
   specialties,
   staff,
   subscriptions,
+  teamInvites,
   users,
   verificationRequests,
 } from "@/db/schema";
 import { hashPassword, isValidEmail, normalizeEmail } from "@/lib/auth";
+import { notifyPlatformTeam, notifyUser } from "@/lib/notify";
 import { cityCoords } from "@/lib/design";
-import { requirePermission } from "@/lib/guard";
-import { roleDefaults } from "@/lib/permissions";
+import { requireOwner, requirePermission } from "@/lib/guard";
+import { roleDefaults, sanitizeGrantedPermissions } from "@/lib/permissions";
 import { logAdminAction } from "@/lib/audit";
 import { rateLimit } from "@/lib/rate-limit";
 import { isSafeMediaUrl, isSafeYoutubeUrl, sanitizeText } from "@/lib/security";
 import { DEFAULT_SETTINGS, type SiteSettings } from "@/lib/settings";
 import { slugify } from "@/lib/utils";
 
-const str = (formData: FormData, key: string) => String(formData.get(key) ?? "").trim();
+const str = (formData: FormData, key: string) =>
+  String(formData.get(key) ?? "").trim();
 const num = (formData: FormData, key: string, fallback = 0) => {
   const value = Number(formData.get(key));
   return Number.isFinite(value) ? value : fallback;
@@ -75,7 +79,8 @@ export async function updateProfileAction(formData: FormData) {
     description: str(formData, "description"),
     yearsExperience: num(formData, "yearsExperience", 1),
     priceFrom: num(formData, "priceFrom", 0),
-    accountType: str(formData, "accountType") === "company" ? "company" : "individual",
+    accountType:
+      str(formData, "accountType") === "company" ? "company" : "individual",
     availability,
     avatarUrl: str(formData, "avatarUrl"),
     coverUrl: str(formData, "coverUrl"),
@@ -90,7 +95,10 @@ export async function updateProfileAction(formData: FormData) {
     const base = slugify(values.name) || "harfa";
     await db
       .update(craftsmen)
-      .set({ ...values, slug: `${base}-${Math.random().toString(36).slice(2, 5)}` })
+      .set({
+        ...values,
+        slug: `${base}-${Math.random().toString(36).slice(2, 5)}`,
+      })
       .where(eq(craftsmen.userId, user.id));
   }
 
@@ -99,10 +107,15 @@ export async function updateProfileAction(formData: FormData) {
     .set({ name: values.name, phone: values.phone, city, area: values.area })
     .where(eq(users.id, user.id));
 
+  await notifyPlatformTeam({
+    type: "activity",
+    title: "تحديث بيانات ملف حرفي",
+    link: "/dashboard/craftsmen",
+  });
   revalidatePath("/dashboard/profile");
   revalidatePath("/dashboard");
   revalidatePath("/craftsmen");
-  revalidateTag("directory", "max");
+  revalidateTag("directory", { expire: 0 });
 }
 
 /* ----------------------------- gallery (photos + videos) ----------- */
@@ -152,17 +165,35 @@ export async function addGalleryItemAction(formData: FormData) {
     sortOrder: num(formData, "sortOrder", 0),
   });
 
+  await notifyPlatformTeam({
+    type: "activity",
+    title: "إضافة عمل جديد للمعرض",
+    link: "/dashboard/craftsmen",
+  });
   revalidatePath("/dashboard/profile");
   revalidatePath("/craftsmen");
-  revalidateTag("directory", "max");
+  revalidateTag("directory", { expire: 0 });
 }
 
 export async function deleteGalleryItemAction(formData: FormData) {
-  await requirePermission("profile.edit");
-  await db.delete(gallery).where(eq(gallery.id, num(formData, "id")));
+  const { user } = await requirePermission("profile.edit");
+  await db
+    .delete(gallery)
+    .where(
+      and(
+        eq(gallery.id, num(formData, "id")),
+        inArray(
+          gallery.craftsmanId,
+          db
+            .select({ id: craftsmen.id })
+            .from(craftsmen)
+            .where(eq(craftsmen.userId, user.id)),
+        ),
+      ),
+    );
   revalidatePath("/dashboard/profile");
   revalidatePath("/craftsmen");
-  revalidateTag("directory", "max");
+  revalidateTag("directory", { expire: 0 });
 }
 
 /* ----------------------------- verification request ---------------- */
@@ -193,6 +224,13 @@ export async function submitVerificationAction(formData: FormData) {
     status: "pending",
   });
 
+  await notifyPlatformTeam({
+    permission: "verifications.manage",
+    type: "verification",
+    title: "طلب توثيق هوية جديد",
+    body: craftsman.name,
+    link: "/dashboard/verifications",
+  });
   revalidatePath("/dashboard/profile");
   revalidatePath("/dashboard/verifications");
 }
@@ -231,13 +269,23 @@ export async function saveCardAction(formData: FormData) {
     .limit(1);
 
   if (existing.length) {
-    await db.update(cardDesigns).set(values).where(eq(cardDesigns.id, existing[0].id));
+    await db
+      .update(cardDesigns)
+      .set(values)
+      .where(eq(cardDesigns.id, existing[0].id));
   } else {
-    await db.insert(cardDesigns).values({ ...values, craftsmanId: craftsman[0].id });
+    await db
+      .insert(cardDesigns)
+      .values({ ...values, craftsmanId: craftsman[0].id });
   }
 
+  await notifyPlatformTeam({
+    type: "activity",
+    title: "تحديث بطاقة حرفي",
+    link: "/dashboard/craftsmen",
+  });
   revalidatePath("/dashboard/card");
-  revalidateTag("directory", "max");
+  revalidateTag("directory", { expire: 0 });
 }
 
 /* ----------------------------- services --------------------------- */
@@ -253,7 +301,11 @@ export async function addServiceAction(formData: FormData) {
   if (!craftsman[0]) return;
 
   const [planRow] = craftsman[0].planId
-    ? await db.select({ maxServices: plans.maxServices }).from(plans).where(eq(plans.id, craftsman[0].planId)).limit(1)
+    ? await db
+        .select({ maxServices: plans.maxServices })
+        .from(plans)
+        .where(eq(plans.id, craftsman[0].planId))
+        .limit(1)
     : [undefined];
   const countRows = await db
     .select({ value: sql`count(*)` })
@@ -268,21 +320,45 @@ export async function addServiceAction(formData: FormData) {
     price: num(formData, "price", 0),
     unit: str(formData, "unit") || "للقطعة",
     duration: str(formData, "duration"),
-    discountPercent: Math.min(90, Math.max(0, num(formData, "discountPercent", 0))),
-    warrantyMonths: Math.min(60, Math.max(0, num(formData, "warrantyMonths", 0))),
+    discountPercent: Math.min(
+      90,
+      Math.max(0, num(formData, "discountPercent", 0)),
+    ),
+    warrantyMonths: Math.min(
+      60,
+      Math.max(0, num(formData, "warrantyMonths", 0)),
+    ),
     imageUrl: str(formData, "imageUrl"),
     sortOrder: num(formData, "sortOrder", 0),
   });
 
+  await notifyPlatformTeam({
+    type: "activity",
+    title: "إضافة خدمة جديدة",
+    link: "/dashboard/craftsmen",
+  });
   revalidatePath("/dashboard/profile");
-  revalidateTag("directory", "max");
+  revalidateTag("directory", { expire: 0 });
 }
 
 export async function deleteServiceAction(formData: FormData) {
-  await requirePermission("services.edit");
-  await db.delete(services).where(eq(services.id, num(formData, "id")));
+  const { user } = await requirePermission("services.edit");
+  await db
+    .delete(services)
+    .where(
+      and(
+        eq(services.id, num(formData, "id")),
+        inArray(
+          services.craftsmanId,
+          db
+            .select({ id: craftsmen.id })
+            .from(craftsmen)
+            .where(eq(craftsmen.userId, user.id)),
+        ),
+      ),
+    );
   revalidatePath("/dashboard/profile");
-  revalidateTag("directory", "max");
+  revalidateTag("directory", { expire: 0 });
 }
 
 /* ----------------------------- leads & marketplace quotes --------- */
@@ -291,11 +367,32 @@ export async function updateLeadAction(formData: FormData) {
   const { user } = await requirePermission("leads.manage");
   const id = num(formData, "id");
   const status = str(formData, "status") || "new";
-  await db.update(leads).set({ status, handledBy: user.id }).where(eq(leads.id, id));
+  const changed = await db
+    .update(leads)
+    .set({ status, handledBy: user.id })
+    .where(
+      and(
+        eq(leads.id, id),
+        inArray(
+          leads.craftsmanId,
+          db
+            .select({ id: craftsmen.id })
+            .from(craftsmen)
+            .where(eq(craftsmen.userId, user.id)),
+        ),
+      ),
+    )
+    .returning({ id: leads.id });
+  if (!changed.length) return;
 
   const [lead] = await db.select().from(leads).where(eq(leads.id, id)).limit(1);
   if (lead?.customerUserId) {
-    const label = status === "contacted" ? "تم التواصل" : status === "done" ? "مكتمل" : "جديد";
+    const label =
+      status === "contacted"
+        ? "تم التواصل"
+        : status === "done"
+          ? "مكتمل"
+          : "جديد";
     await db.insert(notifications).values({
       userId: lead.customerUserId,
       title: `تحديث حالة طلبك ${lead.trackingCode || ""}`,
@@ -306,6 +403,11 @@ export async function updateLeadAction(formData: FormData) {
     });
   }
 
+  await notifyPlatformTeam({
+    type: "activity",
+    title: "تحديث حالة طلب مباشر",
+    link: "/dashboard/requests#direct-leads",
+  });
   revalidatePath("/dashboard/leads");
   revalidatePath("/account");
 }
@@ -363,6 +465,13 @@ export async function submitQuoteAction(formData: FormData) {
     });
   }
 
+  await notifyPlatformTeam({
+    permission: "requests.manage",
+    type: "quote",
+    title: "عرض سعر جديد",
+    body: `${craftsman.name} — ${req.title}`,
+    link: "/dashboard/requests",
+  });
   revalidatePath("/dashboard/market");
   revalidatePath("/account");
   revalidatePath("/requests");
@@ -371,70 +480,88 @@ export async function submitQuoteAction(formData: FormData) {
 
 /* ----------------------------- team ------------------------------- */
 
-export async function addStaffAction(formData: FormData) {
-  const { user } = await requirePermission("team.manage");
-  const name = str(formData, "name");
-  const email = normalizeEmail(str(formData, "email"));
-  const phone = str(formData, "phone");
-  const role = str(formData, "role") || "viewer";
-  const permissions = formData.getAll("permissions").map(String);
-  const granted = permissions.length ? permissions : roleDefaults(role);
-
-  if (!name || !isValidEmail(email)) return;
-
-  const existing = await db.select({ id: users.id }).from(users).where(eq(users.email, email)).limit(1);
-  let userId = existing[0]?.id ?? null;
-
-  if (!userId) {
-    const [created] = await db
-      .insert(users)
-      .values({
-        name,
-        email,
-        phone,
-        passwordHash: hashPassword("hirfa1234"),
-        role: "staff",
-      })
-      .returning();
-    userId = created.id;
-  }
-
-  await db.insert(staff).values({
-    ownerId: user.id,
-    userId,
-    name,
-    email,
-    phone,
-    role,
-    permissions: granted,
-    status: "active",
+export type InviteState = { code?: string; error?: string };
+export async function generateTeamInviteAction(
+  _prev: InviteState,
+  formData: FormData,
+): Promise<InviteState> {
+  const { user } = await requireOwner();
+  if (!rateLimit(`invite-create:${user.id}`, 20, 60_000))
+    return { error: "انتظر دقيقة قبل إنشاء كود جديد." };
+  const permissions = sanitizeGrantedPermissions(
+    "moderator",
+    formData.getAll("permissions").map(String),
+  );
+  const label = sanitizeText(str(formData, "label"), 80);
+  if (!label || !permissions.length)
+    return { error: "اكتب وصف الدعوة واختر صلاحية واحدة على الأقل." };
+  const code =
+    "HRF-" +
+    randomBytes(10).toString("hex").toUpperCase().match(/.{4}/g)!.join("-");
+  await db
+    .insert(teamInvites)
+    .values({
+      code: createHash("sha256").update(code).digest("hex"),
+      role: "moderator",
+      label,
+      permissions,
+      createdById: user.id,
+      status: "active",
+      expiresAt: new Date(Date.now() + 7 * 86_400_000),
+    });
+  await notifyPlatformTeam({
+    type: "account",
+    title: "تم إنشاء دعوة للفريق",
+    body: label,
+    link: "/dashboard/team",
   });
-
+  revalidatePath("/dashboard/team");
+  return { code };
+}
+export async function revokeTeamInviteAction(formData: FormData) {
+  const { user } = await requireOwner();
+  await db
+    .update(teamInvites)
+    .set({ status: "revoked" })
+    .where(
+      and(
+        eq(teamInvites.id, num(formData, "id")),
+        eq(teamInvites.createdById, user.id),
+        eq(teamInvites.status, "active"),
+      ),
+    );
+  await notifyPlatformTeam({
+    type: "activity",
+    title: "إلغاء دعوة انضمام للفريق",
+    link: "/dashboard/team",
+  });
   revalidatePath("/dashboard/team");
 }
-
 export async function updateStaffAction(formData: FormData) {
-  await requirePermission("team.manage");
-  const id = num(formData, "id");
-  const role = str(formData, "role") || "viewer";
-  const permissions = formData.getAll("permissions").map(String);
-  const status = str(formData, "status") || "active";
-
+  const { user } = await requireOwner();
+  const permissions = sanitizeGrantedPermissions(
+    "moderator",
+    formData.getAll("permissions").map(String),
+  );
   await db
     .update(staff)
     .set({
-      role,
-      permissions: permissions.length ? permissions : roleDefaults(role),
-      status,
+      permissions,
+      status: str(formData, "status") === "active" ? "active" : "suspended",
     })
-    .where(eq(staff.id, id));
-
+    .where(and(eq(staff.id, num(formData, "id")), eq(staff.ownerId, user.id)));
+  await notifyPlatformTeam({
+    type: "activity",
+    title: "تحديث صلاحيات عضو فريق",
+    link: "/dashboard/team",
+  });
   revalidatePath("/dashboard/team");
 }
-
 export async function removeStaffAction(formData: FormData) {
-  await requirePermission("team.manage");
-  await db.delete(staff).where(eq(staff.id, num(formData, "id")));
+  const { user } = await requireOwner();
+  await db
+    .delete(staff)
+    .where(and(eq(staff.id, num(formData, "id")), eq(staff.ownerId, user.id)));
   revalidatePath("/dashboard/team");
 }
 
@@ -472,10 +599,15 @@ export async function createPlanAction(formData: FormData) {
     sortOrder: num(formData, "sortOrder", 99),
   });
 
+  await notifyPlatformTeam({
+    type: "activity",
+    title: "إضافة باقة",
+    link: "/dashboard/plans",
+  });
   revalidatePath("/dashboard/plans");
   revalidatePath("/pricing");
   revalidateTag("plans", "max");
-  revalidateTag("directory", "max");
+  revalidateTag("directory", { expire: 0 });
 }
 
 export async function updatePlanAction(formData: FormData) {
@@ -508,10 +640,15 @@ export async function updatePlanAction(formData: FormData) {
     })
     .where(eq(plans.id, num(formData, "id")));
 
+  await notifyPlatformTeam({
+    type: "activity",
+    title: "تعديل باقة",
+    link: "/dashboard/plans",
+  });
   revalidatePath("/dashboard/plans");
   revalidatePath("/pricing");
   revalidateTag("plans", "max");
-  revalidateTag("directory", "max");
+  revalidateTag("directory", { expire: 0 });
 }
 
 export async function togglePlanAction(formData: FormData) {
@@ -519,15 +656,25 @@ export async function togglePlanAction(formData: FormData) {
   const id = num(formData, "id");
   const active = formData.get("active") === "true";
   await db.update(plans).set({ active }).where(eq(plans.id, id));
+  await notifyPlatformTeam({
+    type: "activity",
+    title: "تحديث حالة باقة",
+    link: "/dashboard/plans",
+  });
   revalidatePath("/dashboard/plans");
   revalidatePath("/pricing");
   revalidateTag("plans", "max");
-  revalidateTag("directory", "max");
+  revalidateTag("directory", { expire: 0 });
 }
 
 export async function deletePlanAction(formData: FormData) {
   await requirePermission("plans.manage");
   await db.delete(plans).where(eq(plans.id, num(formData, "id")));
+  await notifyPlatformTeam({
+    type: "activity",
+    title: "حذف باقة",
+    link: "/dashboard/plans",
+  });
   revalidatePath("/dashboard/plans");
   revalidatePath("/pricing");
   revalidateTag("plans", "max");
@@ -560,19 +707,32 @@ export async function updateSettingsAction(formData: FormData) {
     facebook: str(formData, "facebook"),
     tiktok: str(formData, "tiktok"),
     instagram: str(formData, "instagram"),
-    termsUpdatedAt: str(formData, "termsUpdatedAt") || DEFAULT_SETTINGS.termsUpdatedAt,
-    privacyUpdatedAt: str(formData, "privacyUpdatedAt") || DEFAULT_SETTINGS.privacyUpdatedAt,
+    termsUpdatedAt:
+      str(formData, "termsUpdatedAt") || DEFAULT_SETTINGS.termsUpdatedAt,
+    privacyUpdatedAt:
+      str(formData, "privacyUpdatedAt") || DEFAULT_SETTINGS.privacyUpdatedAt,
     googleVerification: str(formData, "googleVerification"),
-    attachmentTtlDays: Math.min(365, Math.max(1, num(formData, "attachmentTtlDays", 14))),
+    attachmentTtlDays: Math.min(
+      365,
+      Math.max(1, num(formData, "attachmentTtlDays", 14)),
+    ),
     developerUrl: str(formData, "developerUrl"),
   };
 
   if (existing) {
-    await db.update(siteSettings).set({ value: merged }).where(eq(siteSettings.key, "site"));
+    await db
+      .update(siteSettings)
+      .set({ value: merged })
+      .where(eq(siteSettings.key, "site"));
   } else {
     await db.insert(siteSettings).values({ key: "site", value: merged });
   }
 
+  await notifyPlatformTeam({
+    type: "activity",
+    title: "تحديث إعدادات الموقع",
+    link: "/dashboard/settings",
+  });
   revalidatePath("/", "layout");
   revalidatePath("/dashboard/settings");
   revalidateTag("settings", "max");
@@ -591,66 +751,226 @@ export async function purgeAttachmentsNowAction() {
 
 /* ----------------------------- reviews ---------------------------- */
 
-export async function moderateReviewAction(formData: FormData) {
-  await requirePermission("reviews.moderate");
-  const status = str(formData, "status") || "published";
+/** Recompute a craftsman's public rating after any moderation change. */
+async function syncCraftsmanRating(craftsmanId: number) {
+  const stats = await db
+    .select({
+      avg: sql<number>`coalesce(avg(${reviews.rating}), 0)`,
+      total: sql<number>`count(*)`,
+    })
+    .from(reviews)
+    .where(
+      and(
+        eq(reviews.craftsmanId, craftsmanId),
+        eq(reviews.status, "published"),
+      ),
+    );
   await db
-    .update(reviews)
-    .set({ status, reply: str(formData, "reply") })
-    .where(eq(reviews.id, num(formData, "id")));
+    .update(craftsmen)
+    .set({
+      ratingTenths: Math.round(Number(stats[0]?.avg ?? 0) * 10),
+      reviewsCount: Number(stats[0]?.total ?? 0),
+    })
+    .where(eq(craftsmen.id, craftsmanId));
+}
+
+export async function moderateReviewAction(formData: FormData) {
+  const { role } = await requirePermission("reviews.moderate");
+  const status = str(formData, "status") || "published";
+  const id = num(formData, "id");
+
+  const [review] = await db
+    .select()
+    .from(reviews)
+    .where(eq(reviews.id, id))
+    .limit(1);
+  if (
+    !review ||
+    !["published", "hidden", "delete"].includes(status) ||
+    (status === "delete" && role !== "owner")
+  )
+    return;
+
+  if (status === "delete") {
+    // Permanent removal of abusive reviews (owner / moderators only).
+    await db.delete(reviews).where(eq(reviews.id, id));
+    await syncCraftsmanRating(review.craftsmanId);
+    const [target] = await db
+      .select({ userId: craftsmen.userId })
+      .from(craftsmen)
+      .where(eq(craftsmen.id, review.craftsmanId))
+      .limit(1);
+    await notifyUser(target?.userId, {
+      type: "review",
+      title: "تم حذف تقييم مخالف من ملفك",
+      body: "فريق حِرفتي حذف تقييماً مسيئاً أو مخالفاً لسياسة المنصة.",
+      link: "/dashboard/reviews",
+    });
+  } else {
+    await db
+      .update(reviews)
+      .set({ status, reply: str(formData, "reply") })
+      .where(eq(reviews.id, id));
+    await syncCraftsmanRating(review.craftsmanId);
+  }
+
+  await notifyPlatformTeam({
+    type: "activity",
+    title: "إجراء مراجعة على تقييم",
+    link: "/dashboard/reviews",
+  });
   revalidatePath("/dashboard/reviews");
-  revalidateTag("reviews", "max");
+  revalidateTag("reviews", { expire: 0 });
+  revalidateTag("directory", { expire: 0 });
 }
 
 export async function replyReviewAction(formData: FormData) {
-  await requirePermission("reviews.reply");
+  const { user } = await requirePermission("reviews.reply");
   await db
     .update(reviews)
     .set({ reply: str(formData, "reply") })
-    .where(eq(reviews.id, num(formData, "id")));
+    .where(
+      and(
+        eq(reviews.id, num(formData, "id")),
+        inArray(
+          reviews.craftsmanId,
+          db
+            .select({ id: craftsmen.id })
+            .from(craftsmen)
+            .where(eq(craftsmen.userId, user.id)),
+        ),
+      ),
+    );
   revalidatePath("/dashboard/reviews");
-  revalidateTag("reviews", "max");
+  revalidateTag("reviews", { expire: 0 });
 }
 
 /* --------------------------- admin: craftsmen & users ------------- */
 
 export async function adminCraftsmanAction(formData: FormData) {
-  await requirePermission("craftsmen.manage");
   const id = num(formData, "id");
   const action = str(formData, "action");
-  const craftsman = await db.select().from(craftsmen).where(eq(craftsmen.id, id)).limit(1);
+  const { user: actor } = await requirePermission(
+    ["approve", "reject"].includes(action)
+      ? "accounts.activate"
+      : action === "verify"
+        ? "verifications.manage"
+        : "craftsmen.manage",
+  );
+  const craftsman = await db
+    .select()
+    .from(craftsmen)
+    .where(eq(craftsmen.id, id))
+    .limit(1);
   if (!craftsman[0]) return;
 
-  if (action === "verify") {
-    await db.update(craftsmen).set({ verified: !craftsman[0].verified }).where(eq(craftsmen.id, id));
+  if (action === "approve" || action === "reject") {
+    if (craftsman[0].status !== "pending") return;
+    // Account-activation review (separate from identity verification):
+    // approving makes the profile public and unlocks the dashboard.
+    const nextStatus = action === "approve" ? "active" : "rejected";
+    const changed = await db
+      .update(craftsmen)
+      .set({ status: nextStatus })
+      .where(and(eq(craftsmen.id, id), eq(craftsmen.status, "pending")))
+      .returning({ id: craftsmen.id });
+    if (!changed.length) return;
+    await notifyPlatformTeam({
+      type: "account",
+      title: action === "approve" ? "تم تفعيل حساب حرفي" : "تم رفض طلب حساب",
+      body: `${craftsman[0].name} — مراجعة ${actor.name}`,
+      link: "/dashboard/craftsmen",
+    });
+    if (craftsman[0].userId) {
+      await db
+        .update(users)
+        .set({ status: "active" })
+        .where(eq(users.id, craftsman[0].userId));
+      await notifyUser(craftsman[0].userId, {
+        type: "account",
+        title:
+          action === "approve"
+            ? "تم تفعيل حسابك في حِرفتي"
+            : "حسابك لسه محتاج مراجعة",
+        body:
+          action === "approve"
+            ? "حسابك بقى نشط وملفك ظاهر للعملاء دلوقتي. كمّل بياناتك واستقبل الطلبات."
+            : "راجع بيانات حسابك وحدّثها، ولو شايف إن في حاجة غلط تواصل مع الدعم.",
+        link: "/dashboard",
+      });
+    }
+  } else if (action === "verify") {
+    await db
+      .update(craftsmen)
+      .set({ verified: !craftsman[0].verified })
+      .where(eq(craftsmen.id, id));
   } else if (action === "feature") {
     await db
       .update(craftsmen)
-      .set({ featured: !craftsman[0].featured, featuredOrder: craftsman[0].featured ? 0 : 60 })
+      .set({
+        featured: !craftsman[0].featured,
+        featuredOrder: craftsman[0].featured ? 0 : 60,
+      })
       .where(eq(craftsmen.id, id));
   } else if (action === "status") {
     const status = str(formData, "status") || "active";
+    if (
+      !["active", "pending", "suspended", "banned", "rejected"].includes(status)
+    )
+      return;
+    const previousStatus = craftsman[0].status;
     await db.update(craftsmen).set({ status }).where(eq(craftsmen.id, id));
     if (craftsman[0].userId && (status === "banned" || status === "active")) {
-      await db.update(users).set({ status }).where(eq(users.id, craftsman[0].userId));
+      await db
+        .update(users)
+        .set({ status })
+        .where(eq(users.id, craftsman[0].userId));
       if (status === "banned") {
-        await db.delete(sessions).where(eq(sessions.userId, craftsman[0].userId));
+        await db
+          .delete(sessions)
+          .where(eq(sessions.userId, craftsman[0].userId));
       }
+    }
+    if (craftsman[0].userId && status !== previousStatus) {
+      const statusTitles: Record<string, string> = {
+        active: "تم تفعيل حسابك في حِرفتي",
+        pending: "حسابك رجع لمرحلة المراجعة",
+        suspended: "تم إيقاف حسابك مؤقتاً",
+        banned: "تم حظر حسابك",
+        rejected: "حسابك لسه محتاج مراجعة",
+      };
+      await notifyUser(craftsman[0].userId, {
+        type: "account",
+        title: statusTitles[status] ?? "اتغيّرت حالة حسابك",
+        body:
+          status === "active"
+            ? "حسابك بقى نشط وملفك ظاهر للعملاء دلوقتي."
+            : "لو شايف إن في حاجة غلط، تواصل مع دعم حِرفتي.",
+        link: "/dashboard",
+      });
     }
   } else if (action === "plan") {
     const planId = num(formData, "planId", 0);
-    await db.update(craftsmen).set({ planId: planId || null }).where(eq(craftsmen.id, id));
+    await db
+      .update(craftsmen)
+      .set({ planId: planId || null })
+      .where(eq(craftsmen.id, id));
     if (planId) {
       await db
         .update(subscriptions)
-        .set({ planId, status: "active", endsAt: new Date(Date.now() + 30 * 86_400_000) })
+        .set({
+          planId,
+          status: "active",
+          endsAt: new Date(Date.now() + 30 * 86_400_000),
+        })
         .where(eq(subscriptions.craftsmanId, id));
     }
   }
 
+  revalidatePath("/dashboard/activations");
   revalidatePath("/dashboard/craftsmen");
   revalidatePath("/dashboard/users");
-  revalidateTag("directory", "max");
+  revalidateTag("directory", { expire: 0 });
 }
 
 export async function adminUserAction(formData: FormData) {
@@ -658,18 +978,30 @@ export async function adminUserAction(formData: FormData) {
   const userId = num(formData, "userId");
   const status = str(formData, "status") === "banned" ? "banned" : "active";
 
-  const [target] = await db.select().from(users).where(eq(users.id, userId)).limit(1);
-  if (!target || target.role === "admin") return;
+  const [target] = await db
+    .select()
+    .from(users)
+    .where(eq(users.id, userId))
+    .limit(1);
+  if (!target || !["customer", "craftsman"].includes(target.role)) return;
 
   await db.update(users).set({ status }).where(eq(users.id, userId));
   if (status === "banned") {
     await db.delete(sessions).where(eq(sessions.userId, userId));
   }
-  await db.update(craftsmen).set({ status }).where(eq(craftsmen.userId, userId));
+  await db
+    .update(craftsmen)
+    .set({ status: status === "active" ? "pending" : "banned" })
+    .where(eq(craftsmen.userId, userId));
 
+  await notifyPlatformTeam({
+    type: "activity",
+    title: "تحديث حالة حساب",
+    link: "/dashboard/users",
+  });
   revalidatePath("/dashboard/users");
   revalidatePath("/dashboard/craftsmen");
-  revalidateTag("directory", "max");
+  revalidateTag("directory", { expire: 0 });
 }
 
 /* --------------------------- admin: verifications ----------------- */
@@ -677,7 +1009,8 @@ export async function adminUserAction(formData: FormData) {
 export async function reviewVerificationAction(formData: FormData) {
   await requirePermission("verifications.manage");
   const id = num(formData, "id");
-  const status = str(formData, "status") === "approved" ? "approved" : "rejected";
+  const status =
+    str(formData, "status") === "approved" ? "approved" : "rejected";
   const adminNote = str(formData, "adminNote");
 
   const [req] = await db
@@ -700,12 +1033,18 @@ export async function reviewVerificationAction(formData: FormData) {
 
   if (craftsman) {
     if (status === "approved") {
-      await db.update(craftsmen).set({ verified: true }).where(eq(craftsmen.id, craftsman.id));
+      await db
+        .update(craftsmen)
+        .set({ verified: true })
+        .where(eq(craftsmen.id, craftsman.id));
     }
     if (craftsman.userId) {
       await db.insert(notifications).values({
         userId: craftsman.userId,
-        title: status === "approved" ? "تم توثيق حسابك بنجاح 🎉" : "تحديث على طلب التوثيق",
+        title:
+          status === "approved"
+            ? "تم توثيق حسابك بنجاح 🎉"
+            : "تحديث على طلب التوثيق",
         body:
           status === "approved"
             ? "ظهرت شارة الحرفي الموثّق على ملفك الشخصي وبطاقتك."
@@ -717,9 +1056,14 @@ export async function reviewVerificationAction(formData: FormData) {
     }
   }
 
+  await notifyPlatformTeam({
+    type: "activity",
+    title: "مراجعة طلب توثيق هوية",
+    link: "/dashboard/verifications",
+  });
   revalidatePath("/dashboard/verifications");
   revalidatePath("/dashboard/craftsmen");
-  revalidateTag("directory", "max");
+  revalidateTag("directory", { expire: 0 });
 }
 
 /* --------------------------- admin: reports ----------------------- */
@@ -730,7 +1074,11 @@ export async function adminReportAction(formData: FormData) {
   const action = str(formData, "action");
   const adminNote = str(formData, "adminNote");
 
-  const [rep] = await db.select().from(reports).where(eq(reports.id, id)).limit(1);
+  const [rep] = await db
+    .select()
+    .from(reports)
+    .where(eq(reports.id, id))
+    .limit(1);
   if (!rep) return;
 
   if (action === "ban_target" && rep.craftsmanId) {
@@ -740,22 +1088,39 @@ export async function adminReportAction(formData: FormData) {
       .where(eq(craftsmen.id, rep.craftsmanId))
       .limit(1);
     if (craftsman) {
-      await db.update(craftsmen).set({ status: "banned" }).where(eq(craftsmen.id, craftsman.id));
+      await db
+        .update(craftsmen)
+        .set({ status: "banned" })
+        .where(eq(craftsmen.id, craftsman.id));
       if (craftsman.userId) {
-        await db.update(users).set({ status: "banned" }).where(eq(users.id, craftsman.userId));
+        await db
+          .update(users)
+          .set({ status: "banned" })
+          .where(eq(users.id, craftsman.userId));
         await db.delete(sessions).where(eq(sessions.userId, craftsman.userId));
       }
     }
     await db
       .update(reports)
-      .set({ status: "resolved", adminNote: adminNote || "تم حظر الحساب المخالف." })
+      .set({
+        status: "resolved",
+        adminNote: adminNote || "تم حظر الحساب المخالف.",
+      })
       .where(eq(reports.id, id));
-    revalidateTag("directory", "max");
+    revalidateTag("directory", { expire: 0 });
   } else {
     const status = str(formData, "status") || "resolved";
-    await db.update(reports).set({ status, adminNote }).where(eq(reports.id, id));
+    await db
+      .update(reports)
+      .set({ status, adminNote })
+      .where(eq(reports.id, id));
   }
 
+  await notifyPlatformTeam({
+    type: "activity",
+    title: "تحديث حالة بلاغ",
+    link: "/dashboard/reports",
+  });
   revalidatePath("/dashboard/reports");
   revalidatePath("/dashboard/craftsmen");
   revalidatePath("/dashboard/users");
@@ -771,8 +1136,16 @@ export async function adminRequestAction(formData: FormData) {
     await db.delete(serviceRequests).where(eq(serviceRequests.id, id));
   } else {
     const status = str(formData, "status") || "open";
-    await db.update(serviceRequests).set({ status }).where(eq(serviceRequests.id, id));
+    await db
+      .update(serviceRequests)
+      .set({ status })
+      .where(eq(serviceRequests.id, id));
   }
+  await notifyPlatformTeam({
+    type: "activity",
+    title: "تحديث طلب خدمة",
+    link: "/dashboard/requests",
+  });
   revalidatePath("/dashboard/requests");
   revalidatePath("/requests");
   revalidateTag("requests", "max");
@@ -788,7 +1161,10 @@ export async function createSpecialtyAction(formData: FormData) {
     .insert(specialties)
     .values({
       name,
-      slug: slugify(str(formData, "slug") || name) + "-" + Math.random().toString(36).slice(2, 4),
+      slug:
+        slugify(str(formData, "slug") || name) +
+        "-" +
+        Math.random().toString(36).slice(2, 4),
       icon: str(formData, "icon") || "tools",
       photo: str(formData, "photo") || "/images/crafts/craft-1.jpg",
       description: str(formData, "description"),
@@ -836,6 +1212,11 @@ export async function upsertLocationAction(formData: FormData) {
       set: { areas, lat, lng },
     });
 
+  await notifyPlatformTeam({
+    type: "activity",
+    title: "تحديث منطقة خدمة",
+    link: "/dashboard/taxonomy",
+  });
   revalidatePath("/dashboard/taxonomy");
   revalidateTag("taxonomy", "max");
 }
@@ -843,6 +1224,11 @@ export async function upsertLocationAction(formData: FormData) {
 export async function deleteLocationAction(formData: FormData) {
   await requirePermission("taxonomy.manage");
   await db.delete(locations).where(eq(locations.id, num(formData, "id")));
+  await notifyPlatformTeam({
+    type: "activity",
+    title: "إزالة منطقة خدمة",
+    link: "/dashboard/taxonomy",
+  });
   revalidatePath("/dashboard/taxonomy");
   revalidateTag("taxonomy", "max");
 }
@@ -870,6 +1256,11 @@ export async function createAdAction(formData: FormData) {
     sortOrder: num(formData, "sortOrder", 10),
   });
 
+  await notifyPlatformTeam({
+    type: "activity",
+    title: "إضافة إعلان",
+    link: "/dashboard/ads",
+  });
   revalidatePath("/dashboard/ads");
   revalidateTag("ads", "max");
 }
@@ -880,6 +1271,11 @@ export async function toggleAdAction(formData: FormData) {
     .update(ads)
     .set({ active: formData.get("active") === "true" })
     .where(eq(ads.id, num(formData, "id")));
+  await notifyPlatformTeam({
+    type: "activity",
+    title: "تحديث حالة إعلان",
+    link: "/dashboard/ads",
+  });
   revalidatePath("/dashboard/ads");
   revalidateTag("ads", "max");
 }
@@ -887,6 +1283,11 @@ export async function toggleAdAction(formData: FormData) {
 export async function deleteAdAction(formData: FormData) {
   await requirePermission("ads.manage");
   await db.delete(ads).where(eq(ads.id, num(formData, "id")));
+  await notifyPlatformTeam({
+    type: "activity",
+    title: "حذف إعلان",
+    link: "/dashboard/ads",
+  });
   revalidatePath("/dashboard/ads");
   revalidateTag("ads", "max");
 }
@@ -898,7 +1299,11 @@ export async function changeSubscriptionAction(formData: FormData) {
   const planId = num(formData, "planId", 0);
   if (!planId) return;
 
-  const [chosenPlan] = await db.select().from(plans).where(eq(plans.id, planId)).limit(1);
+  const [chosenPlan] = await db
+    .select()
+    .from(plans)
+    .where(eq(plans.id, planId))
+    .limit(1);
   if (!chosenPlan || !chosenPlan.active) return;
 
   // Paid plans can never be self-activated: they require an approved wallet
@@ -919,7 +1324,12 @@ export async function changeSubscriptionAction(formData: FormData) {
 
   await db
     .update(craftsmen)
-    .set({ planId, accountType: "individual", featuredOrder: 0, featured: false })
+    .set({
+      planId,
+      accountType: "individual",
+      featuredOrder: 0,
+      featured: false,
+    })
     .where(eq(craftsmen.id, craftsman[0].id));
 
   const existing = await db
@@ -934,7 +1344,9 @@ export async function changeSubscriptionAction(formData: FormData) {
       .set({ planId, status: "active", endsAt: null })
       .where(eq(subscriptions.id, existing[0].id));
   } else {
-    await db.insert(subscriptions).values({ craftsmanId: craftsman[0].id, planId, status: "active" });
+    await db
+      .insert(subscriptions)
+      .values({ craftsmanId: craftsman[0].id, planId, status: "active" });
   }
 
   await logAdminAction({
@@ -947,5 +1359,5 @@ export async function changeSubscriptionAction(formData: FormData) {
 
   revalidatePath("/dashboard/subscription");
   revalidatePath("/dashboard");
-  revalidateTag("directory", "max");
+  revalidateTag("directory", { expire: 0 });
 }

@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
-import { staff } from "@/db/schema";
+import { craftsmen, staff, users } from "@/db/schema";
 import { getCurrentUser } from "@/lib/auth";
 import {
   hasPermission,
@@ -16,8 +16,8 @@ import { logSecurityEvent } from "@/lib/audit";
 export const PLATFORM_KEYS: PermissionKey[] = PLATFORM_ONLY_KEYS;
 
 export async function getStaffForUser(userId: number) {
-  const rows = await db.select().from(staff).where(eq(staff.userId, userId)).limit(1);
-  return rows[0] ?? null;
+  const rows = await db.select({membership:staff}).from(staff).innerJoin(users,eq(staff.ownerId,users.id)).where(and(eq(staff.userId,userId),eq(staff.status,"active"),eq(users.role,"owner"),eq(users.status,"active"))).limit(1);
+  return rows[0]?.membership ?? null;
 }
 
 /** Effective permissions + role for the current user (server-side only). */
@@ -30,6 +30,10 @@ export async function getAccess() {
     role,
     staffPermissions: staffRow?.permissions ?? null,
   }));
+  if (role === "craftsman") {
+    const [profile] = await db.select({status:craftsmen.status}).from(craftsmen).where(eq(craftsmen.userId,user.id)).limit(1);
+    if (profile?.status !== "active") permissions.clear();
+  }
   return { user, role, staffRow, permissions };
 }
 
@@ -46,7 +50,7 @@ export async function requirePermission(key: PermissionKey) {
   const { user, role, staffRow, permissions } = access;
 
   if (role === "customer") redirect("/account");
-  if (OWNER_ONLY_KEYS.includes(key) && staffRow?.ownerId !== user.id && role !== "owner") {
+  if (OWNER_ONLY_KEYS.includes(key) && role !== "owner") {
     await logSecurityEvent({
       type: "request.denied",
       severity: "warning",
@@ -87,7 +91,7 @@ export async function canAccess(permission?: PermissionKey) {
   if (isPlatformOwner) return { allowed: true as const, access };
   if (isStaff || isCraftsman) {
     if (!permissions.has(permission)) return { allowed: false as const, access };
-    if (OWNER_ONLY_KEYS.includes(permission) && staffRow?.ownerId !== user.id && !isPlatformOwner) {
+    if (OWNER_ONLY_KEYS.includes(permission) && !isPlatformOwner) {
       return { allowed: false as const, access };
     }
     return { allowed: true as const, access };

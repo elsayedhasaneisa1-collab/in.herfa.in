@@ -16,6 +16,7 @@ export type PermissionKey =
   | "subscription.manage"
   | "analytics.view"
   | "plans.manage"
+  | "accounts.activate"
   | "craftsmen.manage"
   | "verifications.manage"
   | "users.manage"
@@ -66,6 +67,7 @@ export const PERMISSION_GROUPS: Array<{
       { key: "subscription.manage", label: "إدارة الاشتراك", hint: "ترقية أو تغيير خطة الاشتراك" },
       { key: "analytics.view", label: "عرض الإحصائيات", hint: "مشاهدات الملف، الطلبات، التحويل" },
       { key: "plans.manage", label: "إدارة خطط الاشتراك", hint: "إضافة وتعديل الخطط والأسعار" },
+      { key: "accounts.activate", label: "مراجعة وتفعيل الحسابات", hint: "قبول أو رفض طلب إنشاء الحساب فقط، بدون منح توثيق أو تغيير اشتراك" },
       { key: "craftsmen.manage", label: "إدارة الحرفيين", hint: "توثيق الحسابات وترتيب الواجهة" },
       { key: "verifications.manage", label: "مراجعة التوثيق", hint: "قبول أو رفض طلبات توثيق الحرفيين" },
       { key: "users.manage", label: "إدارة العملاء والحظر", hint: "إدارة حسابات العملاء والحرفيين وحظر المخالفين" },
@@ -154,12 +156,13 @@ export function normalizeRole(role: string | null | undefined): PlatformRole {
     case "customer":
       return "customer";
     default:
-      return "craftsman";
+      return "customer";
   }
 }
 
 /** Keys that only make sense for the platform team (never for a craftsman workspace). */
 export const PLATFORM_ONLY_KEYS: PermissionKey[] = [
+  "accounts.activate",
   "plans.manage",
   "craftsmen.manage",
   "settings.manage",
@@ -218,15 +221,9 @@ export function resolvePermissions(params: {
 
   if (role === "owner") return ALL_PERMISSIONS;
   if (role === "admin" || role === "moderator") {
-    const filtered = granted.filter((p) => ALL_PERMISSIONS.includes(p));
-    if (filtered.length) {
-      return role === "admin" ? filtered : filtered.filter((p) => !OWNER_ONLY_KEYS.includes(p));
-    }
-    return role === "moderator" ? MODERATOR_DEFAULT_PERMISSIONS : [];
+    return granted.filter(p => ALL_PERMISSIONS.includes(p) && !OWNER_ONLY_KEYS.includes(p));
   }
-  if (role === "craftsman") {
-    return Array.from(new Set([...CRAFTSMAN_DEFAULT_PERMISSIONS, ...granted]));
-  }
+  if (role === "craftsman") return CRAFTSMAN_DEFAULT_PERMISSIONS.filter(p => p !== "team.manage" && p !== "team.view");
   return [];
 }
 
@@ -235,6 +232,5 @@ export function sanitizeGrantedPermissions(role: string, keys: string[]): Permis
   const clean = keys.filter((k): k is PermissionKey =>
     (ALL_PERMISSIONS as string[]).includes(k),
   );
-  if (role === "admin") return clean;
   return clean.filter((k) => !OWNER_ONLY_KEYS.includes(k));
 }

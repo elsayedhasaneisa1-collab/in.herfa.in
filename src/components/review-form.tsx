@@ -4,7 +4,7 @@ import { useActionState, useState } from "react";
 import { submitReview, type PublicState } from "@/app/actions/public";
 import { Icon } from "@/components/icons";
 
-export function ReviewForm({ craftsmanId }: { craftsmanId: number }) {
+export function ReviewForm({ craftsmanId, authorName }: { craftsmanId: number; authorName:string }) {
   const [state, formAction, pending] = useActionState<PublicState, FormData>(submitReview, {});
   const [rating, setRating] = useState(5);
 
@@ -45,10 +45,7 @@ export function ReviewForm({ craftsmanId }: { craftsmanId: number }) {
       </div>
 
       <div>
-        <label className="label" htmlFor="review-author">
-          اسمك
-        </label>
-        <input id="review-author" name="authorName" className="input" placeholder="محمد من المعادي" required />
+        <p className="text-sm text-ink-3">هيتنشر التقييم باسم <b>{authorName}</b></p>
       </div>
 
       <div>

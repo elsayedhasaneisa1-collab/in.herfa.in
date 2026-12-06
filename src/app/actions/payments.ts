@@ -45,7 +45,8 @@ async function ip() {
 export async function submitPaymentAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const user = await getCurrentUser();
   if (!user) return { error: "لازم تسجّل الدخول الأول." };
-  if (user.role === "customer") return { error: "الاشتراكات متاحة لحسابات الحرفيين." };
+  if (user.role !== "craftsman") return { error: "الاشتراكات متاحة لحسابات الحرفيين." };
+  await requirePermission("subscription.manage");
   const address = await ip();
   if (!rateLimit(`pay-submit:${user.id}:${address}`, 5, 10 * 60_000)) {
     return { error: "محاولات كتير. حاول بعد شوية." };

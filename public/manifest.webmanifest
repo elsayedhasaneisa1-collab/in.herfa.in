@@ -9,18 +9,73 @@
   "orientation": "portrait",
   "dir": "rtl",
   "lang": "ar",
-  "background_color": "#f7f2e8",
-  "theme_color": "#17140f",
-  "categories": ["business", "lifestyle", "utilities"],
+  "background_color": "#faf9f6",
+  "theme_color": "#d52531",
+  "categories": [
+    "business",
+    "lifestyle",
+    "utilities"
+  ],
   "icons": [
-    { "src": "/brand/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "/brand/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "/brand/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    {
+      "src": "/brand/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/brand/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/brand/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
   ],
   "shortcuts": [
-    { "name": "حرفيين بالقرب منك", "url": "/nearby", "icons": [{ "src": "/brand/icon-192.png", "sizes": "192x192" }] },
-    { "name": "سوق الخدمات", "url": "/requests", "icons": [{ "src": "/brand/icon-192.png", "sizes": "192x192" }] },
-    { "name": "دليل الحرفيين", "url": "/craftsmen", "icons": [{ "src": "/brand/icon-192.png", "sizes": "192x192" }] },
-    { "name": "حسابي", "url": "/account", "icons": [{ "src": "/brand/icon-192.png", "sizes": "192x192" }] }
+    {
+      "name": "حرفيين بالقرب منك",
+      "url": "/nearby",
+      "icons": [
+        {
+          "src": "/brand/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "سوق الخدمات",
+      "url": "/requests",
+      "icons": [
+        {
+          "src": "/brand/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "دليل الحرفيين",
+      "url": "/craftsmen",
+      "icons": [
+        {
+          "src": "/brand/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "حسابي",
+      "url": "/account",
+      "icons": [
+        {
+          "src": "/brand/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    }
   ]
 }

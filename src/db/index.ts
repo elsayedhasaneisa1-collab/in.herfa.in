@@ -8,7 +8,7 @@ import { Pool } from "pg";
  *  - per-statement timeout so no runaway query can pin the database
  *  - idle/connection timeouts + bounded queue
  */
-const databaseUrl = process.env.SUPABASE_DB_URL ?? process.env.DATABASE_URL;
+const databaseUrl = process.env.DATABASE_URL ?? process.env.SUPABASE_DB_URL;
 
 if (!databaseUrl) {
   throw new Error("DATABASE_URL (or SUPABASE_DB_URL) is required");

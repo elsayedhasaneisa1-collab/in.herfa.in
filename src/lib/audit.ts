@@ -1,3 +1,4 @@
+import { notifyPlatformTeam } from "@/lib/notify";
 import { headers } from "next/headers";
 import { desc, gte, sql } from "drizzle-orm";
 import { db } from "@/db";
@@ -20,7 +21,7 @@ export type SecurityEventType =
 
 type Severity = "info" | "warning" | "critical";
 
-const OWNER_EMAIL = process.env.OWNER_EMAIL ?? "";
+
 
 async function currentIp() {
   try {
@@ -51,7 +52,10 @@ export async function logSecurityEvent(input: {
       message: (input.message ?? "").slice(0, 500),
       meta: input.meta ?? {},
     });
-    if (input.severity === "critical") await alertOwner(input.type, input.message ?? "");
+    if(input.severity === "critical" || ["auth.locked","payment.submitted","password.reset"].includes(input.type)){
+      const pay=input.type==="payment.submitted";
+      await notifyPlatformTeam({permission:pay?"payments.manage":"security.view",type:"system",title:pay?"طلب دفع جديد للمراجعة":"تحديث أمني على المنصة",body:pay?"تم استلام طلب دفع، راجع تفاصيله من لوحة الإدارة.":"راجع سجل الأمان لمتابعة الحدث.",link:pay?"/dashboard/payments":"/dashboard/security"});
+    }
   } catch {
     /* never throw from the logger */
   }
@@ -77,6 +81,7 @@ export async function logAdminAction(input: {
       meta: input.meta ?? {},
       ip: ip.slice(0, 60),
     });
+    await notifyPlatformTeam({type:"system",title:"تحديث إداري جديد",body:input.action.slice(0,120),link:"/dashboard/security"});
     await logSecurityEvent({
       type: "admin.action",
       severity: "info",
@@ -84,35 +89,6 @@ export async function logAdminAction(input: {
       message: input.action,
       meta: { targetType: input.targetType, targetId: input.targetId, ...(input.meta ?? {}) },
       ip,
-    });
-  } catch {
-    /* ignore */
-  }
-}
-
-/** In-app alert to the platform owner (no email provider required). */
-async function alertOwner(type: string, message: string) {
-  try {
-    let ownerId: number | undefined;
-    if (OWNER_EMAIL) {
-      const rows = await db
-        .select({ id: users.id })
-        .from(users)
-        .where(sql`lower(${users.email}) = ${OWNER_EMAIL.toLowerCase()}`)
-        .limit(1);
-      ownerId = rows[0]?.id;
-    }
-    if (!ownerId) {
-      const rows = await db.select({ id: users.id }).from(users).orderBy(users.id).limit(1);
-      ownerId = rows[0]?.id;
-    }
-    if (!ownerId) return;
-    await db.insert(notifications).values({
-      userId: ownerId,
-      title: "تنبيه أمني",
-      body: message || type,
-      link: "/dashboard/security",
-      type: "system",
     });
   } catch {
     /* ignore */

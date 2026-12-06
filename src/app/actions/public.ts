@@ -16,8 +16,13 @@ import {
   serviceRequests,
 } from "@/db/schema";
 import { getCurrentUser } from "@/lib/auth";
-import { normalizeRole } from "@/lib/permissions";
-import { currentAttachmentExpiry, purgeExpiredAttachments } from "@/lib/maintenance";
+import { notifyPlatformTeam, notifyUser } from "@/lib/notify";
+import { canAccess } from "@/lib/guard";
+import { randomBytes } from "node:crypto";
+import {
+  currentAttachmentExpiry,
+  purgeExpiredAttachments,
+} from "@/lib/maintenance";
 import { rateLimit } from "@/lib/rate-limit";
 import { sanitizeText } from "@/lib/security";
 
@@ -37,7 +42,11 @@ function parseAttachments(raw: FormDataEntryValue | null): string[] {
     const parsed = JSON.parse(raw);
     if (!Array.isArray(parsed)) return [];
     return parsed
-      .filter((item): item is string => typeof item === "string" && (item.startsWith("data:image/") || item.startsWith("/images/")))
+      .filter(
+        (item): item is string =>
+          typeof item === "string" &&
+          (item.startsWith("data:image/") || item.startsWith("/images/")),
+      )
       .slice(0, 4);
   } catch {
     return [];
@@ -49,9 +58,13 @@ export type PublicState = {
   error?: string;
   count?: number;
   trackingCode?: string;
+  needsLogin?: boolean;
 };
 
-export async function submitLead(_prev: PublicState, formData: FormData): Promise<PublicState> {
+export async function submitLead(
+  _prev: PublicState,
+  formData: FormData,
+): Promise<PublicState> {
   const craftsmanId = Number(formData.get("craftsmanId"));
   const name = String(formData.get("name") ?? "").trim();
   const phone = String(formData.get("phone") ?? "").trim();
@@ -69,8 +82,19 @@ export async function submitLead(_prev: PublicState, formData: FormData): Promis
   void purgeExpiredAttachments();
 
   const user = await getCurrentUser();
-  const trackingCode = `DIR-${Math.floor(1000 + Math.random() * 9000)}`;
+  const trackingCode = `DIR-${randomBytes(5).toString("hex").toUpperCase()}`;
 
+  const [target] = await db
+    .select({
+      userId: craftsmen.userId,
+      name: craftsmen.name,
+      craft: craftsmen.craft,
+    })
+    .from(craftsmen)
+    .where(and(eq(craftsmen.id, craftsmanId), eq(craftsmen.status, "active")))
+    .limit(1);
+
+  if (!target) return { error: "هذا الملف غير متاح لاستقبال طلبات الآن." };
   await db.insert(leads).values({
     craftsmanId,
     customerUserId: user?.id ?? null,
@@ -81,17 +105,13 @@ export async function submitLead(_prev: PublicState, formData: FormData): Promis
     preferredDate: sanitizeText(preferredDate, 60),
     message: sanitizeText(message, 1500),
     attachments,
-    attachmentsExpireAt: attachments.length ? await currentAttachmentExpiry() : null,
+    attachmentsExpireAt: attachments.length
+      ? await currentAttachmentExpiry()
+      : null,
     serviceId: serviceId || null,
     source: String(formData.get("source") ?? "profile"),
     status: "new",
   });
-
-  const [target] = await db
-    .select({ userId: craftsmen.userId, name: craftsmen.name })
-    .from(craftsmen)
-    .where(eq(craftsmen.id, craftsmanId))
-    .limit(1);
 
   if (target?.userId) {
     await db.insert(notifications).values({
@@ -103,6 +123,15 @@ export async function submitLead(_prev: PublicState, formData: FormData): Promis
       isRead: false,
     });
   }
+
+  // The platform owner / team sees every new client request too.
+  await notifyPlatformTeam({
+    permission: "requests.manage",
+    type: "request",
+    title: `طلب مباشر جديد عند ${target?.name ?? "حرفي"}`,
+    body: `${name} — ${target?.craft ?? ""} • ${phone}`,
+    link: "/dashboard/requests#direct-leads",
+  });
 
   revalidatePath("/dashboard/leads");
   revalidatePath("/account");
@@ -125,11 +154,17 @@ export async function submitServiceRequest(
   const preferredDate = String(formData.get("preferredDate") ?? "").trim();
   const isUrgent = formData.get("isUrgent") === "on";
   const isGroup = formData.get("isGroup") === "on";
-  const groupCount = Math.min(50, Math.max(1, Number(formData.get("groupCount") || 1)));
+  const groupCount = Math.min(
+    50,
+    Math.max(1, Number(formData.get("groupCount") || 1)),
+  );
   const attachments = parseAttachments(formData.get("attachments"));
 
   if (!customerName || !customerPhone || !title || !craft || !city) {
-    return { error: "كمّل الحقول الأساسية (الاسم، الموبايل، عنوان الطلب، التخصص، المحافظة)." };
+    return {
+      error:
+        "كمّل الحقول الأساسية (الاسم، الموبايل، عنوان الطلب، التخصص، المحافظة).",
+    };
   }
   if (!rateLimit(await visitorKeyIp("sreq"), 4, 60_000)) {
     return { error: "أرسلت طلبات كتير في دقيقة، حاول تاني بعد شوية." };
@@ -137,7 +172,7 @@ export async function submitServiceRequest(
   void purgeExpiredAttachments();
 
   const user = await getCurrentUser();
-  const trackingCode = `HRF-${Math.floor(1000 + Math.random() * 9000)}`;
+  const trackingCode = `HRF-${randomBytes(5).toString("hex").toUpperCase()}`;
 
   await db.insert(serviceRequests).values({
     trackingCode,
@@ -156,7 +191,9 @@ export async function submitServiceRequest(
     isGroup,
     groupCount,
     attachments,
-    attachmentsExpireAt: attachments.length ? await currentAttachmentExpiry() : null,
+    attachmentsExpireAt: attachments.length
+      ? await currentAttachmentExpiry()
+      : null,
     status: "open",
   });
 
@@ -164,7 +201,13 @@ export async function submitServiceRequest(
   const matchingRows = await db
     .select({ userId: craftsmen.userId, availability: craftsmen.availability })
     .from(craftsmen)
-    .where(and(eq(craftsmen.craft, craft), eq(craftsmen.city, city), eq(craftsmen.status, "active")))
+    .where(
+      and(
+        eq(craftsmen.craft, craft),
+        eq(craftsmen.city, city),
+        eq(craftsmen.status, "active"),
+      ),
+    )
     .limit(12);
   const matching = isUrgent
     ? matchingRows.filter((m) => m.availability?.availableNow !== false)
@@ -174,7 +217,9 @@ export async function submitServiceRequest(
     .filter((m) => Boolean(m.userId))
     .map((m) => ({
       userId: m.userId!,
-      title: isUrgent ? `⚡ طلب عاجل في ${craft} — ${city}` : `طلب خدمة جديد في ${craft} — ${city}`,
+      title: isUrgent
+        ? `⚡ طلب عاجل في ${craft} — ${city}`
+        : `طلب خدمة جديد في ${craft} — ${city}`,
       body: `${title} — تقدر تقدّم عرض سعر دلوقتي.`,
       link: "/dashboard/market",
       type: "request",
@@ -185,6 +230,17 @@ export async function submitServiceRequest(
     await db.insert(notifications).values(notifValues);
   }
 
+  // The platform owner / team sees every new marketplace request too.
+  await notifyPlatformTeam({
+    permission: "requests.manage",
+    type: "request",
+    title: isUrgent
+      ? `طلب سوق عاجل جديد — ${craft}`
+      : `طلب سوق جديد — ${craft}`,
+    body: `${title} • ${customerName} • ${city}`,
+    link: "/dashboard/requests",
+  });
+
   revalidatePath("/requests");
   revalidatePath("/account");
   revalidatePath("/dashboard/market");
@@ -194,7 +250,14 @@ export async function submitServiceRequest(
 
 export async function acceptQuoteAction(formData: FormData) {
   const user = await getCurrentUser();
-  if (!rateLimit(`accept:${user?.id ?? String(formData.get("phone") ?? "anon")}`, 10, 60_000)) return;
+  if (
+    !rateLimit(
+      `accept:${user?.id ?? String(formData.get("phone") ?? "anon")}`,
+      10,
+      60_000,
+    )
+  )
+    return;
   const quoteId = Number(formData.get("quoteId"));
   const requestId = Number(formData.get("requestId"));
   const phone = String(formData.get("phone") ?? "").trim();
@@ -209,11 +272,20 @@ export async function acceptQuoteAction(formData: FormData) {
   if (!req) return;
 
   const authorized =
-    (user && (user.id === req.customerUserId || ["owner", "admin", "moderator"].includes(normalizeRole(user.role)))) ||
-    (phone && phone === req.customerPhone);
+    (user &&
+      (user.id === req.customerUserId ||
+        (await canAccess("requests.manage")).allowed)) ||
+    (!req.customerUserId &&
+      phone &&
+      phone === req.customerPhone &&
+      String(formData.get("trackingCode") ?? "") === req.trackingCode);
   if (!authorized) return;
 
-  const [chosen] = await db.select().from(quotes).where(eq(quotes.id, quoteId)).limit(1);
+  const [chosen] = await db
+    .select()
+    .from(quotes)
+    .where(eq(quotes.id, quoteId))
+    .limit(1);
   if (!chosen || chosen.requestId !== requestId) return;
 
   const bookingDay = String(formData.get("bookingDay") ?? "").trim();
@@ -223,8 +295,14 @@ export async function acceptQuoteAction(formData: FormData) {
       ? `${bookingDay} ${bookingTime}`
       : "";
 
-  await db.update(quotes).set({ status: "rejected" }).where(eq(quotes.requestId, requestId));
-  await db.update(quotes).set({ status: "accepted" }).where(eq(quotes.id, quoteId));
+  await db
+    .update(quotes)
+    .set({ status: "rejected" })
+    .where(eq(quotes.requestId, requestId));
+  await db
+    .update(quotes)
+    .set({ status: "accepted" })
+    .where(eq(quotes.id, quoteId));
   await db
     .update(serviceRequests)
     .set({
@@ -252,6 +330,13 @@ export async function acceptQuoteAction(formData: FormData) {
     });
   }
 
+  await notifyPlatformTeam({
+    permission: "requests.manage",
+    type: "status",
+    title: "تحديث على طلب خدمة",
+    body: req.title,
+    link: "/dashboard/requests",
+  });
   revalidatePath("/account");
   revalidatePath("/track");
   revalidatePath("/dashboard/market");
@@ -264,7 +349,8 @@ export async function updateCustomerRequestStatusAction(formData: FormData) {
   const status = String(formData.get("status") ?? "").trim();
   const phone = String(formData.get("phone") ?? "").trim();
 
-  if (!requestId || !["in_progress", "completed", "cancelled"].includes(status)) return;
+  if (!requestId || !["in_progress", "completed", "cancelled"].includes(status))
+    return;
 
   const [req] = await db
     .select()
@@ -274,13 +360,25 @@ export async function updateCustomerRequestStatusAction(formData: FormData) {
   if (!req) return;
 
   const authorized =
-    (user && (user.id === req.customerUserId || ["owner", "admin", "moderator"].includes(normalizeRole(user.role)))) ||
-    (phone && phone === req.customerPhone);
+    (user &&
+      (user.id === req.customerUserId ||
+        (await canAccess("requests.manage")).allowed)) ||
+    (!req.customerUserId &&
+      phone &&
+      phone === req.customerPhone &&
+      String(formData.get("trackingCode") ?? "") === req.trackingCode);
   if (!authorized) return;
 
-  await db.update(serviceRequests).set({ status }).where(eq(serviceRequests.id, requestId));
+  await db
+    .update(serviceRequests)
+    .set({ status })
+    .where(eq(serviceRequests.id, requestId));
 
-  if (status === "completed" && req.assignedCraftsmanId && req.status !== "completed") {
+  if (
+    status === "completed" &&
+    req.assignedCraftsmanId &&
+    req.status !== "completed"
+  ) {
     await db
       .update(craftsmen)
       .set({ jobsDone: sql`${craftsmen.jobsDone} + 1` })
@@ -304,6 +402,13 @@ export async function updateCustomerRequestStatusAction(formData: FormData) {
     }
   }
 
+  await notifyPlatformTeam({
+    permission: "requests.manage",
+    type: "status",
+    title: "تحديث على طلب خدمة",
+    body: req.title,
+    link: "/dashboard/requests",
+  });
   revalidatePath("/account");
   revalidatePath("/track");
   revalidatePath("/dashboard/market");
@@ -311,106 +416,128 @@ export async function updateCustomerRequestStatusAction(formData: FormData) {
   revalidateTag("directory", "max");
 }
 
+async function publishReview(
+  data: FormData,
+  completedJob: boolean,
+): Promise<PublicState> {
+  const user = await getCurrentUser();
+  if (!user)
+    return { error: "سجّل الدخول أولاً لإضافة تقييمك.", needsLogin: true };
+  const craftsmanId = Number(data.get("craftsmanId")),
+    rating = Number(data.get("rating"));
+  const comment = sanitizeText(String(data.get("comment") || ""), 1500).trim();
+  if (
+    !Number.isSafeInteger(craftsmanId) ||
+    craftsmanId < 1 ||
+    !Number.isInteger(rating) ||
+    rating < 1 ||
+    rating > 5 ||
+    comment.length < 8
+  )
+    return { error: "اختار تقييم من ١ إلى ٥ واكتب رأيك في جملة واضحة." };
+  if (!rateLimit(`review:${user.id}`, 4, 60_000))
+    return { error: "انتظر دقيقة قبل إرسال تقييم آخر." };
+  const result = await db.transaction(async (tx) => {
+    const [target] = await tx
+      .select({
+        id: craftsmen.id,
+        userId: craftsmen.userId,
+        name: craftsmen.name,
+      })
+      .from(craftsmen)
+      .where(and(eq(craftsmen.id, craftsmanId), eq(craftsmen.status, "active")))
+      .limit(1)
+      .for("update");
+    if (!target || target.userId === user.id)
+      return { error: "لا يمكن تقييم هذا الملف." };
+    let requestId: number | null = null;
+    if (completedJob) {
+      requestId = Number(data.get("requestId"));
+      if (!Number.isSafeInteger(requestId) || requestId < 1)
+        return { error: "طلب غير صحيح." };
+      const updated = await tx
+        .update(serviceRequests)
+        .set({ reviewed: true })
+        .where(
+          and(
+            eq(serviceRequests.id, requestId),
+            eq(serviceRequests.customerUserId, user.id),
+            eq(serviceRequests.assignedCraftsmanId, target.id),
+            eq(serviceRequests.reviewed, false),
+            eq(serviceRequests.status, "completed"),
+          ),
+        )
+        .returning({ id: serviceRequests.id });
+      if (!updated.length)
+        return { error: "التقييم متاح لصاحب الطلب المكتمل مرة واحدة فقط." };
+    }
+    await tx
+      .insert(reviews)
+      .values({
+        craftsmanId,
+        requestId,
+        authorUserId: user.id,
+        authorName: user.name,
+        rating,
+        comment,
+        verifiedJob: completedJob,
+        status: "published",
+      });
+    const [stats] = await tx
+      .select({ avg: sql<number>`avg(${reviews.rating})`, total: count() })
+      .from(reviews)
+      .where(
+        and(
+          eq(reviews.craftsmanId, craftsmanId),
+          eq(reviews.status, "published"),
+        ),
+      );
+    await tx
+      .update(craftsmen)
+      .set({
+        ratingTenths: Math.round(Number(stats.avg) * 10),
+        reviewsCount: Number(stats.total),
+      })
+      .where(eq(craftsmen.id, craftsmanId));
+    await notifyUser(
+      target.userId,
+      {
+        type: "review",
+        title: `تقييم جديد من ${user.name}`,
+        body: `${rating}/5 — ${comment.slice(0, 90)}`,
+        link: "/dashboard/reviews",
+      },
+      tx,
+    );
+    await notifyPlatformTeam(
+      {
+        permission: "reviews.moderate",
+        type: "review",
+        title: `تقييم جديد على ${target.name}`,
+        body: `${user.name} — ${rating}/5`,
+        link: "/dashboard/reviews",
+      },
+      tx,
+    );
+    return { ok: true };
+  });
+  if (result.ok) {
+    revalidatePath("/dashboard/reviews");
+    revalidatePath("/account");
+    revalidatePath("/track");
+    revalidateTag("directory", { expire: 0 });
+    revalidateTag("reviews", { expire: 0 });
+  }
+  return result;
+}
 export async function submitJobReviewAction(
   _prev: PublicState,
-  formData: FormData,
-): Promise<PublicState> {
-  const requestId = Number(formData.get("requestId"));
-  const craftsmanId = Number(formData.get("craftsmanId"));
-  const authorName = String(formData.get("authorName") ?? "").trim();
-  const rating = Math.min(5, Math.max(1, Number(formData.get("rating") || 5)));
-  const comment = String(formData.get("comment") ?? "").trim();
-
-  if (!requestId || !craftsmanId || !authorName || comment.length < 6) {
-    return { error: "اكتب تقييمك في جملة واضحة." };
-  }
-
-  const [req] = await db
-    .select()
-    .from(serviceRequests)
-    .where(eq(serviceRequests.id, requestId))
-    .limit(1);
-  if (!req || req.reviewed || req.status !== "completed") {
-    return { error: "تم تقييم هذه الخدمة بالفعل أو لم تكتمل بعد." };
-  }
-
-  await db.insert(reviews).values({
-    craftsmanId,
-    requestId,
-    verifiedJob: true,
-    authorName,
-    rating,
-    comment,
-    status: "published",
-  });
-
-  await db.update(serviceRequests).set({ reviewed: true }).where(eq(serviceRequests.id, requestId));
-
-  const stats = await db
-    .select({
-      avg: sql<number>`coalesce(avg(${reviews.rating}), 0)`,
-      total: count(),
-    })
-    .from(reviews)
-    .where(and(eq(reviews.craftsmanId, craftsmanId), eq(reviews.status, "published")));
-
-  await db
-    .update(craftsmen)
-    .set({
-      ratingTenths: Math.round(Number(stats[0]?.avg ?? 0) * 10),
-      reviewsCount: Number(stats[0]?.total ?? 0),
-    })
-    .where(eq(craftsmen.id, craftsmanId));
-
-  revalidatePath("/account");
-  revalidatePath("/track");
-  revalidatePath("/craftsmen");
-  revalidateTag("reviews", "max");
-  revalidateTag("directory", "max");
-  return { ok: true };
+  data: FormData,
+) {
+  return publishReview(data, true);
 }
-
-export async function submitReview(_prev: PublicState, formData: FormData): Promise<PublicState> {
-  const craftsmanId = Number(formData.get("craftsmanId"));
-  const authorName = String(formData.get("authorName") ?? "").trim();
-  const rating = Math.min(5, Math.max(1, Number(formData.get("rating") || 5)));
-  const comment = String(formData.get("comment") ?? "").trim();
-
-  if (!craftsmanId) return { error: "الطلب غير صحيح." };
-  if (!authorName) return { error: "اكتب اسمك." };
-  if (comment.length < 8) return { error: "اكتب رأيك في سطرين على الأقل." };
-  if (!rateLimit(await visitorKeyIp("review"), 3, 60_000)) {
-    return { error: "حاول تاني بعد دقيقة." };
-  }
-
-  await db.insert(reviews).values({
-    craftsmanId,
-    authorName,
-    rating,
-    comment,
-    status: "published",
-  });
-
-  const stats = await db
-    .select({
-      avg: sql<number>`coalesce(avg(${reviews.rating}), 0)`,
-      total: count(),
-    })
-    .from(reviews)
-    .where(and(eq(reviews.craftsmanId, craftsmanId), eq(reviews.status, "published")));
-
-  await db
-    .update(craftsmen)
-    .set({
-      ratingTenths: Math.round(Number(stats[0]?.avg ?? 0) * 10),
-      reviewsCount: Number(stats[0]?.total ?? 0),
-    })
-    .where(eq(craftsmen.id, craftsmanId));
-
-  revalidatePath("/craftsmen");
-  revalidateTag("reviews", "max");
-  revalidateTag("directory", "max");
-  return { ok: true };
+export async function submitReview(_prev: PublicState, data: FormData) {
+  return publishReview(data, false);
 }
 
 export async function submitReportAction(
@@ -446,6 +573,13 @@ export async function submitReportAction(
   });
 
   revalidatePath("/dashboard/reports");
+  await notifyPlatformTeam({
+    permission: "reports.manage",
+    type: "report",
+    title: "بلاغ جديد للمراجعة",
+    body: reason.slice(0, 100),
+    link: "/dashboard/reports",
+  });
   return { ok: true };
 }
 
@@ -465,7 +599,12 @@ export async function toggleFavorite(
   const existing = await db
     .select({ id: favorites.id })
     .from(favorites)
-    .where(and(eq(favorites.craftsmanId, craftsmanId), eq(favorites.visitorKey, visitorKey)))
+    .where(
+      and(
+        eq(favorites.craftsmanId, craftsmanId),
+        eq(favorites.visitorKey, visitorKey),
+      ),
+    )
     .limit(1);
 
   if (existing.length) {
@@ -495,6 +634,7 @@ export async function markNotificationsReadAction() {
     .update(notifications)
     .set({ isRead: true })
     .where(eq(notifications.userId, user.id));
+  revalidatePath("/notifications");
   revalidatePath("/account");
   revalidatePath("/dashboard");
 }

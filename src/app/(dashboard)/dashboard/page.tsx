@@ -55,6 +55,11 @@ export default async function DashboardPage({
     );
   }
 
+  if(isAdmin && role!=="owner"){
+    const member=await getStaffForUser(user.id);
+    const links=[{key:"accounts.activate",href:"activations",title:"مراجعة وتفعيل حسابات الحرفيين"},{key:"craftsmen.manage",href:"craftsmen",title:"إدارة الحرفيين"},{key:"reviews.moderate",href:"reviews",title:"مراجعة التقييمات"},{key:"requests.manage",href:"requests",title:"إدارة الطلبات"},{key:"reports.manage",href:"reports",title:"مراجعة البلاغات"},{key:"verifications.manage",href:"verifications",title:"مراجعة طلبات التوثيق"},{key:"users.manage",href:"users",title:"إدارة المستخدمين"},{key:"security.view",href:"security",title:"سجل الأمان"},{key:"payments.manage",href:"payments",title:"مراجعة المدفوعات"}];
+    return <section className="space-y-5"><h1 className="text-3xl">مساحة فريق المراجعة</h1><p className="text-ink-3">أهلاً {user.name}. هنا الأقسام اللي أتاحها لك مالك المنصة.</p>{denied&&<p className="rounded-xl bg-clay/10 p-4 text-sm text-clay">لا تملك صلاحية الوصول لهذا القسم.</p>}<div className="grid gap-3 sm:grid-cols-2">{links.filter(l=>member?.permissions.includes(l.key)).map(l=><Link key={l.key} className="card p-5" href={`/dashboard/${l.href}`}>{l.title} ←</Link>)}</div>{!member?.permissions.length&&<p className="card p-5">لا توجد صلاحيات نشطة. تواصل مع مالك المنصة.</p>}</section>;
+  }
   if (isAdmin) {
     const stats = await getAdminOverviewStats();
     const cards = [
@@ -67,6 +72,12 @@ export default async function DashboardPage({
         label: "اشتراكات شهرية (تقديري)",
         value: `${stats.monthlyRevenue.toLocaleString("ar-EG")} ج.م`,
         href: "/dashboard/plans",
+      },
+      {
+        icon: "clock",
+        label: "حرفيون بانتظار التفعيل",
+        value: stats.pendingCraftsmen,
+        href: "/dashboard/activations",
       },
       {
         icon: "shield",
@@ -99,6 +110,19 @@ export default async function DashboardPage({
             </Link>
           </div>
         </div>
+
+        {stats.pendingCraftsmen > 0 ? (
+          <Link
+            href="/dashboard/activations"
+            className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-gold/50 bg-gold/10 px-5 py-4"
+          >
+            <span className="flex items-center gap-3 font-semibold">
+              <Icon name="bell" className="size-5 text-[#9a6715]" />
+              في {stats.pendingCraftsmen} حساب حرفي جديد بانتظار المراجعة والتفعيل
+            </span>
+            <span className="btn btn-clay px-4 py-2 text-xs">راجع وفعّل دلوقتي</span>
+          </Link>
+        ) : null}
 
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {cards.map((card) => (

@@ -1,3 +1,4 @@
+import {getCurrentUser} from "@/lib/auth";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { reorderRequestAction } from "@/app/actions/features";
@@ -25,6 +26,7 @@ export default async function TrackRequestPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const sp = await searchParams;
+  const viewer=await getCurrentUser();
   const code = typeof sp.code === "string" ? sp.code.trim() : "";
   const phone = typeof sp.phone === "string" ? sp.phone.trim() : "";
 
@@ -148,6 +150,7 @@ export default async function TrackRequestPage({
                   className="mt-5 flex flex-wrap gap-2 border-t border-ink/10 pt-4"
                 >
                   <input type="hidden" name="requestId" value={request.id} />
+                  <input type="hidden" name="trackingCode" value={request.trackingCode} />
                   <input type="hidden" name="phone" value={request.customerPhone} />
                   {request.status === "accepted" ? (
                     <button
@@ -171,7 +174,8 @@ export default async function TrackRequestPage({
                 </form>
               ) : null}
 
-              {request.status === "completed" && !request.reviewed && acceptedQuote ? (
+              {request.status === "completed" && !request.reviewed && !viewer ? <Link href="/login" className="btn btn-outline">سجّل الدخول لتقييم الخدمة</Link> : null}
+              {request.status === "completed" && !request.reviewed && acceptedQuote && viewer && viewer.id===request.customerUserId ? (
                 <JobReviewForm
                   requestId={request.id}
                   craftsmanId={acceptedQuote.quote.craftsmanId}
@@ -216,6 +220,7 @@ export default async function TrackRequestPage({
               {request.status === "completed" ? (
                 <form action={reorderRequestAction} className="mt-4">
                   <input type="hidden" name="requestId" value={request.id} />
+                  <input type="hidden" name="trackingCode" value={request.trackingCode} />
                   <input type="hidden" name="phone" value={request.customerPhone} />
                   <button type="submit" className="btn btn-outline px-4 py-2 text-xs">
                     <Icon name="arrowRight" className="size-4" />
@@ -266,7 +271,8 @@ export default async function TrackRequestPage({
                       <form action={acceptQuoteAction} className="mt-4 flex flex-wrap items-end gap-2">
                         <input type="hidden" name="quoteId" value={q.quote.id} />
                         <input type="hidden" name="requestId" value={request.id} />
-                        <input type="hidden" name="phone" value={request.customerPhone} />
+                        <input type="hidden" name="trackingCode" value={request.trackingCode} />
+                  <input type="hidden" name="phone" value={request.customerPhone} />
                         <div>
                           <label className="label">يوم الزيارة (اختياري)</label>
                           <input type="date" name="bookingDay" className="input" />

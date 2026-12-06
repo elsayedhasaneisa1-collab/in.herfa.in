@@ -21,6 +21,7 @@ import {
   cachedReviews,
   cachedServices,
 } from "@/lib/cache";
+import { getCurrentUser } from "@/lib/auth";
 import { achievementsFor } from "@/lib/data";
 import { contrastText } from "@/lib/security";
 import { getSiteUrl } from "@/lib/site-url";
@@ -49,27 +50,19 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   const { slug } = await params;
   const craftsman = await cachedCraftsman(slug);
   if (!craftsman) return { title: "الحرفي غير موجود" };
-  return {
-    title: `${craftsman.name} — ${craftsman.craft} في ${craftsman.city}`,
-    description: craftsman.bio,
-    openGraph: {
-      title: `${craftsman.name} — ${craftsman.craft} في ${craftsman.city}`,
-      description: craftsman.bio,
-      images: [{ url: `/api/og/${slug}`, width: 1200, height: 630, alt: craftsman.name }],
-    },
-    twitter: {
-      card: "summary_large_image",
-      title: `${craftsman.name} — ${craftsman.craft}`,
-      description: craftsman.bio,
-      images: [`/api/og/${slug}`],
-    },
-  };
+  const origin = await getSiteUrl();
+  const url = `${origin}/craftsmen/${encodeURIComponent(craftsman.slug)}`;
+  const title = `${craftsman.name} — ${craftsman.craft} في ${craftsman.city}`;
+  const description = craftsman.bio || `اكتشف خدمات وأعمال ${craftsman.name} وتواصل معاه على حِرفتي.`;
+  const image = {url: `${origin}/api/og/${encodeURIComponent(craftsman.slug)}`, width:1200, height:630, type:"image/png", alt:`${title} | حِرفتي`};
+  return {title, description, alternates:{canonical:url}, openGraph:{title,description,url,siteName:"حِرفتي",type:"profile",locale:"ar_EG",images:[image]},twitter:{card:"summary_large_image",title,description,images:[image]}};
 }
 
 export default async function CraftsmanPage({ params }: { params: Params }) {
   const { slug } = await params;
   const craftsman = await cachedCraftsman(slug);
   if (!craftsman) notFound();
+  const viewer = await getCurrentUser();
 
   const [services, gallery, reviews, design, sameCraft, siteUrl] = await Promise.all([
     cachedServices(craftsman.id),
@@ -157,7 +150,7 @@ export default async function CraftsmanPage({ params }: { params: Params }) {
           "@type": "LocalBusiness",
           name: craftsman.name,
           description: craftsman.bio,
-          image: `${siteBase}${craftsman.avatarUrl}`,
+          image: `${siteBase}/api/og/${encodeURIComponent(craftsman.slug)}`,
           url: `${siteBase}/craftsmen/${craftsman.slug}`,
           telephone: craftsman.phone,
           address: {
@@ -322,7 +315,7 @@ export default async function CraftsmanPage({ params }: { params: Params }) {
         </div>
       </section>
 
-      <section className="shell grid gap-10 pb-16 lg:grid-cols-[1.6fr_1fr]">
+      <section className="profile-columns shell grid min-w-0 grid-cols-[minmax(0,1fr)] gap-10 pb-16 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
         <div className="space-y-10">
           {/* About + Stats + Availability */}
           <div className="card p-6 sm:p-8">
@@ -614,10 +607,10 @@ export default async function CraftsmanPage({ params }: { params: Params }) {
               ) : null}
             </div>
 
-            <div className="card mt-6 p-6">
+            <div id="reviews" className="card mt-6 p-6">
               <h3 className="text-xl">اشتغلت مع {craftsman.name}؟ أضف تقييمك</h3>
               <div className="mt-4">
-                <ReviewForm craftsmanId={craftsman.id} />
+                {viewer ? (viewer.id===craftsman.userId ? <p className="text-sm text-ink-3">ده ملفك الشخصي. التقييم متاح للعملاء فقط.</p> : <ReviewForm craftsmanId={craftsman.id} authorName={viewer.name}/>) : <div className="space-y-3"><p className="text-sm text-ink-3">سجّل الدخول عشان تضيف تقييم باسم حسابك.</p><Link className="btn btn-clay" href={`/login?next=${encodeURIComponent(`/craftsmen/${craftsman.slug}#reviews`)}`}>تسجيل الدخول للتقييم</Link></div>}
               </div>
             </div>
 
@@ -632,7 +625,7 @@ export default async function CraftsmanPage({ params }: { params: Params }) {
           </div>
         </div>
 
-        <aside className="space-y-6 lg:sticky lg:top-24 lg:self-start">
+        <aside className="min-w-0 space-y-6 lg:sticky lg:top-24 lg:self-start">
           <div id="lead-form" className="card scroll-mt-24 p-6">
             <h2 className="text-xl">اطلب الخدمة مباشرة</h2>
             <p className="mt-1 text-sm text-ink-3">
@@ -703,7 +696,7 @@ export default async function CraftsmanPage({ params }: { params: Params }) {
       </section>
 
       {/* Sticky Mobile Action Bar */}
-      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-ink/15 bg-sand/95 px-4 py-3 shadow-pop backdrop-blur-xl lg:hidden">
+      <div className="mobile-profile-actions fixed inset-x-0 bottom-0 z-40 border-t border-ink/15 bg-sand/95 px-4 py-3 shadow-pop backdrop-blur-xl lg:hidden">
         <div className="mx-auto flex max-w-lg items-center gap-2">
           <a href={phoneLink(craftsman.phone)} className="btn btn-clay flex-1 py-2.5 text-xs">
             <Icon name="phone" className="size-4" />

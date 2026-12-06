@@ -16,7 +16,7 @@ const securityHeaders = [
       "font-src 'self' data:",
       "media-src 'self' https: blob:",
       "frame-src https://www.youtube.com https://www.youtube-nocookie.com",
-      "connect-src 'self' https://*.supabase.co",
+      "connect-src 'self'",
       "object-src 'none'",
       "base-uri 'self'",
       "form-action 'self'",
@@ -47,7 +47,7 @@ const nextConfig: NextConfig = {
     ];
   },
   outputFileTracingIncludes: {
-    "/api/og/**": ["./public/fonts/**"],
+    "/api/og/**": ["./public/fonts/**", "./public/brand/**", "./public/images/**"],
     "/api/upload": ["./public/fonts/**"],
   },
 };

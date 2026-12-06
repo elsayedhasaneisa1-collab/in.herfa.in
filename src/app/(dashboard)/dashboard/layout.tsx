@@ -5,6 +5,7 @@ import { logoutAction } from "@/app/actions/auth";
 import { CopyProfileLink } from "@/components/copy-link";
 import { Icon, Logo } from "@/components/icons";
 import { NotificationBell } from "@/components/notification-bell";
+import {AccountStatusRefresh} from "@/components/account-status-refresh";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { getCurrentUser } from "@/lib/auth";
 import {
@@ -30,8 +31,9 @@ const NAV: Array<{
   { href: "/dashboard/card", label: "بطاقتي", icon: "palette", permission: "card.edit" },
   { href: "/dashboard/leads", label: "الطلبات المباشرة", icon: "chat", permission: "leads.view" },
   { href: "/dashboard/reviews", label: "التقييمات", icon: "star", permission: "reviews.reply" },
-  { href: "/dashboard/team", label: "الطاقم والصلاحيات", icon: "users", permission: "team.view" },
+  { href: "/dashboard/team", label: "الفريق وأكواد الدعوة", icon: "users", permission: "admins.manage" },
   { href: "/dashboard/subscription", label: "الاشتراك", icon: "crown", permission: "subscription.manage" },
+  { href:"/dashboard/activations", label:"تفعيل الحسابات", icon:"clock", permission:"accounts.activate" },
   { href: "/dashboard/craftsmen", label: "إدارة الحرفيين", icon: "tools", permission: "craftsmen.manage" },
   { href: "/dashboard/users", label: "العملاء والحظر", icon: "users", permission: "users.manage" },
   { href: "/dashboard/verifications", label: "طلبات التوثيق", icon: "shield", permission: "verifications.manage" },
@@ -68,11 +70,68 @@ export default async function DashboardLayout({ children }: { children: ReactNod
     resolvePermissions({ role, staffPermissions: staffRow?.permissions ?? null }),
   );
 
+  // Account-activation gate: a craftsman whose account was not activated
+  // yet by the platform team sees only this status screen (this is the
+  // account-creation review, not the optional identity verification).
+  if (role === "craftsman" && craftsman && craftsman.status !== "active") {
+    const statusCopy: Record<string, { title: string; body: string }> = {
+      pending: {
+        title: "حسابك قيد المراجعة",
+        body: "استلمنا بيانات تسجيلك وفريق حِرفتي بيراجع الحساب دلوقتي. دي خطوة تفعيل للحساب نفسه (مش توثيق)، وأول ما تتفعّل هتوصلك إشعار وهيتفتحلك لوحة التحكم وملفك هيظهر للعملاء.",
+      },
+      rejected: {
+        title: "حسابك محتاج مراجعة إضافية",
+        body: "فريق حِرفتي راجع حسابك ولسه مش جاهز للتفعيل. راجع بياناتك وتواصل مع الدعم لو محتاج مساعدة.",
+      },
+      suspended: {
+        title: "حسابك موقوف مؤقتاً",
+        body: "تم إيقاف حسابك مؤقتاً من إدارة المنصة. تواصل مع الدعم لمعرفة التفاصيل وإعادة التفعيل.",
+      },
+      banned: {
+        title: "حسابك محظور",
+        body: "تم حظر هذا الحساب لمخالفة شروط المنصة. لو شايف إن ده خطأ تواصل مع الدعم.",
+      },
+    };
+    const copy = statusCopy[craftsman.status] ?? statusCopy.pending;
+    return (
+      <div className="grid min-h-screen place-items-center bg-sand-2 px-4 py-10">
+        <div className="card w-full max-w-lg p-8 text-center">
+          <div className="flex justify-center">
+            <Logo label={settings.siteName} />
+          </div>
+          <span className="mx-auto mt-6 grid size-14 place-items-center rounded-2xl bg-gold/15 text-[#9a6715]">
+            <Icon name={craftsman.status === "pending" ? "clock" : "shield"} className="size-7" />
+          </span>
+          <h1 className="mt-4 text-2xl">{copy.title}</h1>
+          <p className="mt-3 leading-8 text-ink-2">{copy.body}</p>
+          <p className="mt-3 rounded-xl bg-sand-2 px-4 py-3 text-sm text-ink-2">
+            أهلاً {user.name} — {craftsman.craft} • {craftsman.city}
+          </p>
+          <div className="mt-4 flex justify-center"><NotificationBell items={notifs} unreadCount={unreadCount}/></div>
+          <div className="mt-6 flex flex-wrap justify-center gap-2">
+            <AccountStatusRefresh/>
+            <Link href="/" className="btn btn-outline text-sm">
+              <Icon name="home" className="size-4" />
+              تصفح الموقع
+            </Link>
+            <form action={logoutAction}>
+              <button type="submit" className="btn btn-ghost text-sm">
+                <Icon name="logout" className="size-4" />
+                تسجيل الخروج
+              </button>
+            </form>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   const pendingPayments = granted.has("payments.manage") ? await paymentsAwaitingReview() : 0;
 
   const items = NAV.filter((item) => {
     if (!item.permission) return true;
-    if (role === "craftsman") return !ADMIN_ONLY_KEYS.includes(item.permission);
+    if (item.href === "/dashboard/reviews" && granted.has("reviews.moderate")) return true;
+    if (role === "craftsman") return granted.has(item.permission) && !ADMIN_ONLY_KEYS.includes(item.permission);
     return granted.has(item.permission);
   });
 
@@ -97,7 +156,7 @@ export default async function DashboardLayout({ children }: { children: ReactNod
             </span>
           </div>
 
-          <nav className="space-y-1 px-3 pb-6">
+          <nav aria-label="أقسام لوحة التحكم" className="workspace-nav space-y-1 px-3 pb-6">
             {items.map((item) => (
               <Link
                 key={item.href}

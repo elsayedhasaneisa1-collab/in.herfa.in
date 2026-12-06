@@ -1,12 +1,14 @@
 /* حِرفتي service worker — offline shell + static asset cache.
    Personalized routes (dashboard/account/api) are never cached. */
-const VERSION = "hirfa-v1";
+const VERSION = "hirfa-red-v3";
 const STATIC_CACHE = `${VERSION}-static`;
 const PAGE_CACHE = `${VERSION}-pages`;
 const OFFLINE_URL = "/offline";
 
 const PRECACHE = [
   OFFLINE_URL,
+  "/brand/house-tools.svg",
+  "/brand/craft-community.svg",
   "/brand/logo.png",
   "/brand/logo-light.png",
   "/brand/icon-192.png",
@@ -73,18 +75,6 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  // Navigations: network-first with offline fallback
-  if (request.mode === "navigate") {
-    event.respondWith(
-      fetch(request)
-        .then((res) => {
-          const copy = res.clone();
-          caches.open(PAGE_CACHE).then((c) => c.put(request, copy));
-          return res;
-        })
-        .catch(() =>
-          caches.match(request).then((hit) => hit || caches.match(OFFLINE_URL)),
-        ),
-    );
-  }
+  // Do not persist personalized HTML or React Server Component responses.
+  if (request.mode === "navigate") event.respondWith(fetch(request).catch(async () => (await caches.match(OFFLINE_URL)) || Response.error()));
 });

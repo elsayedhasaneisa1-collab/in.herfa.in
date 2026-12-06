@@ -2,7 +2,6 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import {
   addServiceAction,
-  addStaffAction,
   adminCraftsmanAction,
   adminReportAction,
   adminRequestAction,
@@ -17,7 +16,9 @@ import {
   deletePlanAction,
   deleteServiceAction,
   deleteSpecialtyAction,
+  generateTeamInviteAction,
   moderateReviewAction,
+  revokeTeamInviteAction,
   purgeAttachmentsNowAction,
   removeStaffAction,
   replyReviewAction,
@@ -35,6 +36,8 @@ import {
   upsertLocationAction,
 } from "@/app/actions/dashboard";
 import { hideSuspiciousReviewsAction, updateServiceMetaAction } from "@/app/actions/features";
+import {DeleteReviewButton} from "@/components/delete-review-button";
+import { InvitePanel } from "@/components/team-invites";
 import { AutoSubmitSelect } from "@/components/auto-submit";
 import { DEFAULT_CARD_STYLE, type CardStyle } from "@/components/business-card";
 import { CalendarGrid } from "@/components/calendar-grid";
@@ -47,6 +50,7 @@ import { contrastText } from "@/lib/security";
 import { getCurrentUser } from "@/lib/auth";
 import {
   getAdminAds,
+  getAdminDirectLeads,
   getAdminAnalytics,
   getAdminCraftsmen,
   getAdminReports,
@@ -68,6 +72,7 @@ import {
   getPlans,
   getSpecialties,
   getStaff,
+  getTeamInvites,
 } from "@/lib/data";
 import { AD_PLACEMENTS, PLAN_CATEGORIES, REQUEST_STATUS_MAP, WEEK_DAYS } from "@/lib/design";
 import { PERMISSION_GROUPS, ROLES, normalizeRole, type PermissionKey } from "@/lib/permissions";
@@ -97,10 +102,11 @@ export default async function DashboardSectionPage({
     card: "card.edit",
     leads: "leads.view",
     reviews: "reviews.reply",
-    team: "team.view",
+    team: "admins.manage",
     subscription: "subscription.manage",
     plans: "plans.manage",
     craftsmen: "craftsmen.manage",
+    activations: "accounts.activate",
     users: "users.manage",
     verifications: "verifications.manage",
     requests: "requests.manage",
@@ -113,7 +119,7 @@ export default async function DashboardSectionPage({
     security: "security.view",
     admins: "admins.manage",
   };
-  const requiredPermission = SECTION_PERMISSION[section];
+  const requiredPermission = section === "reviews" && (await canAccess("reviews.moderate")).allowed ? "reviews.moderate" : SECTION_PERMISSION[section];
   const allowed = await canAccess(requiredPermission);
   if (!allowed.allowed) redirect(requiredPermission ? "/dashboard?denied=1" : "/dashboard");
   const user = await getCurrentUser();
@@ -141,6 +147,8 @@ export default async function DashboardSectionPage({
       return <SubscriptionSection />;
     case "plans":
       return <PlansSection />;
+    case "activations":
+      return <CraftsmenSection activationOnly/>;
     case "craftsmen":
       return <CraftsmenSection />;
     case "users":
@@ -858,7 +866,7 @@ async function LeadsSection() {
 async function ReviewsSection() {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
-  const isAdmin = normalizeRole(user.role) === "owner" || normalizeRole(user.role) === "admin";
+  const isAdmin = (await canAccess("reviews.moderate")).allowed;
 
   if (isAdmin) {
     const rows = await getPendingReviews();
@@ -866,7 +874,7 @@ async function ReviewsSection() {
       <div className="space-y-6">
         <div>
           <h1 className="text-3xl">مراجعة التقييمات</h1>
-          <p className="mt-2 text-ink-2">انشر أو أخفي التقييمات على المنصة كلها.</p>
+          <p className="mt-2 text-ink-2">راجع التقييمات المنشورة. يقدر المالك يحذف أي تقييم مسيء بعد تأكيد الحذف.</p>
         </div>
         <div className="space-y-4">
           {rows.map((row) => (
@@ -889,7 +897,7 @@ async function ReviewsSection() {
                       <Icon key={i} name="star" className="size-4 text-gold" filled />
                     ))}
                   </span>
-                  <form action={moderateReviewAction} className="flex gap-1">
+                  <form action={moderateReviewAction} className="flex flex-wrap gap-1">
                     <input type="hidden" name="id" value={row.review.id} />
                     <input type="hidden" name="reply" value={row.review.reply} />
                     <button
@@ -908,6 +916,7 @@ async function ReviewsSection() {
                     >
                       إخفاء
                     </button>
+                    {user.role === "owner" && <DeleteReviewButton/>}
                   </form>
                 </div>
               </div>
@@ -970,7 +979,7 @@ async function ReviewsSection() {
 async function TeamSection() {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
-  const members = await getStaff(user.id);
+  const [members, invites] = await Promise.all([getStaff(user.id),getTeamInvites(user.id)]);
 
   return (
     <div className="space-y-6">
@@ -1019,13 +1028,6 @@ async function TeamSection() {
               <form action={updateStaffAction} className="mt-4 space-y-4">
                 <input type="hidden" name="id" value={member.id} />
                 <div className="flex flex-wrap gap-3">
-                  <select name="role" defaultValue={member.role} className="input sm:w-48">
-                    {ROLES.map((role) => (
-                      <option key={role.key} value={role.key}>
-                        {role.label}
-                      </option>
-                    ))}
-                  </select>
                   <select name="status" defaultValue={member.status} className="input sm:w-40">
                     <option value="active">نشط</option>
                     <option value="suspended">موقوف</option>
@@ -1036,7 +1038,7 @@ async function TeamSection() {
                   <div key={group.group}>
                     <p className="mb-2 text-xs font-bold text-ink-3">{group.group}</p>
                     <div className="grid gap-2 sm:grid-cols-2">
-                      {group.items.map((item) => (
+                      {group.items.filter(item=>!["admins.manage","payment_methods.manage"].includes(item.key)).map((item) => (
                         <label key={item.key} className="flex items-start gap-2 text-sm">
                           <input
                             type="checkbox"
@@ -1076,61 +1078,7 @@ async function TeamSection() {
         ) : null}
       </div>
 
-      <form action={addStaffAction} className="card space-y-4 p-6">
-        <h2 className="text-xl">إضافة عضو جديد</h2>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div>
-            <label className="label" htmlFor="s-name">
-              الاسم
-            </label>
-            <input id="s-name" name="name" className="input" required />
-          </div>
-          <div>
-            <label className="label" htmlFor="s-email">
-              الإيميل (هيكون حسابه)
-            </label>
-            <input id="s-email" name="email" type="email" className="input" dir="ltr" required />
-          </div>
-          <div>
-            <label className="label" htmlFor="s-phone">
-              الموبايل
-            </label>
-            <input id="s-phone" name="phone" className="input" dir="ltr" />
-          </div>
-          <div>
-            <label className="label" htmlFor="s-role">
-              الدور
-            </label>
-            <select id="s-role" name="role" defaultValue="viewer" className="input">
-              {ROLES.map((role) => (
-                <option key={role.key} value={role.key}>
-                  {role.label} — {role.hint}
-                </option>
-              ))}
-            </select>
-          </div>
-        </div>
-
-        <div>
-          <p className="label">الصلاحيات (لو ما اخترتش، هتاخد صلاحيات الدور)</p>
-          <div className="grid gap-2 sm:grid-cols-2">
-            {PERMISSION_GROUPS.flatMap((group) => group.items).map((item) => (
-              <label key={item.key} className="flex items-start gap-2 text-sm">
-                <input type="checkbox" name="permissions" value={item.key} className="mt-1 size-4 accent-clay" />
-                <span>
-                  <span className="block font-medium">{item.label}</span>
-                  <span className="text-xs text-ink-3">{item.hint}</span>
-                </span>
-              </label>
-            ))}
-          </div>
-        </div>
-
-        <button type="submit" className="btn btn-clay">
-          <Icon name="plus" className="size-4" />
-          إضافة عضو
-        </button>
-      </form>
+      <InvitePanel rows={invites.map(r=>({id:r.id,label:r.label,status:r.status,permissions:r.permissions,expires:r.expiresAt?.toISOString()??null}))}/>
     </div>
   );
 }
@@ -1380,18 +1328,77 @@ async function PlansSection() {
 
 /* ----------------------------- craftsmen (admin) ----------------------------- */
 
-async function CraftsmenSection() {
-  const rows = await getAdminCraftsmen();
+const CRAFTSMAN_STATUS_LABELS: Record<string, string> = {
+  active: "نشط",
+  pending: "بانتظار التفعيل",
+  rejected: "مرفوض",
+  suspended: "موقوف",
+  banned: "محظور",
+};
+
+async function CraftsmenSection({activationOnly=false}:{activationOnly?:boolean}={}) {
+  const rows = await getAdminCraftsmen(activationOnly);
   const plans = await getPlans(false);
+  const pendingRows = rows.filter((row) => row.status === "pending");
 
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-3xl">إدارة الحرفيين والشركات</h1>
-        <p className="mt-2 text-ink-2">وثّق الحسابات، ميّز الظهور في النتائج، حظر المخالفين، وحدد باقة كل حساب.</p>
+        <h1 className="text-3xl">{activationOnly?"طلبات تفعيل الحسابات":"إدارة الحرفيين والشركات"}</h1>
+        <p className="mt-2 text-ink-2">راجع بيانات التسجيل واقبل الحساب لبدء العمل. تفعيل الحساب منفصل عن توثيق الهوية.</p>
       </div>
 
-      <div className="card overflow-hidden">
+      {pendingRows.length ? (
+        <div className="rounded-2xl border border-gold/50 bg-gold/10 p-5">
+          <p className="flex items-center gap-2 font-display text-lg">
+            <Icon name="bell" className="size-5 text-[#9a6715]" />
+            {pendingRows.length} حساب حرفي بانتظار المراجعة والتفعيل
+          </p>
+          <p className="mt-1 text-sm text-ink-2">
+            الحسابات دي مش ظاهرة للعملاء ولوحة تحكمهم مقفولة لحد ما تفعّلها من هنا.
+          </p>
+          <ul className="mt-4 space-y-3">
+            {pendingRows.map((craftsman) => (
+              <li
+                key={craftsman.id}
+                className="flex flex-col gap-3 rounded-xl bg-sand p-4 sm:flex-row sm:items-center sm:justify-between"
+              >
+                <div className="min-w-0">
+                  <p className="font-semibold">{craftsman.name}</p>
+                  <p className="text-xs text-ink-3">
+                    {craftsman.craft} • {craftsman.city}
+                    {craftsman.area ? ` • ${craftsman.area}` : ""} • {craftsman.phone}
+                  </p>
+                  <details className="mt-2 text-xs text-ink-2"><summary className="cursor-pointer font-semibold text-clay">تفاصيل طلب التسجيل</summary><p className="mt-2 leading-7">{craftsman.bio || "لم تُضف نبذة."} {craftsman.description}</p><p>سنوات الخبرة: {craftsman.yearsExperience} · {formatDate(craftsman.createdAt)}</p></details>
+                </div>
+                <div className="flex shrink-0 gap-2">
+                  <form action={adminCraftsmanAction}>
+                    <input type="hidden" name="id" value={craftsman.id} />
+                    <input type="hidden" name="action" value="approve" />
+                    <button type="submit" className="btn btn-primary px-4 py-2 text-xs">
+                      <Icon name="check" className="size-4" strokeWidth={2.4} />
+                      قبول وتفعيل
+                    </button>
+                  </form>
+                  <form action={adminCraftsmanAction}>
+                    <input type="hidden" name="id" value={craftsman.id} />
+                    <input type="hidden" name="action" value="reject" />
+                    <button
+                      type="submit"
+                      className="rounded-xl border border-clay/40 bg-clay/10 px-4 py-2 text-xs font-semibold text-clay"
+                    >
+                      رفض
+                    </button>
+                  </form>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+
+      {!pendingRows.length && activationOnly && <p className="card p-8 text-center text-ink-3">لا توجد طلبات تفعيل بانتظار المراجعة.</p>}
+      {!activationOnly && <div className="card overflow-hidden">
         <ul className="divide-y divide-ink/10">
           {rows.map((craftsman) => (
             <li key={craftsman.id} className="flex flex-col gap-4 p-5 lg:flex-row lg:items-center lg:justify-between">
@@ -1417,7 +1424,9 @@ async function CraftsmenSection() {
                       <span className="chip text-[10px]">شركة</span>
                     ) : null}
                     {craftsman.status !== "active" ? (
-                      <span className="chip border-clay/40 bg-clay/10 text-[10px] text-clay">{craftsman.status}</span>
+                      <span className="chip border-clay/40 bg-clay/10 text-[10px] text-clay">
+                        {CRAFTSMAN_STATUS_LABELS[craftsman.status] ?? craftsman.status}
+                      </span>
                     ) : null}
                   </p>
                   <p className="text-xs text-ink-3">
@@ -1455,7 +1464,8 @@ async function CraftsmenSection() {
                   ]}
                   options={[
                     { value: "active", label: "نشط" },
-                    { value: "pending", label: "بانتظار" },
+                    { value: "pending", label: "بانتظار التفعيل" },
+                    { value: "rejected", label: "مرفوض" },
                     { value: "suspended", label: "موقوف" },
                     { value: "banned", label: "محظور" },
                   ]}
@@ -1482,7 +1492,7 @@ async function CraftsmenSection() {
             </li>
           ))}
         </ul>
-      </div>
+      </div>}
     </div>
   );
 }
@@ -1623,7 +1633,7 @@ async function VerificationsSection() {
 /* ------------------------------ requests (admin) ------------------------------ */
 
 async function AdminRequestsSection() {
-  const rows = await getAdminRequests();
+  const [rows,direct] = await Promise.all([getAdminRequests(),getAdminDirectLeads()]);
 
   return (
     <div className="space-y-6">
@@ -1680,6 +1690,7 @@ async function AdminRequestsSection() {
         })}
         {!rows.length ? <p className="card p-8 text-center text-ink-3">لا توجد طلبات حتى الآن.</p> : null}
       </div>
+      <section id="direct-leads" className="card space-y-3 p-5"><h2 className="text-xl">طلبات الخدمة المباشرة</h2>{direct.length ? direct.map(l=><div key={l.id} className="border-t border-ink/10 pt-3 text-sm"><b>{l.name} ← {l.craftsman}</b><p className="text-ink-3">{l.message}</p><span dir="ltr">{l.phone}</span></div>):<p className="text-sm text-ink-3">لا توجد طلبات مباشرة بعد.</p>}</section>
     </div>
   );
 }
@@ -1696,47 +1707,11 @@ async function TaxonomySection() {
         <p className="mt-2 text-ink-2">أضف تخصصات جديدة أو عدّل المحافظات والمناطق الظاهرة في البحث.</p>
       </div>
 
-      {/* Specialties */}
-      <div className="card space-y-4 p-6">
-        <h2 className="text-xl">التخصصات الحرفية ({specs.length})</h2>
-        <div className="grid gap-3 sm:grid-cols-2">
-          {specs.map((s) => (
-            <div key={s.id} className="flex items-center justify-between gap-2 rounded-xl bg-sand-2 p-3">
-              <div className="flex items-center gap-2">
-                <Icon name={s.icon} className="size-5 text-clay" />
-                <div>
-                  <p className="font-semibold">{s.name}</p>
-                  <p className="text-[11px] text-ink-3">{s.active ? "مفعّل" : "موقوف"}</p>
-                </div>
-              </div>
-              <div className="flex gap-2">
-                <form action={toggleSpecialtyAction}>
-                  <input type="hidden" name="id" value={s.id} />
-                  <input type="hidden" name="active" value={s.active ? "false" : "true"} />
-                  <button type="submit" className="btn btn-ghost px-2.5 py-1 text-xs">
-                    {s.active ? "إيقاف" : "تفعيل"}
-                  </button>
-                </form>
-                <form action={deleteSpecialtyAction}>
-                  <input type="hidden" name="id" value={s.id} />
-                  <button type="submit" className="btn btn-ghost px-2.5 py-1 text-xs text-clay">
-                    حذف
-                  </button>
-                </form>
-              </div>
-            </div>
-          ))}
-        </div>
-
-        <form action={createSpecialtyAction} className="grid gap-3 rounded-2xl border border-dashed border-ink/15 p-4 sm:grid-cols-3">
-          <input name="name" placeholder="اسم التخصص (مثلاً: ألوميتال)" className="input" required />
-          <input name="icon" placeholder="الأيقونة (tools / hammer / plug)" className="input" defaultValue="tools" dir="ltr" />
-          <button type="submit" className="btn btn-clay">
-            <Icon name="plus" className="size-4" />
-            إضافة تخصص
-          </button>
-        </form>
-      </div>
+      <section className="card space-y-4 p-6">
+        <h2 className="text-xl">دليل الحرف المحلي ({specs.length})</h2>
+        <p className="text-sm leading-7 text-ink-2">أضف الحرفة في <code dir="ltr">src/config/crafts.json</code> ثم أعد نشر المشروع. نفس الملف يغذّي البحث والتسجيل وطلبات العملاء، من غير تغيير قاعدة البيانات.</p>
+        <div className="flex flex-wrap gap-2">{specs.map(s => <span key={s.id} className="chip"><Icon name={s.icon} className="size-4 text-clay" />{s.label} {!s.active && "(موقوف)"}</span>)}</div>
+      </section>
 
       {/* Locations */}
       <div className="card space-y-4 p-6">
