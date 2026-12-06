@@ -41,10 +41,8 @@ npm run build
 دليل النشر والترقية: [LAUNCH.md](LAUNCH.md). إعداد `NEXT_PUBLIC_SITE_URL` على رابط HTTPS النهائي يضمن روابط مشاركة صحيحة عند العمل خلف proxy.
 
 - **قاعدة البيانات:** شغّل [supabase/full-setup.sql](supabase/full-setup.sql) ثم [create-owner.sql](supabase/create-owner.sql).
-- **الفوتر:** يتحكم فيه المالك وحده من `/dashboard/footer`. حقوق المطوّر ثابتة: `<Developed by ="EL-sayed Hasan™" andPowerd=true/>`.
+- **الفوتر:** يتحكم فيه المالك من `/dashboard/footer` — لا يوجد أي نص أو توقيع ثابت في الفوتر.
 - **الرابط الرسمي:** https://herfatyspace.vercel.app/ (كوكيز httpOnly + Secure).
-
-Developed by [EL-sayed Hasan™](https://sayed-hasan-iesa.vercel.app/).
 
 ## توافق فرق الورش
 فريق المنصة وفريق الورشة نطاقان منفصلان. أعضاء الورشة الموجودون يحتفظون بصلاحياتهم داخل ورشتهم فقط، ولا يرون إدارة المنصة. لصاحب الورشة المفعّل إنشاء دعوة بكود محدود الصلاحيات. الدعوات القديمة التي لم تُقبل اعتماداً على البريد وحده يلزمها كود جديد، ولا يُمنح أي امتياز لمجرد كتابة بريد شخص آخر. إيقاف العضوية يلغي جلساتها، ورفض التسجيل يتيح لصاحبه تصحيح وصف شغله وإعادة إرساله للمراجعة.

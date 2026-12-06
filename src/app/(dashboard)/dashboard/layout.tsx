@@ -332,7 +332,7 @@ export default async function DashboardLayout({
 
           <nav
             aria-label="أقسام لوحة التحكم"
-            className="workspace-nav space-y-1 px-3 pb-6"
+            className="workspace-nav nav-strip no-scrollbar space-y-1 px-3 pb-6"
           >
             {items.map((item) => (
               <Link

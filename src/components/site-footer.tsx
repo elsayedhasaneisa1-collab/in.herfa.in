@@ -3,7 +3,7 @@ import { Icon, Logo } from "@/components/icons";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { InstallAppButton } from "@/components/pwa";
 import { cachedSettings } from "@/lib/cache";
-import { cachedFooter, DEVELOPER_NAME, DEVELOPER_URL, safeHref } from "@/lib/footer";
+import { cachedFooter, safeHref } from "@/lib/footer";
 
 function FooterLinkItem({ label, href }: { label: string; href: string }) {
   const cls = "transition-colors hover:text-clay-2";
@@ -15,29 +15,6 @@ function FooterLinkItem({ label, href }: { label: string; href: string }) {
     <a href={href} target="_blank" rel="noopener noreferrer" className={cls}>
       {label}
     </a>
-  );
-}
-
-/** Mandatory developer credit — fixed in code, not editable from any dashboard. */
-function DeveloperCredit() {
-  return (
-    <span
-      className="block whitespace-nowrap font-mono leading-none tracking-tight text-sand/45"
-      style={{ fontSize: "clamp(8.5px, 2.55vw, 11px)" }}
-      dir="ltr"
-      translate="no"
-    >
-      &lt;Developed by =&quot;
-      <a
-        href={DEVELOPER_URL}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="font-semibold text-clay-2 underline underline-offset-2 transition-colors hover:text-gold"
-      >
-        {DEVELOPER_NAME}
-      </a>
-      ™&quot; andPowerd=true/&gt;
-    </span>
   );
 }
 
@@ -137,7 +114,7 @@ export async function SiteFooter() {
       </div>
 
       <div className="border-t border-sand/10">
-        <div className="shell flex flex-col items-center justify-between gap-3 pt-5 text-xs text-sand/50 sm:flex-row">
+        <div className="shell flex flex-col items-center justify-between gap-3 pt-5 pb-6 text-xs text-sand/50 sm:flex-row">
           <p>
             © {year} {settings.siteName} — {footer.copyright}
           </p>
@@ -149,9 +126,6 @@ export async function SiteFooter() {
               سياسة الخصوصية
             </Link>
           </div>
-        </div>
-        <div className="shell flex justify-center pb-5 pt-3">
-          <DeveloperCredit />
         </div>
       </div>
     </footer>

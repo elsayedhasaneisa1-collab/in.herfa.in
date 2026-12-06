@@ -4,12 +4,9 @@ import { db } from "@/db";
 import { siteSettings } from "@/db/schema";
 
 /**
- * Footer content is controlled exclusively by the platform OWNER
+ * Footer content is controlled exclusively by the platform OWNER(S)
  * (stored in site_settings under the "footer" key).
- * The developer credit is NOT part of these settings — it is fixed in code.
  */
-export const DEVELOPER_NAME = "EL-sayed Hasan";
-export const DEVELOPER_URL = "https://sayed-hasan-iesa.vercel.app/";
 
 export type FooterLink = { label: string; href: string };
 export type FooterGroup = { title: string; links: FooterLink[] };
