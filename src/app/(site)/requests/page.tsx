@@ -119,8 +119,8 @@ export default async function RequestsMarketplacePage({
                 return (
                   <div key={req.id} className="card p-5">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="chip text-[11px]">{req.craft}</span>
-                      <span className={`chip text-[11px] ${st.tone}`}>{st.label}</span>
+                      <span className="chip text-micro">{req.craft}</span>
+                      <span className={`chip text-micro ${st.tone}`}>{st.label}</span>
                     </div>
                     <h3 className="mt-3 text-lg">{req.title}</h3>
                     <p className="mt-1 line-clamp-2 text-sm text-ink-2">{req.description}</p>
@@ -214,7 +214,7 @@ export default async function RequestsMarketplacePage({
                 className="card card-hover flex flex-col p-5"
               >
                 <div className="flex items-start justify-between gap-2">
-                  <span className="chip text-[11px]">{row.craft}</span>
+                  <span className="chip text-micro">{row.craft}</span>
                   <span className="rounded-full bg-clay/10 px-2.5 py-1 text-xs font-bold text-clay">
                     {row.service.price.toLocaleString("ar-EG-u-nu-latn")} ج.م
                   </span>

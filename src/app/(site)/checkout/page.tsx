@@ -150,7 +150,7 @@ export default async function CheckoutPage({
                         <p className="mt-1 text-xs text-clay">سبب الرفض: {payment.rejectionReason}</p>
                       ) : null}
                     </div>
-                    <span className={`chip text-[10px] ${meta.tone}`}>{meta.label}</span>
+                    <span className={`chip text-micro ${meta.tone}`}>{meta.label}</span>
                   </li>
                 );
               })}

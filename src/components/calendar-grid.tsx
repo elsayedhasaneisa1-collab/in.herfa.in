@@ -59,7 +59,7 @@ export function CalendarGrid({
         </button>
       </div>
 
-      <div className="mt-4 grid grid-cols-7 gap-1 text-center text-[11px] font-bold text-ink-3">
+      <div className="mt-4 grid grid-cols-7 gap-1 text-center text-micro font-bold text-ink-3">
         {["سبت", "حد", "إثنين", "ثلاثاء", "أربعاء", "خميس", "جمعة"].map((d) => (
           <span key={d}>{d}</span>
         ))}
@@ -83,9 +83,9 @@ export function CalendarGrid({
                 }`}
               >
                 <span className="font-bold">{cell.day}</span>
-                {holidays.includes(cell.date) ? <span className="text-[9px]">إجازة</span> : null}
+                {holidays.includes(cell.date) ? <span className="text-micro">إجازة</span> : null}
                 {(byDate.get(cell.date) ?? []).slice(0, 2).map((b) => (
-                  <span key={b.id} className="w-full truncate rounded bg-olive/20 px-1 text-[9px] text-ink">
+                  <span key={b.id} className="w-full truncate rounded bg-olive/20 px-1 text-micro text-ink">
                     {b.time} {b.customer.split(" ")[0]}
                   </span>
                 ))}
@@ -94,7 +94,7 @@ export function CalendarGrid({
           ),
         )}
       </div>
-      <p className="mt-3 text-[11px] text-ink-3">
+      <p className="mt-3 text-micro text-ink-3">
         اضغط على أي يوم لتعليمه إجازة (أو إلغاءها). المواعيد المحجوزة من العملاء تظهر بالأخضر.
       </p>
     </div>

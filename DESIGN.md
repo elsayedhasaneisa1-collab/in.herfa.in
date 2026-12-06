@@ -17,6 +17,15 @@ colors:
   gold: "#d99b3f"
   on-clay: "#fff7f0"
   placeholder: "#756e62"
+  white: "#ffffff"
+# Derived tints of the palette above (never new hues): highlights, rings and scrims.
+tints:
+  card-highlight: "rgba(255, 255, 255, 0.5)"
+  button-highlight: "rgba(255, 255, 255, 0.16)"
+  button-highlight-soft: "rgba(255, 255, 255, 0.08)"
+  focus-ring: "rgba(184, 74, 50, 0.14)"
+  orb-clay: "rgba(184, 74, 50, 0.3)"
+  orb-gold: "rgba(240, 179, 75, 0.4)"
 typography:
   display:
     fontFamily: "Reem Kufi, IBM Plex Sans Arabic, serif"
@@ -37,11 +46,37 @@ typography:
     fontFamily: "IBM Plex Sans Arabic, system-ui, sans-serif"
     fontSize: "0.8rem"
     fontWeight: 600
+  # chips, badges, table metadata, timestamps — the smallest step in use across the product
+  micro:
+    fontFamily: "IBM Plex Sans Arabic, system-ui, sans-serif"
+    fontSize: "0.6875rem"   # 11px
+    fontWeight: 600
+    lineHeight: 1.6
+    numeric: "tabular-nums"
+  # component roles — buttons, inputs and stickers keep their own step
+  control:
+    fontSize: "0.95rem"     # .btn
+    fontWeight: 600
+    lineHeight: 1.5
+  field:
+    fontSize: "1rem"        # .input — 16px so iOS Safari never zooms on focus
+    lineHeight: 1.7
+  sticker:
+    fontSize: "0.9rem"
+    fontWeight: 600
+  drawer-nav:
+    fontSize: "0.9375rem"   # 15px, side-drawer items
+    fontWeight: 600
+  display-hero:
+    fontSize: "clamp(2.6rem, 6vw, 4.1rem)"
+    lineHeight: 1.15
 rounded:
   input: "0.7rem"
   button: "0.8rem"
   card: "1.15rem"
   pill: "999px"
+  hairline: "2px"       # hamburger lines and rules
+  focus-ring: "6px"     # :focus-visible outline radius
 spacing:
   shell-max: "78rem"
   shell-gutter: "clamp(1.1rem, 4vw, 2.25rem)"

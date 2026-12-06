@@ -51,13 +51,13 @@ export function CraftsmanCard({
 
           <div className="absolute left-3 top-3 flex flex-wrap items-center gap-1.5">
             {craftsman.verified ? (
-              <span className="inline-flex items-center gap-1 rounded-full border border-sand/20 bg-ink/85 px-2.5 py-1 text-[11px] font-semibold text-sand backdrop-blur-md">
+              <span className="inline-flex items-center gap-1 rounded-full border border-sand/20 bg-ink/85 px-2.5 py-1 text-micro font-semibold text-sand backdrop-blur-md">
                 <Icon name="shield" className="size-3.5 text-clay-2" />
                 موثّق
               </span>
             ) : null}
             {typeof craftsman.distanceKm === "number" ? (
-              <span className="inline-flex items-center gap-1 rounded-full bg-sand/95 px-2.5 py-1 text-[11px] font-bold text-ink shadow-2xs">
+              <span className="inline-flex items-center gap-1 rounded-full bg-sand/95 px-2.5 py-1 text-micro font-bold text-ink shadow-2xs">
                 <Icon name="compass" className="size-3.5 text-teal" />
                 يبعد {craftsman.distanceKm} كم
               </span>
@@ -81,7 +81,7 @@ export function CraftsmanCard({
                 <p className="truncate font-display text-lg font-bold leading-tight text-sand">
                   {craftsman.name}
                 </p>
-                <p className="mt-0.5 flex items-center gap-1.5 text-[12px] text-sand/85">
+                <p className="mt-0.5 flex items-center gap-1.5 text-xs text-sand/85">
                   <Icon name={specialtyIcon} className="size-3.5 text-clay-2" />
                   <span>{craftsman.craft}</span>
                   <span className="text-sand/40">•</span>
@@ -95,7 +95,7 @@ export function CraftsmanCard({
             </div>
             {/* subscription tier (free/paid) is private — only the account owner sees it, in the dashboard */}
             {craftsman.accountType === "company" ? (
-              <span className="shrink-0 rounded-full bg-sand/95 px-2.5 py-1 text-[11px] font-bold text-ink shadow-2xs">
+              <span className="shrink-0 rounded-full bg-sand/95 px-2.5 py-1 text-micro font-bold text-ink shadow-2xs">
                 مؤسسة معتمدة
               </span>
             ) : null}
@@ -105,10 +105,10 @@ export function CraftsmanCard({
 
       <div className="flex flex-1 flex-col gap-3 p-4">
         <Link href={`/craftsmen/${craftsman.slug}`} className="block">
-          <p className="line-clamp-2 text-[13px] leading-6 text-ink-2">{craftsman.bio}</p>
+          <p className="line-clamp-2 text-xs leading-6 text-ink-2">{craftsman.bio}</p>
         </Link>
 
-        <div className="flex flex-wrap items-center gap-2.5 text-[12px] text-ink-3">
+        <div className="flex flex-wrap items-center gap-2.5 text-xs text-ink-3">
           <Stars tenths={craftsman.ratingTenths} />
           <span className="inline-flex items-center gap-1 rounded-md bg-ink/5 px-2 py-0.5">
             <Icon name="briefcase" className="size-3.5 text-clay" />
@@ -134,8 +134,8 @@ export function CraftsmanCard({
 
         <div className="mt-auto flex items-center justify-between gap-2 border-t border-ink/10 pt-3">
           <div>
-            <span className="block text-[10px] text-ink-3">بداية المعاينة / الخدمة</span>
-            <span className="text-[14px] font-bold text-ink">
+            <span className="block text-micro text-ink-3">بداية المعاينة / الخدمة</span>
+            <span className="text-sm font-bold text-ink">
               {craftsman.priceFrom.toLocaleString("ar-EG-u-nu-latn")} ج.م
             </span>
           </div>
@@ -158,7 +158,7 @@ export function CraftsmanCard({
             <CompareToggle slug={craftsman.slug} name={craftsman.name} />
             <Link
               href={`/craftsmen/${craftsman.slug}`}
-              className="inline-flex items-center gap-1 rounded-full bg-clay/10 px-3 py-1.5 text-[12px] font-bold text-clay transition-colors hover:bg-clay hover:text-white"
+              className="inline-flex items-center gap-1 rounded-full bg-clay/10 px-3 py-1.5 text-xs font-bold text-clay transition-colors hover:bg-clay hover:text-white"
             >
               الملف
               <Icon

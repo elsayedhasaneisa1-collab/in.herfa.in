@@ -46,7 +46,7 @@ export function LocateButton({
         <Icon name="pin" className="size-4" />
         {busy ? "جاري التحديد..." : label}
       </button>
-      {error ? <span className="text-[11px] text-clay">{error}</span> : null}
+      {error ? <span className="text-micro text-clay">{error}</span> : null}
     </span>
   );
 }

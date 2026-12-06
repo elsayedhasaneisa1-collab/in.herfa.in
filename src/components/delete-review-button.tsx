@@ -5,7 +5,7 @@ export function DeleteReviewButton() {
       type="submit"
       name="status"
       value="delete"
-      className="rounded-lg border border-red-700/50 bg-red-700 px-3 py-1.5 text-[11px] font-semibold text-white"
+      className="rounded-lg border border-red-700/50 bg-red-700 px-3 py-1.5 text-micro font-semibold text-white"
       onClick={(e) => {
         if (
           !window.confirm(

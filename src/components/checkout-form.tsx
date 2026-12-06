@@ -128,7 +128,7 @@ export function CheckoutForm({
                     {method.walletNumber}
                   </span>
                   {method.instructions ? (
-                    <span className="mt-0.5 block max-w-sm text-[11px] text-ink-3">{method.instructions}</span>
+                    <span className="mt-0.5 block max-w-sm text-micro text-ink-3">{method.instructions}</span>
                   ) : null}
                 </span>
               </span>
@@ -142,7 +142,7 @@ export function CheckoutForm({
             <span className="text-sm text-ink-3">المبلغ المطلوب</span>
             <strong className="font-display text-2xl text-clay">{plan.price.toLocaleString("ar-EG-u-nu-latn")} ج.م</strong>
           </div>
-          <p className="mt-1 text-[11px] text-ink-3">
+          <p className="mt-1 text-micro text-ink-3">
             المبلغ ثابت حسب باقة «{plan.name}» — لا يمكن تعديله من هنا.
           </p>
         </div>
@@ -214,7 +214,7 @@ export function CheckoutForm({
           <Icon name="send" className="size-4" />
           {pending ? "جارٍ الإرسال…" : "إرسال طلب الدفع"}
         </button>
-        <p className="mt-2 text-center text-[11px] text-ink-3">
+        <p className="mt-2 text-center text-micro text-ink-3">
           مش هيتم تفعيل الباقة تلقائيًا — بتراجع أولًا.
         </p>
       </section>
@@ -240,7 +240,7 @@ export function CheckoutForm({
 
         <div className="card p-5 text-sm leading-7 text-ink-2">
           <h2 className="text-base font-bold text-ink">خطوات الدفع</h2>
-          <ol className="mt-2 list-inside list-decimal space-y-1 text-[13px]">
+          <ol className="mt-2 list-inside list-decimal space-y-1 text-xs">
             <li>حوّل المبلغ على رقم المحفظة المختار.</li>
             <li>سجّل رقم العملية وتاريخ التحويل.</li>
             <li>ارفع صورة الإيصال.</li>

@@ -25,7 +25,7 @@ export function PlanCard({
     >
       {plan.badge ? (
         <span
-          className="absolute -top-3 right-6 rounded-full px-3 py-1 text-[11px] font-bold"
+          className="absolute -top-3 right-6 rounded-full px-3 py-1 text-micro font-bold"
           style={{
             background: plan.accent,
             color: contrastText(plan.accent),
@@ -56,7 +56,7 @@ export function PlanCard({
         ))}
       </ul>
 
-      <div className="mt-6 flex flex-wrap gap-2 text-[11px]">
+      <div className="mt-6 flex flex-wrap gap-2 text-micro">
         <span className="rounded-full border border-current/20 px-2.5 py-1 opacity-70">
           {plan.maxPhotos} صورة
         </span>

@@ -307,7 +307,7 @@ export async function renderCraftsmanCard(
   ctx.textAlign = "right";
   ctx.font = `500 ${Math.round(28 * s)}px "IBM Plex Sans Arabic", sans-serif`;
   ctx.fillStyle = hexToRgba(style.textColor, 0.75);
-  ctx.fillText(`${rating} ★  |  ${data.reviewsCount} تقييم  |  ${data.jobsDone} شغل مكتمل`, width - 60 * s, panelY + 190 * s);
+  ctx.fillText(`${rating}  |  ${data.reviewsCount} تقييم  |  ${data.jobsDone} شغل مكتمل`, width - 60 * s, panelY + 190 * s);
 
   ctx.textAlign = "left";
   ctx.fillStyle = style.accent;
@@ -385,7 +385,8 @@ export function CardDownload({
       </div>
       <button type="button" onClick={download} disabled={busy} className="btn btn-clay disabled:opacity-70">
         <Icon name="download" className="size-4" />
-        {busy ? "جاري التحضير..." : done ? "تم التحميل ✓" : label}
+        {busy ? "جاري التحميل…" : done ? "تم التحميل" : label}
+        {done && !busy ? <Icon name="check" className="size-4" /> : null}
       </button>
     </div>
   );

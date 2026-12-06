@@ -103,7 +103,7 @@ export function LocationFields({
             </option>
           ))}
         </select>
-        <p className="mt-1 text-[11px] text-ink-3">
+        <p className="mt-1 text-micro text-ink-3">
           {governorate
             ? `${cityOptions.length} مدينة/حي في ${governorate}`
             : "اختار المحافظة تظهر لك كل مدنها."}
@@ -128,11 +128,11 @@ export function LocationFields({
             }}
             placeholder="مثال: شارع عباس العقاد، عمارة رقم 12، الدور الثالث، بجوار مسجد الرحمن، الشقة على يمين المصعد"
           />
-          <span className="pointer-events-none absolute bottom-2 left-3 rounded-full bg-sand-2 px-2 py-0.5 text-[10px] text-ink-3">
+          <span className="pointer-events-none absolute bottom-2 left-3 rounded-full bg-sand-2 px-2 py-0.5 text-micro text-ink-3">
             {placeDetails.length}/{PLACE_DETAILS_MAX}
           </span>
         </div>
-        <p className="mt-1 flex items-center gap-1.5 text-[11px] text-ink-3">
+        <p className="mt-1 flex items-center gap-1.5 text-micro text-ink-3">
           <Icon name="pin" className="size-3.5 text-clay" />
           بيسهّل على العميل يوصلك — بيتعرض في صفحتك العامة، ومش إجباري.
         </p>

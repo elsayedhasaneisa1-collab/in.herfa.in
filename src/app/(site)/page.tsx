@@ -106,7 +106,7 @@ export default async function HomePage() {
               {[
                 { value: `${stats.craftsmen}+`, label: "حرفي ومؤسسة" },
                 { value: `${stats.services}+`, label: "خدمة بأسعار واضحة" },
-                { value: stats.rating ? `${stats.rating}★` : "—", label: "متوسط التقييم" },
+                { value: stats.rating ? String(stats.rating) : "—", label: "متوسط التقييم" },
               ].map((stat) => (
                 <div key={stat.label}>
                   <p className="stat-num text-3xl">{stat.value}</p>
@@ -334,7 +334,7 @@ export default async function HomePage() {
                     <span className="block font-display text-lg font-bold text-sand">
                       {craft.name}
                     </span>
-                    <span className="text-[11px] text-sand/70">حرفيون وشركات معتمدة</span>
+                    <span className="text-micro text-sand/70">حرفيون وشركات معتمدة</span>
                   </div>
                   <span className="grid size-8 shrink-0 place-items-center rounded-full border border-sand/30 bg-sand/10 text-sand backdrop-blur-xs transition-all duration-300 group-hover:-translate-x-1 group-hover:border-clay group-hover:bg-clay">
                     <Icon name="arrowLeft" className="size-4" />
@@ -412,7 +412,7 @@ export default async function HomePage() {
                 className="card card-hover group flex flex-col p-5"
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="inline-flex items-center gap-1.5 rounded-full border border-ink/12 bg-sand-2 py-1 pr-1.5 pl-3 text-[11px] font-semibold text-ink">
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-ink/12 bg-sand-2 py-1 pr-1.5 pl-3 text-micro font-semibold text-ink">
                     <IconBadge
                       name={craftIcon(row.craft)}
                       size="sm"
@@ -625,8 +625,9 @@ export default async function HomePage() {
                     <div className="flex items-center justify-between">
                       <Icon name="quote" className="size-7 text-clay-2" />
                       {row.review.verifiedJob ? (
-                        <span className="rounded-full bg-olive/20 px-2.5 py-0.5 text-[10px] font-bold text-sand">
-                          خدمة مكتملة ✓
+                        <span className="rounded-full bg-olive/20 px-2.5 py-0.5 text-micro font-bold text-sand">
+                          <Icon name="check" className="inline size-3.5" />
+                          خدمة مكتملة
                         </span>
                       ) : null}
                     </div>

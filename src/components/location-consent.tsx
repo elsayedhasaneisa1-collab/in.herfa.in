@@ -69,7 +69,7 @@ export function LocationConsent() {
           </span>
           <div className="min-w-0">
             <p className="font-display text-base leading-tight">شوف الحرفيين الأقرب ليك</p>
-            <p className="mt-0.5 text-[11px] leading-5 text-ink-3">اختياري — بنستخدم موقعك مرة واحدة لترتيب النتائج بالمسافة.</p>
+            <p className="mt-0.5 text-micro leading-5 text-ink-3">اختياري — بنستخدم موقعك مرة واحدة لترتيب النتائج بالمسافة.</p>
           </div>
         </div>
         <div className="mt-3 flex gap-2">

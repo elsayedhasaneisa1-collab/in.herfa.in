@@ -81,7 +81,7 @@ export function CompoundGroupDealBuilder() {
             onChange={(e) => setNeighbors(Number(e.target.value))}
             className="mt-2 h-2 w-full cursor-pointer accent-teal"
           />
-          <div className="mt-1 flex justify-between text-[11px] text-ink-3">
+          <div className="mt-1 flex justify-between text-micro text-ink-3">
             <span>شقتين (10%)</span>
             <span>5 شقق (22%)</span>
             <span>8+ شقق (30%)</span>

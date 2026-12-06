@@ -103,7 +103,7 @@ export async function PaymentMethodsSection() {
     <div className="space-y-6">
       <div>
         <h1 className="text-3xl">إدارة وسائل الدفع</h1>
-        <p className="mt-1 text-[11px] font-semibold uppercase tracking-wide text-ink-3">Payment Methods Management</p>
+        <p className="mt-1 text-micro font-semibold uppercase tracking-wide text-ink-3">Payment Methods Management</p>
         <p className="mt-2 max-w-2xl text-ink-2">
           أرقام المحافظ اللي هيحوّل عليها الحرفيون، وتظهر فقط للحسابات المسجّلة داخل صفحة الدفع.
         </p>
@@ -123,7 +123,7 @@ export async function PaymentMethodsSection() {
                   />
                   {provider.label}
                 </h2>
-                <span className="chip text-[10px]">{rows.length} رقم</span>
+                <span className="chip text-micro">{rows.length} رقم</span>
               </div>
 
               {rows.length ? (
@@ -141,7 +141,7 @@ export async function PaymentMethodsSection() {
                           </p>
                         </div>
                         <span
-                          className={`chip text-[10px] ${row.active ? "border-olive text-olive" : "border-ink/20 text-ink-3"}`}
+                          className={`chip text-micro ${row.active ? "border-olive text-olive" : "border-ink/20 text-ink-3"}`}
                         >
                           {row.active ? "مفعّلة" : "معطّلة"}
                         </span>

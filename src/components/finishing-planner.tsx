@@ -155,7 +155,7 @@ export function ApartmentFinishingPlanner() {
               onChange={(e) => setAreaSqm(Number(e.target.value))}
               className="mt-2 h-2 w-full cursor-pointer accent-clay"
             />
-            <div className="mt-1 flex justify-between text-[11px] text-ink-3">
+            <div className="mt-1 flex justify-between text-micro text-ink-3">
               <span>60 م²</span>
               <span>150 م²</span>
               <span>350 م²</span>
@@ -234,13 +234,13 @@ export function ApartmentFinishingPlanner() {
                 <h3 className="mt-3 text-sm font-bold text-ink">{p.title}</h3>
                 <p className="mt-1 text-xs leading-5 text-ink-3">{p.items}</p>
               </div>
-              <div className="mt-4 flex items-center justify-between border-t border-ink/10 pt-2.5 text-[11px]">
+              <div className="mt-4 flex items-center justify-between border-t border-ink/10 pt-2.5 text-micro">
                 <span className="font-semibold text-ink-2">المدة: {p.days} أيام</span>
                 <Link
                   href={`/craftsmen?craft=${encodeURIComponent(p.key)}`}
                   className="font-bold text-clay hover:underline"
                 >
-                  حرفيو {p.key} ←
+                  حرفيو {p.key} <Icon name="arrowLeft" className="inline size-3.5" />
                 </Link>
               </div>
             </div>
@@ -268,7 +268,7 @@ export function ApartmentFinishingPlanner() {
               <div>
                 <div className="flex items-center justify-between">
                   <IconBadge name={hc.icon} tone={hc.tone} size="md" />
-                  <span className="rounded-full bg-olive/12 px-2.5 py-1 text-[11px] font-bold text-olive">
+                  <span className="rounded-full bg-olive/12 px-2.5 py-1 text-micro font-bold text-olive">
                     توفير ~{hc.save.toLocaleString("ar-EG-u-nu-latn")} ج.م/سنة
                   </span>
                 </div>

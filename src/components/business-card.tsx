@@ -114,7 +114,7 @@ export function BusinessCard({
 
       <div className={`flex h-full min-w-0 flex-col ${compact ? "gap-3 p-4" : "gap-5 p-6"}`}>
         <div className="flex min-w-0 items-center justify-between gap-2">
-          <span className="flex items-center gap-2 text-[11px] font-semibold tracking-wide opacity-80">
+          <span className="flex items-center gap-2 text-micro font-semibold tracking-wide opacity-80">
             <span
               className="grid size-7 place-items-center rounded-full"
               style={{ background: style.accent, color: style.bgStart }}
@@ -125,7 +125,7 @@ export function BusinessCard({
           </span>
           {data.planBadge ? (
             <span
-              className="rounded-full px-2.5 py-1 text-[11px] font-bold"
+              className="rounded-full px-2.5 py-1 text-micro font-bold"
               style={{ background: style.accent, color: style.bgStart }}
             >
               {data.planBadge}
@@ -156,11 +156,11 @@ export function BusinessCard({
             )}
           </div>
           <div className="min-w-0 flex-1">
-            <p className="text-[11px] font-semibold" style={{ color: style.accent }}>
+            <p className="text-micro font-semibold" style={{ color: style.accent }}>
               {data.craft}
             </p>
             <p className="truncate text-lg font-bold leading-tight">{data.name}</p>
-            <p className="truncate text-[11px] opacity-70">
+            <p className="truncate text-micro opacity-70">
               {data.city}
               {data.area ? ` • ${data.area}` : ""}
             </p>
@@ -194,12 +194,12 @@ export function BusinessCard({
         </div>
 
         <p
-          className={`text-[13px] leading-6 opacity-85 ${compact ? "line-clamp-2" : "line-clamp-3"}`}
+          className={`text-xs leading-6 opacity-85 ${compact ? "line-clamp-2" : "line-clamp-3"}`}
         >
           {truncate(tagline, compact ? 70 : 130)}
         </p>
 
-        <div className="mt-auto min-w-0 space-y-2 border-t border-white/15 pt-3 text-[11px] [&>div]:min-w-0 [&>div]:gap-2">
+        <div className="mt-auto min-w-0 space-y-2 border-t border-white/15 pt-3 text-micro [&>div]:min-w-0 [&>div]:gap-2">
           <div className="flex items-center justify-between">
             {style.showPhone && data.phone ? (
               <span className="flex items-center gap-1.5 opacity-90" dir="ltr">

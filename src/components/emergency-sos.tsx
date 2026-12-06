@@ -94,7 +94,7 @@ export function EmergencySosDispatcher({ list }: { list: CraftsmanWithPlan[] }) 
                 )}
                 <div className="min-w-0">
                   <p className="truncate text-sm font-bold">{item.title}</p>
-                  <p className={`text-[11px] ${active ? "text-white/80" : "text-ink-3"}`}>
+                  <p className={`text-micro ${active ? "text-white/80" : "text-ink-3"}`}>
                     {item.key} • استجابة فورية
                   </p>
                 </div>
@@ -144,7 +144,7 @@ export function EmergencySosDispatcher({ list }: { list: CraftsmanWithPlan[] }) 
       <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
         {displayList.map((c) => (
           <div key={c.id} className="relative">
-            <span className="absolute -top-2.5 right-4 z-10 inline-flex items-center gap-1 rounded-full bg-clay px-3 py-1 text-[11px] font-bold text-white shadow-soft">
+            <span className="absolute -top-2.5 right-4 z-10 inline-flex items-center gap-1 rounded-full bg-clay px-3 py-1 text-micro font-bold text-white shadow-soft">
               <Icon name="zap" className="size-3.5" />
               استجابة ~{c.responseMinutes} دقيقة
             </span>

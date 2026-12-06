@@ -64,7 +64,7 @@ export default async function ChallengePage() {
                 {c.craft} • {c.city}
               </p>
               <div className="mt-3 flex items-center gap-2 rounded-full bg-clay/10 px-3 py-1 text-xs font-bold text-clay">
-                <span>{(c.ratingTenths / 10).toFixed(1)} ★</span>
+                <span className="inline-flex items-center gap-1">{(c.ratingTenths / 10).toFixed(1)} <Icon name="star" className="inline size-3.5 text-gold" filled /></span>
                 <span>•</span>
                 <span>{c.jobsDone} عمل مكتمل</span>
               </div>
@@ -107,7 +107,7 @@ export default async function ChallengePage() {
                     </td>
                     <td className="p-3.5 text-ink-2">{c.craft}</td>
                     <td className="p-3.5 font-semibold text-gold">
-                      {(c.ratingTenths / 10).toFixed(1)} ★
+                      {(c.ratingTenths / 10).toFixed(1)} <Icon name="star" className="inline size-3.5 text-gold" filled />
                     </td>
                     <td className="p-3.5">{c.jobsDone}</td>
                     <td className="min-w-44 p-3.5">

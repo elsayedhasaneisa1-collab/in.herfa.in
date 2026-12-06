@@ -129,7 +129,7 @@ html[data-theme="dark"] .grain::after {
     circle,
     rgba(229, 107, 78, 0.28) 0%,
     rgba(14, 12, 10, 0.45) 52%,
-    rgba(240, 179, 75, 0.35) 68%,
+    color-mix(in oklab, var(--color-gold) 35%, transparent) 68%,
     transparent 74%
   );
   box-shadow: 0 0 80px 16px rgba(229, 107, 78, 0.35);
@@ -138,12 +138,12 @@ html[data-theme="dark"] .grain::after {
 .theme-sphere-orb[data-target-theme="light"] {
   background: radial-gradient(
     circle,
-    rgba(240, 179, 75, 0.32) 0%,
+    color-mix(in oklab, var(--color-gold) 32%, transparent) 0%,
     rgba(247, 242, 232, 0.45) 52%,
-    rgba(200, 85, 61, 0.3) 68%,
+    color-mix(in oklab, var(--color-clay) 30%, transparent) 68%,
     transparent 74%
   );
-  box-shadow: 0 0 80px 16px rgba(240, 179, 75, 0.4);
+  box-shadow: 0 0 80px 16px color-mix(in oklab, var(--color-gold) 40%, transparent);
 }
 
 @keyframes sphere-orb-wave {
@@ -201,14 +201,20 @@ html[data-theme="dark"] .grain::after {
 
 @keyframes pulse-ring {
   0% {
-    box-shadow: 0 0 0 0 rgba(200, 85, 61, 0.45);
+    box-shadow: 0 0 0 0 rgba(184, 74, 50, 0.45);
   }
   70% {
-    box-shadow: 0 0 0 16px rgba(200, 85, 61, 0);
+    box-shadow: 0 0 0 16px rgba(184, 74, 50, 0);
   }
   100% {
-    box-shadow: 0 0 0 0 rgba(200, 85, 61, 0);
+    box-shadow: 0 0 0 0 rgba(184, 74, 50, 0);
   }
+}
+
+/* DESIGN.md › typography.micro — chips, badges, table metadata, timestamps. */
+@utility text-micro {
+  font-size: 0.6875rem; /* 11px */
+  line-height: 1.6;
 }
 
 @layer base {
@@ -420,13 +426,13 @@ html[data-theme="dark"] .grain::after {
 
   .input:focus {
     border-color: var(--color-clay);
-    box-shadow: 0 0 0 3px rgba(200, 85, 61, 0.14);
+    box-shadow: 0 0 0 3px rgba(184, 74, 50, 0.14);
     outline: none;
   }
 
   .label {
     display: block;
-    font-size: 0.85rem;
+    font-size: 0.8rem;
     font-weight: 700;
     line-height: 1.7;
     letter-spacing: normal;

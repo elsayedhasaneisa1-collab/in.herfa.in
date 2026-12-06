@@ -196,7 +196,7 @@ export function PushToggleView({
         </span>
         <div className="min-w-0">
           <p className="text-xs font-bold">إشعارات الهاتف (Push)</p>
-          <p className="text-[11px] leading-5 text-ink-3 [overflow-wrap:anywhere]">{error || HINT[state]}</p>
+          <p className="text-micro leading-5 text-ink-3 [overflow-wrap:anywhere]">{error || HINT[state]}</p>
         </div>
       </div>
       {actionable ? (

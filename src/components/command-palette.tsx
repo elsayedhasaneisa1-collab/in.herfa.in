@@ -183,7 +183,7 @@ export function CommandPalette() {
       >
         <Icon name="search" className="size-4 text-clay transition-transform group-hover:scale-110" />
         <span className="hidden sm:inline">بحث ذكي</span>
-        <kbd className="hidden rounded-md border border-ink/15 bg-sand-2 px-1.5 py-0.5 font-sans text-[10px] font-bold text-ink-3 md:inline-block">
+        <kbd className="hidden rounded-md border border-ink/15 bg-sand-2 px-1.5 py-0.5 font-sans text-micro font-bold text-ink-3 md:inline-block">
           ⌘K
         </kbd>
       </button>
@@ -230,7 +230,7 @@ export function CommandPalette() {
               <button
                 type="button"
                 onClick={() => setOpen(false)}
-                className="rounded-lg border border-ink/15 bg-sand-2 px-2 py-1 text-[11px] font-bold text-ink-3 hover:text-ink"
+                className="rounded-lg border border-ink/15 bg-sand-2 px-2 py-1 text-micro font-bold text-ink-3 hover:text-ink"
               >
                 ESC
               </button>
@@ -308,7 +308,7 @@ export function CommandPalette() {
                         <IconBadge name={act.icon} tone={act.tone} size="md" />
                         <div className="min-w-0 flex-1">
                           <p className="truncate text-sm font-bold text-ink">{act.label}</p>
-                          <p className="truncate text-[11px] text-ink-3">{act.sub}</p>
+                          <p className="truncate text-micro text-ink-3">{act.sub}</p>
                         </div>
                         <Icon name="arrowLeft" className="size-4 shrink-0 text-ink-3" />
                       </button>

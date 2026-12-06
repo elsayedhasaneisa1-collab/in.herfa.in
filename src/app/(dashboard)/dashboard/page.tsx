@@ -106,7 +106,7 @@ export default async function DashboardPage({
                 className="card p-5"
                 href={`/dashboard/${l.href}`}
               >
-                {l.title} ←
+                {l.title} <Icon name="arrowLeft" className="inline size-3.5" />
               </Link>
             ))}
         </div>
@@ -428,7 +428,7 @@ export default async function DashboardPage({
                   </p>
                 </div>
                 <span
-                  className={`chip shrink-0 text-[11px] ${
+                  className={`chip shrink-0 text-micro ${
                     lead.status === "new"
                       ? "border-clay/40 bg-clay/10 text-clay"
                       : lead.status === "done"

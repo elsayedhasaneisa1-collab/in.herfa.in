@@ -101,7 +101,7 @@ export default async function ComparePage({
                 >
                   <IconBadge name={rec.icon} tone={rec.tone} size="md" />
                   <div className="min-w-0">
-                    <span className="text-[11px] font-bold text-clay">{rec.badge}</span>
+                    <span className="text-micro font-bold text-clay">{rec.badge}</span>
                     <p className="truncate font-display text-lg font-bold text-ink">
                       {rec.winner.name}
                     </p>
@@ -140,7 +140,7 @@ export default async function ComparePage({
                             <p className="text-xs font-normal text-ink-3">
                               {c.craft} • {c.city}
                             </p>
-                            <span className="mt-1 inline-flex items-center gap-1 rounded-full bg-olive/12 px-2 py-0.5 text-[10px] font-bold text-olive">
+                            <span className="mt-1 inline-flex items-center gap-1 rounded-full bg-olive/12 px-2 py-0.5 text-micro font-bold text-olive">
                               توافق {score}%
                             </span>
                           </div>
@@ -157,7 +157,7 @@ export default async function ComparePage({
                     <td key={c.id} className="p-4 font-display text-lg text-clay">
                       {c.priceFrom.toLocaleString("ar-EG-u-nu-latn")} ج.م
                       {c.id === lowestPriceId ? (
-                        <span className="ms-2 rounded-full bg-clay/12 px-2 py-0.5 font-sans text-[10px] font-bold text-clay">
+                        <span className="ms-2 rounded-full bg-clay/12 px-2 py-0.5 font-sans text-micro font-bold text-clay">
                           الأوفر
                         </span>
                       ) : null}

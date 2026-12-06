@@ -42,11 +42,11 @@ export function QuoteCompare({ quotes }: { quotes: QuoteRowView[] }) {
               </td>
               <td className={`p-3 font-bold ${q.quote.price === cheapest ? "text-olive" : "text-clay"}`}>
                 {q.quote.price.toLocaleString("ar-EG-u-nu-latn")} ج.م
-                {q.quote.price === cheapest ? <span className="ms-1 text-[10px]">الأقل</span> : null}
+                {q.quote.price === cheapest ? <span className="ms-1 text-micro">الأقل</span> : null}
               </td>
               <td className="p-3">{q.quote.duration || "حسب الاتفاق"}</td>
               <td className={`p-3 ${q.craftsmanRating === bestRated ? "font-bold text-olive" : ""}`}>
-                {(q.craftsmanRating / 10).toFixed(1)} ★
+                <span className="inline-flex items-center gap-1">{(q.craftsmanRating / 10).toFixed(1)} <Icon name="star" className="inline size-3.5 text-gold" filled /></span>
               </td>
               <td className="p-3">{q.craftsmanYears} سنة</td>
               <td className="p-3">{q.quote.includesMaterials ? "شامل" : "مصنعية"}</td>

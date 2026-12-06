@@ -45,9 +45,10 @@ export function NearestButton() {
         className={`btn px-4 py-2 text-xs ${active ? "btn-clay" : "btn-outline"}`}
       >
         <Icon name="compass" className="size-4" />
-        {busy ? "جاري تحديد موقعك..." : active ? "مرتب بالأقرب لموقعك ✓" : "أقرب الحرفيين ليا"}
+        {busy ? "جاري تحديد موقعك…" : active ? "مرتب بالأقرب لموقعك" : "أقرب الحرفيين ليا"}
+        {active && !busy ? <Icon name="check" className="size-4" /> : null}
       </button>
-      {error ? <span className="mt-1 text-[11px] text-clay">{error}</span> : null}
+      {error ? <span className="mt-1 text-micro text-clay">{error}</span> : null}
     </div>
   );
 }

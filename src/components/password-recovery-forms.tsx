@@ -59,7 +59,7 @@ export function ResetPasswordForm({ token }: { token: string }) {
           required
         />
       </label>
-      <p className="text-[11px] text-ink-3">8 حروف على الأقل، وتشمل حروف وأرقام.</p>
+      <p className="text-micro text-ink-3">8 حروف على الأقل، وتشمل حروف وأرقام.</p>
       {state.success ? (
         <div className="rounded-xl bg-olive/10 p-3 text-sm text-olive">
           {state.success}{" "}

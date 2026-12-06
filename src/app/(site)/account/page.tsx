@@ -103,7 +103,7 @@ export default async function CustomerAccountPage() {
                   {req.isGroup ? ` • جماعي (${req.groupCount})` : ""}
                 </p>
                 {req.bookingAt ? (
-                  <p className="mt-2 inline-flex items-center gap-1 rounded-full bg-olive/10 px-3 py-1 text-[11px] font-bold text-olive">
+                  <p className="mt-2 inline-flex items-center gap-1 rounded-full bg-olive/10 px-3 py-1 text-micro font-bold text-olive">
                     <Icon name="calendar" className="size-3.5" />
                     موعد الزيارة: <span dir="ltr">{req.bookingAt}</span>
                   </p>
@@ -142,7 +142,7 @@ export default async function CustomerAccountPage() {
                             {q.craftsmanName}
                           </Link>
                           <p className="text-xs text-ink-3">
-                            {(q.craftsmanRating / 10).toFixed(1)} ★ • خبرة {q.craftsmanYears} سنة •{" "}
+                            {(q.craftsmanRating / 10).toFixed(1)} <Icon name="star" className="inline size-3.5 text-gold" filled /> • خبرة {q.craftsmanYears} سنة •{" "}
                             {q.quote.duration || "حسب الاتفاق"}
                           </p>
                         </div>
@@ -170,7 +170,7 @@ export default async function CustomerAccountPage() {
                         </form>
                       ) : q.quote.status === "accepted" ? (
                         <p className="mt-2 text-xs font-bold text-olive">
-                          تم اختيار هذا العرض ✓ — موبايل الحرفي:{" "}
+                          <Icon name="check" className="inline size-3.5" /> تم اختيار هذا العرض — موبايل الحرفي:{" "}
                           <a href={`tel:${q.craftsmanPhone}`} dir="ltr" className="underline">
                             {q.craftsmanPhone}
                           </a>
@@ -246,7 +246,7 @@ export default async function CustomerAccountPage() {
                 >
                   <p className="font-semibold">{n.title}</p>
                   {n.body ? <p className="mt-1 text-xs text-ink-2">{n.body}</p> : null}
-                  <p className="mt-1 text-[10px] text-ink-3">{timeAgo(n.createdAt)}</p>
+                  <p className="mt-1 text-micro text-ink-3">{timeAgo(n.createdAt)}</p>
                 </li>
               ))}
               {!notifications.length ? <li className="text-sm text-ink-3">مفيش إشعارات.</li> : null}
@@ -262,7 +262,7 @@ export default async function CustomerAccountPage() {
                     <Link href={`/craftsmen/${row.craftsmanSlug}`} className="font-semibold hover:text-clay">
                       {row.craftsmanName}
                     </Link>
-                    <span className="chip text-[10px]">
+                    <span className="chip text-micro">
                       {row.lead.status === "new"
                         ? "جديد"
                         : row.lead.status === "contacted"
@@ -286,10 +286,10 @@ export default async function CustomerAccountPage() {
           {history.map((h) => (
             <div key={h.id} className="card p-5">
               <div className="flex items-center justify-between gap-2">
-                <span className="chip text-[11px]" dir="ltr">
+                <span className="chip text-micro" dir="ltr">
                   {h.trackingCode}
                 </span>
-                <span className={`chip text-[11px] ${REQUEST_STATUS_MAP[h.status]?.tone ?? ""}`}>
+                <span className={`chip text-micro ${REQUEST_STATUS_MAP[h.status]?.tone ?? ""}`}>
                   {REQUEST_STATUS_MAP[h.status]?.label}
                 </span>
               </div>

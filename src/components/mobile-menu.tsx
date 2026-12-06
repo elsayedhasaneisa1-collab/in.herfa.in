@@ -176,7 +176,7 @@ export function MobileMenu({
           </form>
 
           {/* nav */}
-          <p {...stagger()} className={`drawer-item mb-1.5 mt-5 px-1 text-[11px] font-bold text-ink-3 ${open ? "is-in" : ""}`}>
+          <p {...stagger()} className={`drawer-item mb-1.5 mt-5 px-1 text-micro font-bold text-ink-3 ${open ? "is-in" : ""}`}>
             تصفّح
           </p>
           <nav className="grid gap-1">
@@ -205,7 +205,7 @@ export function MobileMenu({
           </nav>
 
           {/* quick actions */}
-          <p {...stagger()} className={`drawer-item mb-2 mt-5 px-1 text-[11px] font-bold text-ink-3 ${open ? "is-in" : ""}`}>
+          <p {...stagger()} className={`drawer-item mb-2 mt-5 px-1 text-micro font-bold text-ink-3 ${open ? "is-in" : ""}`}>
             اختصارات
           </p>
           <div className="grid grid-cols-2 gap-2">
@@ -273,7 +273,7 @@ export function MobileMenu({
           <span className="hamburger-line top-1/2 -translate-y-1/2" />
           <span className="hamburger-line bottom-0" />
         </span>
-        <span className="hidden text-[13px] font-semibold text-ink-2 lg:inline">القائمة</span>
+        <span className="hidden text-xs font-semibold text-ink-2 lg:inline">القائمة</span>
       </button>
       {portalReady && drawer ? createPortal(drawer, document.body) : null}
     </div>

@@ -119,7 +119,7 @@ export function SectionSlider({
           ))}
         </div>
         <div className="mt-2 flex items-center justify-between gap-3">
-          <span className="text-[11px] text-ink-3">
+          <span className="text-micro text-ink-3">
             {active + 1} / {panels.length} — اسحب يمين أو شمال
           </span>
           <span className="flex items-center gap-1">

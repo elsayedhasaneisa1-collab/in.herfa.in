@@ -173,7 +173,8 @@ export function DigitalWarrantyCertificate({ data }: { data: WarrantyData }) {
           className="btn btn-clay px-4 py-2.5 text-xs"
         >
           <Icon name="download" className="size-4" />
-          {busy ? "جاري إصدار الشهادة..." : done ? "تم تحميل الشهادة ✓" : "تحميل شهادة الضمان PNG"}
+          {busy ? "جاري إصدار الشهادة…" : done ? "تم تحميل الشهادة" : "تحميل شهادة الضمان PNG"}
+          {done && !busy ? <Icon name="check" className="size-4" /> : null}
         </button>
       </div>
 
@@ -278,7 +279,7 @@ export function OrderQuickActionsPanel({
             key={tpl}
             type="button"
             onClick={() => addQuickNote(tpl)}
-            className="chip text-[11px] hover:border-clay hover:text-clay"
+            className="chip text-micro hover:border-clay hover:text-clay"
           >
             + {tpl}
           </button>
@@ -293,7 +294,7 @@ export function OrderQuickActionsPanel({
               <span className="font-bold text-clay">{n.sender}: </span>
               <span className="text-ink-2">{n.text}</span>
             </div>
-            <span className="shrink-0 text-[10px] text-ink-3">{n.time}</span>
+            <span className="shrink-0 text-micro text-ink-3">{n.time}</span>
           </div>
         ))}
       </div>

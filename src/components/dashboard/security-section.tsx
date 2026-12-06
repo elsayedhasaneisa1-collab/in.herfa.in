@@ -129,7 +129,7 @@ export async function SecuritySection() {
         <section className="card min-w-0 overflow-hidden">
           <header className="flex items-center justify-between border-b border-ink/10 p-4">
             <h2 className="text-lg font-bold">آخر الأحداث الأمنية</h2>
-            <span className="chip text-[10px]">{events.length}</span>
+            <span className="chip text-micro">{events.length}</span>
           </header>
           <ul className="divide-y divide-ink/10">
             {events.map((event) => (
@@ -141,7 +141,7 @@ export async function SecuritySection() {
                   </p>
                 </div>
                 <div className="shrink-0 text-end">
-                  <span className={`chip text-[10px] ${SEVERITY_STYLE[event.severity] ?? ""}`}>
+                  <span className={`chip text-micro ${SEVERITY_STYLE[event.severity] ?? ""}`}>
                     {event.severity === "critical" ? "حرج" : event.severity === "warning" ? "تحذير" : "معلومة"}
                   </span>
                   <p className="mt-1 text-xs text-ink-3">{timeAgo(event.createdAt)}</p>
@@ -162,7 +162,7 @@ export async function SecuritySection() {
                   <div className="flex min-w-0 items-center justify-between gap-2">
                     <span className="min-w-0 truncate font-medium" dir="ltr">{session.ip || "جهاز غير معروف"}</span>
                     {session.id === token ? (
-                      <span className="chip shrink-0 text-[10px] border-olive text-olive">هذا الجهاز</span>
+                      <span className="chip shrink-0 text-micro border-olive text-olive">هذا الجهاز</span>
                     ) : null}
                   </div>
                   <p className="mt-1 truncate text-xs text-ink-3" dir="ltr">

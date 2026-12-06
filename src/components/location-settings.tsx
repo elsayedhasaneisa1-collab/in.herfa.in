@@ -98,7 +98,7 @@ export function LocationSettings({
               <Icon name="pin" className="size-4" />
               {busy ? "جاري التحديد..." : "استخدم موقعي الحالي"}
             </button>
-            <span className="chip text-[11px]" dir="ltr">
+            <span className="chip text-micro" dir="ltr">
               {pin.lat.toFixed(4)}, {pin.lng.toFixed(4)}
             </span>
           </div>
@@ -172,7 +172,8 @@ export function LocationSettings({
 
       <button type="submit" className="btn btn-primary">
         <Icon name="check" className="size-4" strokeWidth={2.4} />
-        {saved ? "تم الحفظ ✓" : "حفظ الموقع ومناطق الخدمة"}
+        {saved ? "تم الحفظ" : "حفظ الموقع ومناطق الخدمة"}
+        {saved ? <Icon name="check" className="size-4" /> : null}
       </button>
     </form>
   );

@@ -144,7 +144,7 @@ export function MaterialsSmartTools() {
                 <span className="font-display text-base font-bold text-ink">{item.value}</span>
               </div>
               <p className="mt-2 text-xs font-bold text-ink">{item.label}</p>
-              <p className="mt-0.5 text-[10px] text-ink-3">{item.sub}</p>
+              <p className="mt-0.5 text-micro text-ink-3">{item.sub}</p>
             </div>
           ))}
         </div>
@@ -194,7 +194,7 @@ export function MaterialsSmartTools() {
             style={{ backgroundColor: woodFinish.hex }}
           />
 
-          <div className="absolute left-3 top-5 rounded-full bg-ink/80 px-3 py-1 text-[11px] font-bold text-sand backdrop-blur-xs">
+          <div className="absolute left-3 top-5 rounded-full bg-ink/80 px-3 py-1 text-micro font-bold text-sand backdrop-blur-xs">
             {wallColor.name} ({wallColor.code}) + {woodFinish.name}
           </div>
         </div>
@@ -233,7 +233,7 @@ export function MaterialsSmartTools() {
                 key={w.name}
                 type="button"
                 onClick={() => setWoodFinish(w)}
-                className={`flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold ${
+                className={`flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-micro font-semibold ${
                   woodFinish.name === w.name
                     ? "border-clay bg-clay/10 text-clay"
                     : "border-ink/12 text-ink-2"
@@ -251,7 +251,7 @@ export function MaterialsSmartTools() {
             href={`/craftsmen?craft=${encodeURIComponent("دهان وديكور")}`}
             className="text-xs font-bold text-clay hover:underline"
           >
-            اطلب نقاش بهذا اللون ←
+            اطلب نقاش بهذا اللون <Icon name="arrowLeft" className="inline size-3.5" />
           </Link>
         </div>
       </div>

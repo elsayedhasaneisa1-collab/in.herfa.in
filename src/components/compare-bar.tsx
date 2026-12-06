@@ -63,14 +63,15 @@ export function CompareToggle({
       type="button"
       onClick={toggle}
       aria-pressed={selected}
-      className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-semibold transition-colors ${
+      className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-micro font-semibold transition-colors ${
         selected
           ? "border-ink bg-ink text-sand"
           : "border-ink/15 bg-[#fffdf8] text-ink-2 hover:border-clay hover:text-clay"
       } ${className}`}
     >
       <Icon name="scale" className="size-3.5" />
-      {selected ? "في المقارنة ✓" : "قارن"}
+      {selected ? "في المقارنة" : "قارن"}
+      {selected ? <Icon name="check" className="size-4" /> : null}
     </button>
   );
 }

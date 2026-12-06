@@ -121,7 +121,7 @@ export default async function TrackRequestPage({
               </p>
 
               {/* status timeline */}
-              <ol className="mt-4 flex flex-wrap items-center gap-2 text-[11px] font-semibold">
+              <ol className="mt-4 flex flex-wrap items-center gap-2 text-micro font-semibold">
                 {["open", "quoted", "accepted", "in_progress", "completed"].map(
                   (step, i, arr) => {
                     const order = [
@@ -178,7 +178,7 @@ export default async function TrackRequestPage({
                       />
                     ))}
                   </div>
-                  <p className="inline-flex items-center gap-1.5 rounded-full border border-teal/30 bg-teal/10 px-3 py-1 text-[11px] font-semibold text-teal">
+                  <p className="inline-flex items-center gap-1.5 rounded-full border border-teal/30 bg-teal/10 px-3 py-1 text-micro font-semibold text-teal">
                     <Icon name="lock" className="size-3.5" />
                     حماية الخصوصية: صور المشكلة تُحذف تلقائياً من السيرفر بعد
                     انتهاء صلاحيتها
@@ -337,7 +337,7 @@ export default async function TrackRequestPage({
                             ) : null}
                           </Link>
                           <p className="text-xs text-ink-3">
-                            {(q.craftsmanRating / 10).toFixed(1)} ★ • خبرة{" "}
+                            {(q.craftsmanRating / 10).toFixed(1)} <Icon name="star" className="inline size-3.5 text-gold" filled /> • خبرة{" "}
                             {q.craftsmanYears} سنة
                           </p>
                         </div>
@@ -411,7 +411,7 @@ export default async function TrackRequestPage({
                       </form>
                     ) : q.quote.status === "accepted" ? (
                       <div className="mt-3 flex flex-wrap items-center gap-3 text-xs font-bold text-olive">
-                        <span>تم اختيار هذا العرض ✓</span>
+                        <span className="inline-flex items-center gap-1"><Icon name="check" className="inline size-3.5" /> تم اختيار هذا العرض</span>
                         <a
                           href={`tel:${q.craftsmanPhone}`}
                           dir="ltr"

@@ -130,7 +130,7 @@ export function NearbyMap({
         </button>
       </div>
 
-      <p className="absolute bottom-3 right-3 rounded-full bg-ink/80 px-3 py-1 text-[11px] text-sand/80">
+      <p className="absolute bottom-3 right-3 rounded-full bg-ink/80 px-3 py-1 text-micro text-sand/80">
         مواقع تقريبية فقط (~1 كم) حفاظاً على الخصوصية
       </p>
 
@@ -140,7 +140,7 @@ export function NearbyMap({
             <div>
               <p className="font-display text-lg leading-tight">{selected.name}</p>
               <p className="text-xs text-ink-3">
-                {selected.craft} • {(selected.ratingTenths / 10).toFixed(1)} ★
+                {selected.craft} • {(selected.ratingTenths / 10).toFixed(1)} <Icon name="star" className="inline size-3.5 text-gold" filled />
                 {typeof selected.distanceKm === "number" ? ` • ${selected.distanceKm} كم` : ""}
               </p>
             </div>

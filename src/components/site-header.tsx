@@ -36,7 +36,7 @@ export async function SiteHeader() {
         <div className="overflow-hidden border-b border-sand/10 bg-ink py-2 text-sand">
           <div className="marquee-track">
             {[0, 1].map((dup) => (
-              <div key={dup} className="flex shrink-0 items-center gap-7 px-4 text-[13px]">
+              <div key={dup} className="flex shrink-0 items-center gap-7 px-4 text-xs">
                 {CRAFTS.slice(0, 0).map((craft) => (
                   <Link
                     key={`${dup}-${craft.key}`}

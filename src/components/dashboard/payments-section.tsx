@@ -57,8 +57,8 @@ export async function PaymentsSection({ status = "pending", page = 1 }: { status
                   <div>
                     <div className="flex flex-wrap items-center gap-2">
                       <h2 className="text-lg font-bold">{userName}</h2>
-                      <span className={`chip text-[10px] ${meta.tone}`}>{meta.label}</span>
-                      <span className="chip text-[10px]">#{payment.id}</span>
+                      <span className={`chip text-micro ${meta.tone}`}>{meta.label}</span>
+                      <span className="chip text-micro">#{payment.id}</span>
                     </div>
                     <p className="text-xs text-ink-3" dir="ltr">
                       {userEmail}
@@ -110,7 +110,7 @@ export async function PaymentsSection({ status = "pending", page = 1 }: { status
                         className="h-40 w-full object-cover transition-transform group-hover:scale-[1.02]"
                       />
                     </a>
-                    <p className="mt-1 text-[11px] text-ink-3">اضغط على الإيصال لعرضه بالحجم الكامل.</p>
+                    <p className="mt-1 text-micro text-ink-3">اضغط على الإيصال لعرضه بالحجم الكامل.</p>
                   </div>
                 </div>
 

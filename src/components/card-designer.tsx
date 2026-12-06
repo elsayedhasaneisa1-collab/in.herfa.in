@@ -58,7 +58,8 @@ export function CardDesigner({ data, style }: { data: CardData; style: CardStyle
             className="btn btn-primary w-full"
           >
             <Icon name="check" className="size-4" strokeWidth={2.4} />
-            {saved ? "تم الحفظ ✓" : "احفظ التصميم"}
+            {saved ? "تم الحفظ" : "احفظ التصميم"}
+            {saved ? <Icon name="check" className="size-4" /> : null}
           </button>
         </form>
       </div>

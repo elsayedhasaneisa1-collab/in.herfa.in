@@ -224,14 +224,14 @@ export default async function CraftsmanPage({ params }: { params: Params }) {
                 <div className="flex flex-wrap items-center gap-2">
                   <h1 className="text-3xl sm:text-4xl">{craftsman.name}</h1>
                   {craftsman.verified ? (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-ink px-2.5 py-1 text-[11px] font-semibold text-sand">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-ink px-2.5 py-1 text-micro font-semibold text-sand">
                       <Icon name="shield" className="size-3.5 text-clay-2" />
                       موثّق
                     </span>
                   ) : null}
                   {isOwnerView ? (
                     <span
-                      className="rounded-full px-2.5 py-1 text-[11px] font-bold"
+                      className="rounded-full px-2.5 py-1 text-micro font-bold"
                       title="الباقة تظهر لك أنت فقط — الزوار لا يرونها"
                       style={{
                         background: craftsman.planAccent,
@@ -402,7 +402,7 @@ export default async function CraftsmanPage({ params }: { params: Params }) {
                   </span>
                   <div className="min-w-0">
                     <p className="text-xs font-bold text-ink">{trust.title}</p>
-                    <p className="mt-0.5 text-[11px] leading-5 text-ink-3">{trust.sub}</p>
+                    <p className="mt-0.5 text-micro leading-5 text-ink-3">{trust.sub}</p>
                   </div>
                 </div>
               ))}
@@ -417,14 +417,14 @@ export default async function CraftsmanPage({ params }: { params: Params }) {
                   </span>
                   <div className="flex flex-wrap gap-2">
                     <span
-                      className={`chip text-[11px] ${
+                      className={`chip text-micro ${
                         avail.availableNow ? "border-olive/40 text-olive" : "border-clay/40 text-clay"
                       }`}
                     >
                       {avail.availableNow ? "متاح لاستقبال الطلبات اليوم" : "مشغول حالياً"}
                     </span>
                     {avail.emergency24h ? (
-                      <span className="chip border-clay/40 bg-clay/10 text-[11px] text-clay">
+                      <span className="chip border-clay/40 bg-clay/10 text-micro text-clay">
                         طوارئ 24 ساعة
                       </span>
                     ) : null}
@@ -460,12 +460,12 @@ export default async function CraftsmanPage({ params }: { params: Params }) {
                   </div>
                   <div className="mt-2 flex flex-wrap gap-2">
                     {service.discountPercent > 0 ? (
-                      <span className="chip border-clay/40 bg-clay/10 text-[10px] text-clay">
+                      <span className="chip border-clay/40 bg-clay/10 text-micro text-clay">
                         <Icon name="tag" className="size-3" /> خصم {service.discountPercent}%
                       </span>
                     ) : null}
                     {service.warrantyMonths > 0 ? (
-                      <span className="chip border-olive/40 bg-olive/10 text-[10px] text-olive">
+                      <span className="chip border-olive/40 bg-olive/10 text-micro text-olive">
                         <Icon name="shield" className="size-3" /> ضمان {service.warrantyMonths} شهر
                       </span>
                     ) : null}
@@ -534,7 +534,7 @@ export default async function CraftsmanPage({ params }: { params: Params }) {
                             <img src={s.url} alt="" className="h-full w-full object-cover" loading="lazy" />
                           )}
                         </div>
-                        <p className="mt-1 truncate text-[11px] text-ink-3">{s.caption || "من يوميات الشغل"}</p>
+                        <p className="mt-1 truncate text-micro text-ink-3">{s.caption || "من يوميات الشغل"}</p>
                       </div>
                     ))}
                   </div>
@@ -595,8 +595,9 @@ export default async function CraftsmanPage({ params }: { params: Params }) {
                         <p className="flex flex-wrap items-center gap-2 font-semibold">
                           {review.authorName}
                           {review.verifiedJob ? (
-                            <span className="chip border-olive/40 bg-olive/10 text-[10px] text-olive">
-                              تجربة مكتملة موثّقة ✓
+                            <span className="chip border-olive/40 bg-olive/10 text-micro text-olive">
+                              <Icon name="check" className="inline size-3.5" />
+                              تجربة مكتملة موثّقة
                             </span>
                           ) : null}
                         </p>
@@ -658,7 +659,7 @@ export default async function CraftsmanPage({ params }: { params: Params }) {
           <div className="card p-6">
             <div className="flex items-center justify-between">
               <h2 className="text-xl">بطاقة الحرفي</h2>
-              <span className="chip text-[11px]">PNG</span>
+              <span className="chip text-micro">PNG</span>
             </div>
             <p className="mt-1 text-sm text-ink-3">
               نزّل البطاقة وشاركها على واتساب وفيسبوك وتيك توك.

@@ -20,7 +20,8 @@ export function CopyProfileLink({ slug }: { slug: string }) {
   return (
     <button type="button" onClick={copy} className="btn btn-outline px-3 py-2 text-xs">
       <Icon name={copied ? "check" : "share"} className="size-4 text-clay" />
-      {copied ? "تم نسخ الرابط ✓" : "نسخ رابط ملفي"}
+      {copied ? "تم نسخ الرابط" : "نسخ رابط ملفي"}
+      {copied ? <Icon name="check" className="size-4" /> : null}
     </button>
   );
 }

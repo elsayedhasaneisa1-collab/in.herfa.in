@@ -23,7 +23,7 @@ export function AdBanner({ ad }: { ad: AdRow }) {
 
           <div>
             <div className="flex flex-wrap items-center gap-2">
-              <span className="chip border-gold/40 bg-gold/15 text-[10px] font-bold">
+              <span className="chip border-gold/40 bg-gold/15 text-micro font-bold">
                 <Icon name="megaphone" className="size-3 text-clay" />
                 {ad.badge || "إعلان مموّل"}
               </span>

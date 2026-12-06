@@ -447,7 +447,7 @@ async function ProfileSection() {
             </div>
           </div>
           {craftsman.verified ? (
-            <span className="chip border-olive/40 bg-olive/10 text-olive">موثّق ✓</span>
+            <span className="chip border-olive/40 bg-olive/10 text-olive"><Icon name="check" className="inline size-3.5" /> موثّق</span>
           ) : latestVerif?.status === "pending" ? (
             <span className="chip border-gold/40 bg-gold/15">طلبك قيد المراجعة</span>
           ) : null}
@@ -490,7 +490,7 @@ async function ProfileSection() {
               <p className="mt-1.5 truncate text-xs font-semibold">{item.caption || (item.mediaType === "video" ? "فيديو" : "صورة عمل")}</p>
               <form action={deleteGalleryItemAction} className="mt-1">
                 <input type="hidden" name="id" value={item.id} />
-                <button type="submit" className="text-[11px] font-semibold text-clay hover:underline">
+                <button type="submit" className="text-micro font-semibold text-clay hover:underline">
                   حذف
                 </button>
               </form>
@@ -599,7 +599,7 @@ async function MarketSection() {
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="chip text-xs">{req.craft}</span>
                   {sameSpecialty ? (
-                    <span className="chip border-clay/40 bg-clay/10 text-[11px] text-clay">
+                    <span className="chip border-clay/40 bg-clay/10 text-micro text-clay">
                       يطابق تخصصك
                     </span>
                   ) : null}
@@ -629,7 +629,8 @@ async function MarketSection() {
 
               {alreadyQuoted ? (
                 <p className="mt-4 inline-block rounded-full bg-olive/10 px-4 py-1.5 text-xs font-bold text-olive">
-                  قدّمت عرض سعر على هذا الطلب ✓
+                  <Icon name="check" className="inline size-3.5" />
+                  قدّمت عرض سعر على هذا الطلب
                 </p>
               ) : (
                 <form action={submitQuoteAction} className="mt-5 grid gap-3 rounded-2xl border border-ink/10 bg-sand-2 p-4 sm:grid-cols-3">
@@ -671,7 +672,7 @@ async function MarketSection() {
               <div className="text-left">
                 <p className="font-display text-xl text-clay">{quote.price.toLocaleString("ar-EG-u-nu-latn")} ج.م</p>
                 <span
-                  className={`chip text-[11px] ${
+                  className={`chip text-micro ${
                     quote.status === "accepted"
                       ? "border-olive/40 bg-olive/10 text-olive"
                       : quote.status === "rejected"
@@ -786,12 +787,12 @@ async function LeadsSection() {
                 <div className="flex flex-wrap items-center gap-2">
                   <p className="font-semibold">{lead.name}</p>
                   {lead.trackingCode ? (
-                    <span className="chip text-[10px]" dir="ltr">
+                    <span className="chip text-micro" dir="ltr">
                       {lead.trackingCode}
                     </span>
                   ) : null}
                   <span
-                    className={`chip text-[11px] ${
+                    className={`chip text-micro ${
                       lead.status === "new"
                         ? "border-clay/40 bg-clay/10 text-clay"
                         : lead.status === "done"
@@ -833,7 +834,7 @@ async function LeadsSection() {
                       type="submit"
                       name="status"
                       value={status.key}
-                      className={`rounded-lg border px-2.5 py-1.5 text-[11px] font-semibold transition-colors ${
+                      className={`rounded-lg border px-2.5 py-1.5 text-micro font-semibold transition-colors ${
                         lead.status === status.key
                           ? "border-ink bg-ink text-sand"
                           : "border-ink/12 text-ink-2 hover:border-ink/35"
@@ -878,7 +879,7 @@ async function ReviewsSection() {
                   <p className="flex items-center gap-2 font-semibold">
                     {row.review.authorName}
                     {row.review.verifiedJob ? (
-                      <span className="chip text-[10px] text-olive">خدمة مكتملة ✓</span>
+                      <span className="chip text-micro text-olive"><Icon name="check" className="inline size-3.5" /> خدمة مكتملة</span>
                     ) : null}
                   </p>
                   <p className="text-xs text-ink-3">
@@ -898,7 +899,7 @@ async function ReviewsSection() {
                       type="submit"
                       name="status"
                       value="published"
-                      className="rounded-lg border border-olive/40 bg-olive/10 px-3 py-1.5 text-[11px] font-semibold text-olive"
+                      className="rounded-lg border border-olive/40 bg-olive/10 px-3 py-1.5 text-micro font-semibold text-olive"
                     >
                       نشر
                     </button>
@@ -906,7 +907,7 @@ async function ReviewsSection() {
                       type="submit"
                       name="status"
                       value="hidden"
-                      className="rounded-lg border border-clay/40 bg-clay/10 px-3 py-1.5 text-[11px] font-semibold text-clay"
+                      className="rounded-lg border border-clay/40 bg-clay/10 px-3 py-1.5 text-micro font-semibold text-clay"
                     >
                       إخفاء
                     </button>
@@ -999,9 +1000,9 @@ async function TeamSection() {
                 </div>
               </div>
               <div className="flex items-center gap-2">
-                <span className="chip text-[11px]">{ROLES.find((r) => r.key === member.role)?.label ?? member.role}</span>
+                <span className="chip text-micro">{ROLES.find((r) => r.key === member.role)?.label ?? member.role}</span>
                 <span
-                  className={`chip text-[11px] ${
+                  className={`chip text-micro ${
                     member.status === "active" ? "border-olive/40 text-olive" : "border-clay/40 text-clay"
                   }`}
                 >
@@ -1012,7 +1013,7 @@ async function TeamSection() {
 
             <div className="mt-4 flex flex-wrap gap-1.5">
               {(Array.isArray(member.permissions) ? member.permissions : []).map((permission) => (
-                <span key={permission} className="chip text-[11px]">
+                <span key={permission} className="chip text-micro">
                   {permission}
                 </span>
               ))}
@@ -1127,7 +1128,7 @@ async function SubscriptionSection() {
           <div key={plan.id} className={`card p-5 ${craftsman.planId === plan.id ? "border-clay" : ""}`}>
             <div className="flex items-center justify-between">
               <div>
-                <span className="chip mb-1 text-[10px]">
+                <span className="chip mb-1 text-micro">
                   {PLAN_CATEGORIES.find((c) => c.key === plan.category)?.label ?? "باقة"}
                 </span>
                 <h3 className="text-xl">{plan.name}</h3>
@@ -1410,23 +1411,23 @@ async function CraftsmenSection({activationOnly=false}:{activationOnly?:boolean}
                   <p className="flex flex-wrap items-center gap-2 font-semibold">
                     {craftsman.name}
                     {craftsman.verified ? (
-                      <span className="chip border-olive/40 text-[10px] text-olive">موثّق</span>
+                      <span className="chip border-olive/40 text-micro text-olive">موثّق</span>
                     ) : null}
                     {craftsman.featured ? (
-                      <span className="chip border-clay/40 text-[10px] text-clay">مميّز</span>
+                      <span className="chip border-clay/40 text-micro text-clay">مميّز</span>
                     ) : null}
                     {craftsman.accountType === "company" ? (
-                      <span className="chip text-[10px]">شركة</span>
+                      <span className="chip text-micro">شركة</span>
                     ) : null}
                     {craftsman.status !== "active" ? (
-                      <span className="chip border-clay/40 bg-clay/10 text-[10px] text-clay">
+                      <span className="chip border-clay/40 bg-clay/10 text-micro text-clay">
                         {CRAFTSMAN_STATUS_LABELS[craftsman.status] ?? craftsman.status}
                       </span>
                     ) : null}
                   </p>
                   <p className="text-xs text-ink-3">
                     {craftsman.craft} • {craftsman.city} • {craftsman.planName} •{" "}
-                    {(craftsman.ratingTenths / 10).toFixed(1)} ★
+                    {(craftsman.ratingTenths / 10).toFixed(1)} <Icon name="star" className="inline size-3.5 text-gold" filled />
                   </p>
                 </div>
               </div>
@@ -1511,7 +1512,7 @@ async function UsersSection() {
               <div>
                 <p className="flex flex-wrap items-center gap-2 font-semibold">
                   {u.name}
-                  <span className="chip text-[10px]">
+                  <span className="chip text-micro">
                     {u.role === "owner"
                       ? "مالك"
                       : u.role === "admin"
@@ -1523,7 +1524,7 @@ async function UsersSection() {
                             : "حرفي"}
                   </span>
                   {u.status === "banned" ? (
-                    <span className="chip border-clay bg-clay/15 text-[10px] text-clay">محظور</span>
+                    <span className="chip border-clay bg-clay/15 text-micro text-clay">محظور</span>
                   ) : null}
                 </p>
                 <p className="text-xs text-ink-3" dir="ltr">
@@ -1587,8 +1588,9 @@ async function VerificationsSection() {
                       : "border-gold/50 bg-gold/15"
                 }`}
               >
-                {verification.status === "approved"
-                  ? "مقبول ✓"
+                {verification.status === "approved" ? (
+                  <span className="inline-flex items-center gap-1"><Icon name="check" className="inline size-3.5" /> مقبول</span>
+                )
                   : verification.status === "rejected"
                     ? "مرفوض"
                     : "بانتظار المراجعة"}
@@ -1644,12 +1646,12 @@ async function AdminRequestsSection() {
             <div key={req.id} className="card p-5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <span className="chip text-[11px]" dir="ltr">
+                  <span className="chip text-micro" dir="ltr">
                     {req.trackingCode}
                   </span>
                   <span className="ms-2 font-semibold">{req.title}</span>
                 </div>
-                <span className={`chip text-[11px] ${st.tone}`}>{st.label}</span>
+                <span className={`chip text-micro ${st.tone}`}>{st.label}</span>
               </div>
               <p className="mt-2 text-xs text-ink-3">
                 العميل: {req.customerName} ({req.customerPhone}) • {req.craft} • {req.city} •{" "}
@@ -1685,7 +1687,7 @@ async function AdminRequestsSection() {
         })}
         {!rows.length ? <p className="card p-8 text-center text-ink-3">لا توجد طلبات حتى الآن.</p> : null}
       </div>
-      <section id="direct-leads" className="card space-y-3 p-5"><h2 className="text-xl">طلبات الخدمة المباشرة</h2>{direct.length ? direct.map(l=><div key={l.id} className="border-t border-ink/10 pt-3 text-sm"><b>{l.name} ← {l.craftsman}</b><p className="text-ink-3">{l.message}</p><span dir="ltr">{l.phone}</span></div>):<p className="text-sm text-ink-3">لا توجد طلبات مباشرة بعد.</p>}</section>
+      <section id="direct-leads" className="card space-y-3 p-5"><h2 className="text-xl">طلبات الخدمة المباشرة</h2>{direct.length ? direct.map(l=><div key={l.id} className="border-t border-ink/10 pt-3 text-sm"><b className="inline-flex flex-wrap items-center gap-1.5">{l.name} <Icon name="arrowLeft" className="size-3.5 text-clay" /> {l.craftsman}</b><p className="text-ink-3">{l.message}</p><span dir="ltr">{l.phone}</span></div>):<p className="text-sm text-ink-3">لا توجد طلبات مباشرة بعد.</p>}</section>
     </div>
   );
 }
@@ -1759,9 +1761,9 @@ async function AdsSection() {
           <div key={ad.id} className="card flex flex-wrap items-center justify-between gap-4 p-5">
             <div>
               <div className="flex flex-wrap items-center gap-2">
-                <span className="chip text-[11px]">{ad.badge}</span>
+                <span className="chip text-micro">{ad.badge}</span>
                 <span className="text-xs font-semibold text-ink-3">{ad.advertiserName}</span>
-                <span className="chip text-[10px]">
+                <span className="chip text-micro">
                   {AD_PLACEMENTS.find((p) => p.key === ad.placement)?.label}
                 </span>
               </div>

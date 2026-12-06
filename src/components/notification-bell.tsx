@@ -89,7 +89,7 @@ export function NotificationBell({
       >
         <Icon name="bell" className="size-5" />
         {unread > 0 && (
-          <span className="absolute -left-1 -top-1 grid size-5 place-items-center rounded-full bg-clay text-[10px] font-bold text-white">
+          <span className="absolute -left-1 -top-1 grid size-5 place-items-center rounded-full bg-clay text-micro font-bold text-white">
             {unread > 9 ? "9+" : unread}
           </span>
         )}
@@ -120,7 +120,7 @@ export function NotificationBell({
                 >
                   <p className="text-sm font-semibold">{r.title}</p>
                   <p className="text-xs text-ink-3">{r.body}</p>
-                  <small className="text-[10px] text-ink-3">
+                  <small className="text-micro text-ink-3">
                     {timeAgo(new Date(r.createdAt))}
                   </small>
                 </Link>
@@ -137,7 +137,7 @@ export function NotificationBell({
             onClick={() => setOpen(false)}
             className="block border-t border-ink/10 p-3 text-center text-xs font-bold text-clay"
           >
-            عرض كل الإشعارات ←
+            <span className="inline-flex items-center gap-1.5">عرض كل الإشعارات <Icon name="arrowLeft" className="inline size-3.5" /></span>
           </Link>
         </div>
       )}

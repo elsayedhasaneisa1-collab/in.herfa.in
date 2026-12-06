@@ -57,7 +57,7 @@ export function BeforeAfterSlider({
       </div>
 
       {/* Labels */}
-      <div className="pointer-events-none absolute inset-x-2.5 top-2.5 z-10 flex justify-between text-[10px] font-bold text-sand">
+      <div className="pointer-events-none absolute inset-x-2.5 top-2.5 z-10 flex justify-between text-micro font-bold text-sand">
         <span className="rounded-full bg-ink/80 px-2.5 py-0.5 backdrop-blur-xs">قبل</span>
         <span className="rounded-full bg-olive/90 px-2.5 py-0.5 backdrop-blur-xs">بعد</span>
       </div>
@@ -65,7 +65,7 @@ export function BeforeAfterSlider({
       {caption ? (
         <span
           dir="rtl"
-          className="pointer-events-none absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-ink/90 via-ink/60 to-transparent px-3 pt-4 pb-2 text-[11px] font-medium text-sand"
+          className="pointer-events-none absolute inset-x-0 bottom-0 z-10 bg-gradient-to-t from-ink/90 via-ink/60 to-transparent px-3 pt-4 pb-2 text-micro font-medium text-sand"
         >
           {caption}
         </span>
@@ -112,7 +112,7 @@ export function GalleryPhotoCard({
           <Icon name="eye" className="size-4" />
         </span>
         {caption ? (
-          <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-ink/85 via-ink/50 to-transparent px-3 pt-4 pb-2 text-[11px] text-sand">
+          <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-ink/85 via-ink/50 to-transparent px-3 pt-4 pb-2 text-micro text-sand">
             {caption}
           </span>
         ) : null}

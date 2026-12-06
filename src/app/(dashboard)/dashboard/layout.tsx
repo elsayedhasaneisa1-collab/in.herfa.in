@@ -331,7 +331,7 @@ export default async function DashboardLayout({
             <Link href="/">
               <Logo label={settings.siteName} variant="dark" />
             </Link>
-            <span className="rounded-full border border-sand/20 px-2.5 py-1 text-[11px] font-bold">
+            <span className="rounded-full border border-sand/20 px-2.5 py-1 text-micro font-bold">
               {access.isWorkspaceStaff
                 ? "عضو فريق الورشة"
                 : role === "owner"
@@ -376,7 +376,7 @@ export default async function DashboardLayout({
               </span>
               <div className="min-w-0">
                 <p className="truncate text-sm font-semibold">{user.name}</p>
-                <p className="truncate text-[11px] text-sand/50" dir="ltr">
+                <p className="truncate text-micro text-sand/50" dir="ltr">
                   {user.email}
                 </p>
               </div>
@@ -401,7 +401,7 @@ export default async function DashboardLayout({
             <div>
               <p className="text-xs text-ink-3">
                 {craftsman
-                  ? `ملف ${craftsman.name} — ${craftsman.craft} ${craftsman.verified ? "✓ موثّق" : ""}`
+                  ? `ملف ${craftsman.name} — ${craftsman.craft}${craftsman.verified ? " — موثّق" : ""}`
                   : "لوحة تحكم المنصة"}
               </p>
               <p className="font-display text-lg">

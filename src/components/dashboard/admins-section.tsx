@@ -40,7 +40,7 @@ export async function AdminsSection() {
       <section className="card overflow-hidden">
         <header className="flex items-center justify-between border-b border-ink/10 p-4">
           <h2 className="text-lg font-bold">فريق المنصة</h2>
-          <span className="chip text-[10px]">{team.length} عضو</span>
+          <span className="chip text-micro">{team.length} عضو</span>
         </header>
         <ul className="divide-y divide-ink/10">
           {team.map(({ user, staff: staffRow }) => (
@@ -48,7 +48,7 @@ export async function AdminsSection() {
               <div>
                 <p className="flex flex-wrap items-center gap-2 font-semibold">
                   {user.name}
-                  <span className="chip text-[10px]">
+                  <span className="chip text-micro">
                     {normalizeRole(user.role) === "owner"
                       ? "مالك"
                       : normalizeRole(user.role) === "admin"
@@ -56,7 +56,7 @@ export async function AdminsSection() {
                         : "مشرف"}
                   </span>
                   {user.id === allowed.access!.user.id ? (
-                    <span className="chip border-olive text-[10px] text-olive">أنت</span>
+                    <span className="chip border-olive text-micro text-olive">أنت</span>
                   ) : null}
                 </p>
                 <p className="text-xs text-ink-3" dir="ltr">
@@ -65,12 +65,12 @@ export async function AdminsSection() {
                 {Array.isArray(staffRow?.permissions) && staffRow.permissions.length ? (
                   <div className="mt-2 flex flex-wrap gap-1">
                     {staffRow.permissions.slice(0, 6).map((p) => (
-                      <span key={p} className="chip text-[10px]">
+                      <span key={p} className="chip text-micro">
                         {PERMISSION_LABELS[p] ?? p}
                       </span>
                     ))}
                     {staffRow.permissions.length > 6 ? (
-                      <span className="chip text-[10px]">+{staffRow.permissions.length - 6}</span>
+                      <span className="chip text-micro">+{staffRow.permissions.length - 6}</span>
                     ) : null}
                   </div>
                 ) : null}

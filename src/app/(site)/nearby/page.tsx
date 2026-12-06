@@ -154,7 +154,7 @@ export default async function NearbyPage({
                         </td>
                         <td className="p-3 text-ink-2">{c.craft}</td>
                         <td className="p-3 font-bold text-clay">{c.distanceKm ?? "—"} كم</td>
-                        <td className="p-3">{(c.ratingTenths / 10).toFixed(1)} ★</td>
+                        <td className="p-3"><span className="inline-flex items-center gap-1">{(c.ratingTenths / 10).toFixed(1)} <Icon name="star" className="inline size-3.5 text-gold" filled /></span></td>
                         <td className="p-3">
                           <Link href={`/craftsmen/${c.slug}`} className="btn btn-outline px-3 py-1.5 text-xs">
                             اطلب

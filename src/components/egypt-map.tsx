@@ -80,9 +80,14 @@ export function EgyptMap({
         <g>
           <circle cx={marker.x} cy={marker.y} r={12} fill="#17140f" />
           <circle cx={marker.x} cy={marker.y} r={20} fill="none" stroke="#c8553d" strokeWidth={3} />
-          <text x={marker.x} y={marker.y + 5} textAnchor="middle" fontSize={12} fill="#f7f2e8" fontWeight={700}>
-            ✓
-          </text>
+          <path
+            d={`M ${marker.x - 5} ${marker.y + 0.5} l 3.4 3.4 l 6.6 -7.2`}
+            fill="none"
+            stroke="#f7f2e8"
+            strokeWidth={2.4}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
         </g>
       ) : null}
     </svg>
