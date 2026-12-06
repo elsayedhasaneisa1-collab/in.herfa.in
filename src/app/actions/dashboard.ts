@@ -28,7 +28,7 @@ import {
   users,
   verificationRequests,
 } from "@/db/schema";
-import { hashPassword, isValidEmail, normalizeEmail } from "@/lib/auth";
+import { hashPassword, isValidEmail, normalizeEmail, forgetUserSessions } from "@/lib/auth";
 import { notifyPlatformTeam, notifyUser } from "@/lib/notify";
 import { cityCoords } from "@/lib/design";
 import {
@@ -585,8 +585,10 @@ export async function updateStaffAction(formData: FormData) {
       .set({ permissions, status })
       .where(and(eq(staff.id, num(formData, "id")), eq(staff.ownerId, user.id)))
       .returning({ id: staff.userId });
-    if (m?.id && status === "suspended")
+    if (m?.id && status === "suspended") {
       await tx.delete(sessions).where(eq(sessions.userId, m.id));
+      forgetUserSessions(m.id);
+    }
   });
   await notifyPlatformTeam({
     type: "activity",
@@ -616,6 +618,7 @@ export async function removeStaffAction(formData: FormData) {
         .where(
           and(eq(users.id, m.id), inArray(users.role, ["staff", "moderator"])),
         );
+    if (m?.id) forgetUserSessions(m.id);
   });
   revalidatePath("/dashboard/team");
 }
@@ -975,6 +978,7 @@ export async function adminCraftsmanAction(formData: FormData) {
         .update(users)
         .set({ status })
         .where(eq(users.id, craftsman[0].userId));
+      forgetUserSessions(craftsman[0].userId);
       if (status === "banned") {
         await db
           .delete(sessions)
@@ -1036,6 +1040,7 @@ export async function adminUserAction(formData: FormData) {
   if (!target || !["customer", "craftsman"].includes(target.role)) return;
 
   await db.update(users).set({ status }).where(eq(users.id, userId));
+  forgetUserSessions(userId);
   if (status === "banned") {
     await db.delete(sessions).where(eq(sessions.userId, userId));
   }
@@ -1147,6 +1152,7 @@ export async function adminReportAction(formData: FormData) {
           .update(users)
           .set({ status: "banned" })
           .where(eq(users.id, craftsman.userId));
+        forgetUserSessions(craftsman.userId);
         await db.delete(sessions).where(eq(sessions.userId, craftsman.userId));
       }
     }

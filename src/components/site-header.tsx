@@ -116,7 +116,7 @@ export async function SiteHeader() {
                 </Link>
               </>
             )}
-            <MobileMenu nav={NAV} loggedIn={Boolean(user)} isCustomer={Boolean(isCustomer)} />
+            <MobileMenu nav={NAV} loggedIn={Boolean(user)} isCustomer={Boolean(isCustomer)} side={settings.drawerSide} />
           </div>
         </div>
       </div>

@@ -151,6 +151,19 @@ CREATE TABLE IF NOT EXISTS public."login_attempts" (
 	"user_agent" text DEFAULT '' NOT NULL,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL
 );
+CREATE TABLE IF NOT EXISTS public."media_uploads" (
+	"id" serial PRIMARY KEY NOT NULL,
+	"url" text NOT NULL,
+	"thumbnail_url" text DEFAULT '' NOT NULL,
+	"storage_key" text DEFAULT '' NOT NULL,
+	"storage" text DEFAULT 'r2' NOT NULL,
+	"mime" text DEFAULT 'image/webp' NOT NULL,
+	"bytes" integer DEFAULT 0 NOT NULL,
+	"width" integer DEFAULT 0 NOT NULL,
+	"height" integer DEFAULT 0 NOT NULL,
+	"uploader_user_id" integer,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL
+);
 CREATE TABLE IF NOT EXISTS public."notifications" (
 	"id" serial PRIMARY KEY NOT NULL,
 	"user_id" integer NOT NULL,
@@ -523,6 +536,16 @@ ALTER TABLE public."login_attempts" ADD COLUMN IF NOT EXISTS "ip" text DEFAULT '
 ALTER TABLE public."login_attempts" ADD COLUMN IF NOT EXISTS "success" boolean DEFAULT false NOT NULL;
 ALTER TABLE public."login_attempts" ADD COLUMN IF NOT EXISTS "user_agent" text DEFAULT '' NOT NULL;
 ALTER TABLE public."login_attempts" ADD COLUMN IF NOT EXISTS "created_at" timestamp with time zone DEFAULT now() NOT NULL;
+ALTER TABLE public."media_uploads" ADD COLUMN IF NOT EXISTS "url" text;
+ALTER TABLE public."media_uploads" ADD COLUMN IF NOT EXISTS "thumbnail_url" text DEFAULT '' NOT NULL;
+ALTER TABLE public."media_uploads" ADD COLUMN IF NOT EXISTS "storage_key" text DEFAULT '' NOT NULL;
+ALTER TABLE public."media_uploads" ADD COLUMN IF NOT EXISTS "storage" text DEFAULT 'r2' NOT NULL;
+ALTER TABLE public."media_uploads" ADD COLUMN IF NOT EXISTS "mime" text DEFAULT 'image/webp' NOT NULL;
+ALTER TABLE public."media_uploads" ADD COLUMN IF NOT EXISTS "bytes" integer DEFAULT 0 NOT NULL;
+ALTER TABLE public."media_uploads" ADD COLUMN IF NOT EXISTS "width" integer DEFAULT 0 NOT NULL;
+ALTER TABLE public."media_uploads" ADD COLUMN IF NOT EXISTS "height" integer DEFAULT 0 NOT NULL;
+ALTER TABLE public."media_uploads" ADD COLUMN IF NOT EXISTS "uploader_user_id" integer;
+ALTER TABLE public."media_uploads" ADD COLUMN IF NOT EXISTS "created_at" timestamp with time zone DEFAULT now() NOT NULL;
 ALTER TABLE public."notifications" ADD COLUMN IF NOT EXISTS "user_id" integer;
 ALTER TABLE public."notifications" ADD COLUMN IF NOT EXISTS "title" text;
 ALTER TABLE public."notifications" ADD COLUMN IF NOT EXISTS "body" text DEFAULT '' NOT NULL;
@@ -822,6 +845,11 @@ EXCEPTION WHEN duplicate_object OR duplicate_table OR invalid_table_definition T
   WHEN others THEN RAISE NOTICE 'skipped leads_customer_user_id_users_id_fk: %', SQLERRM;
 END $s$;
 DO $s$ BEGIN
+  EXECUTE $q$ALTER TABLE public."media_uploads" ADD CONSTRAINT "media_uploads_uploader_user_id_users_id_fk" FOREIGN KEY ("uploader_user_id") REFERENCES public."users"("id") ON DELETE set null ON UPDATE no action$q$;
+EXCEPTION WHEN duplicate_object OR duplicate_table OR invalid_table_definition THEN NULL;
+  WHEN others THEN RAISE NOTICE 'skipped media_uploads_uploader_user_id_users_id_fk: %', SQLERRM;
+END $s$;
+DO $s$ BEGIN
   EXECUTE $q$ALTER TABLE public."notifications" ADD CONSTRAINT "notifications_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES public."users"("id") ON DELETE cascade ON UPDATE no action$q$;
 EXCEPTION WHEN duplicate_object OR duplicate_table OR invalid_table_definition THEN NULL;
   WHEN others THEN RAISE NOTICE 'skipped notifications_user_id_users_id_fk: %', SQLERRM;
@@ -1000,6 +1028,16 @@ DO $s$ BEGIN
   EXECUTE $q$CREATE INDEX IF NOT EXISTS "login_attempts_ip_idx" ON public."login_attempts" USING btree ("ip","created_at")$q$;
 EXCEPTION WHEN duplicate_object OR duplicate_table OR invalid_table_definition THEN NULL;
   WHEN others THEN RAISE NOTICE 'skipped login_attempts_ip_idx: %', SQLERRM;
+END $s$;
+DO $s$ BEGIN
+  EXECUTE $q$CREATE INDEX IF NOT EXISTS "media_uploads_uploader_idx" ON public."media_uploads" USING btree ("uploader_user_id")$q$;
+EXCEPTION WHEN duplicate_object OR duplicate_table OR invalid_table_definition THEN NULL;
+  WHEN others THEN RAISE NOTICE 'skipped media_uploads_uploader_idx: %', SQLERRM;
+END $s$;
+DO $s$ BEGIN
+  EXECUTE $q$CREATE INDEX IF NOT EXISTS "media_uploads_created_idx" ON public."media_uploads" USING btree ("created_at")$q$;
+EXCEPTION WHEN duplicate_object OR duplicate_table OR invalid_table_definition THEN NULL;
+  WHEN others THEN RAISE NOTICE 'skipped media_uploads_created_idx: %', SQLERRM;
 END $s$;
 DO $s$ BEGIN
   EXECUTE $q$CREATE INDEX IF NOT EXISTS "notif_user_idx" ON public."notifications" USING btree ("user_id")$q$;
@@ -1202,7 +1240,7 @@ $cleanup$;
 DO $protect$
 DECLARE t text; client_role text; seq text;
 BEGIN
-  FOREACH t IN ARRAY ARRAY['ads', 'audit_logs', 'card_designs', 'craftsmen', 'favorites', 'gallery', 'leads', 'locations', 'login_attempts', 'notifications', 'password_resets', 'payment_methods', 'payments', 'plans', 'quotes', 'reports', 'reviews', 'security_events', 'service_requests', 'services', 'sessions', 'site_settings', 'specialties', 'staff', 'subscriptions', 'team_invites', 'users', 'verification_requests'] LOOP
+  FOREACH t IN ARRAY ARRAY['ads', 'audit_logs', 'card_designs', 'craftsmen', 'favorites', 'gallery', 'leads', 'locations', 'login_attempts', 'media_uploads', 'notifications', 'password_resets', 'payment_methods', 'payments', 'plans', 'quotes', 'reports', 'reviews', 'security_events', 'service_requests', 'services', 'sessions', 'site_settings', 'specialties', 'staff', 'subscriptions', 'team_invites', 'users', 'verification_requests'] LOOP
     EXECUTE format('ALTER TABLE public.%I ENABLE ROW LEVEL SECURITY', t);
     EXECUTE format('REVOKE ALL ON TABLE public.%I FROM PUBLIC', t);
     seq := NULL;
@@ -1219,6 +1257,6 @@ BEGIN
   END LOOP;
 END $protect$;
 
--- 7) Verify: should return 28
-SELECT count(*) AS hirfati_tables FROM information_schema.tables WHERE table_schema = 'public' AND table_name IN ('ads', 'audit_logs', 'card_designs', 'craftsmen', 'favorites', 'gallery', 'leads', 'locations', 'login_attempts', 'notifications', 'password_resets', 'payment_methods', 'payments', 'plans', 'quotes', 'reports', 'reviews', 'security_events', 'service_requests', 'services', 'sessions', 'site_settings', 'specialties', 'staff', 'subscriptions', 'team_invites', 'users', 'verification_requests');
+-- 7) Verify: should return 29
+SELECT count(*) AS hirfati_tables FROM information_schema.tables WHERE table_schema = 'public' AND table_name IN ('ads', 'audit_logs', 'card_designs', 'craftsmen', 'favorites', 'gallery', 'leads', 'locations', 'login_attempts', 'media_uploads', 'notifications', 'password_resets', 'payment_methods', 'payments', 'plans', 'quotes', 'reports', 'reviews', 'security_events', 'service_requests', 'services', 'sessions', 'site_settings', 'specialties', 'staff', 'subscriptions', 'team_invites', 'users', 'verification_requests');
 

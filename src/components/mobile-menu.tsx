@@ -16,11 +16,14 @@ export function MobileMenu({
   nav,
   loggedIn,
   isCustomer = false,
+  side = "left",
 }: {
   nav: NavItem[];
   loggedIn: boolean;
   isCustomer?: boolean;
+  side?: "left" | "right";
 }) {
+  const fromLeft = side === "left";
   const pathname = usePathname();
   const [mounted, setMounted] = useState(false); // in the DOM
   const [open, setOpen] = useState(false); // visually open (drives transitions)
@@ -93,11 +96,13 @@ export function MobileMenu({
         className={`absolute inset-0 bg-ink/45 backdrop-blur-[3px] transition-opacity duration-300 ${open ? "opacity-100" : "opacity-0"}`}
       />
 
-      {/* panel (slides from the right — RTL start side) */}
+      {/* panel — slides from the owner-selected side */}
       <aside
-        className={`drawer-panel absolute inset-y-0 right-0 flex w-[88vw] max-w-[380px] flex-col overflow-hidden rounded-l-[28px] bg-sand shadow-[0_0_60px_-10px_rgba(23,20,15,0.45)] ${open ? "translate-x-0" : "translate-x-full"}`}
+        className={`drawer-panel absolute inset-y-0 flex w-[88vw] max-w-[380px] flex-col overflow-hidden bg-sand shadow-[0_0_60px_-10px_rgba(23,20,15,0.45)] ${
+          fromLeft ? "drawer-from-left left-0 rounded-r-[28px]" : "right-0 rounded-l-[28px]"
+        } ${open ? "translate-x-0" : fromLeft ? "-translate-x-full" : "translate-x-full"}`}
       >
-        <div className="pointer-events-none absolute -top-24 -left-20 size-64 rounded-full bg-clay/15 blur-3xl" />
+        <div className={`pointer-events-none absolute -top-24 size-64 rounded-full bg-clay/15 blur-3xl ${fromLeft ? "-right-20" : "-left-20"}`} />
 
         {/* head */}
         <div className="relative flex items-center justify-between px-5 pb-3 pt-[max(1.1rem,env(safe-area-inset-top))]">

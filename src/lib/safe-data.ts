@@ -3,12 +3,17 @@
  * schema renders empty states instead of the global error screen.
  */
 import * as data from "@/lib/data";
+import { circuitOpen, recordFailure, recordSuccess } from "@/lib/circuit";
 
 function soft<A extends unknown[], R>(label: string, fn: (...args: A) => Promise<R>, fallback: () => R) {
   return async (...args: A): Promise<R> => {
+    if (circuitOpen()) return fallback();
     try {
-      return await fn(...args);
+      const value = await fn(...args);
+      recordSuccess();
+      return value;
     } catch (error) {
+      recordFailure();
       console.error(`[data] ${label} unavailable:`, (error as Error)?.message ?? error);
       return fallback();
     }

@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 import { getAccess } from "@/lib/guard";
 import { DEVELOPER_NAME, DEVELOPER_URL, getFooterSettings, groupsToText } from "@/lib/footer";
-import { resetFooterAction, updateContactAction, updateFooterAction } from "@/app/actions/footer";
+import { resetFooterAction, updateContactAction, updateDrawerAction, updateFooterAction } from "@/app/actions/footer";
 import { getSettings } from "@/lib/settings";
 import { Icon } from "@/components/icons";
 
@@ -40,6 +40,31 @@ export async function FooterSection({ saved }: { saved: boolean }) {
           تم حفظ الفوتر ونشره على الموقع.
         </p>
       )}
+      <form action={updateDrawerAction} className="card space-y-4 p-6">
+        <div>
+          <h2 className="text-xl">القائمة الجانبية (الموبايل)</h2>
+          <p className="mt-1 text-xs text-ink-3">اختار الجهة اللي تفتح منها القائمة عند الضغط على زر ☰. الافتراضي من متغير البيئة DRAWER_SIDE.</p>
+        </div>
+        <div className="grid gap-3 sm:grid-cols-2">
+          {([
+            ["left", "من الشمال", "تفتح من الجهة اليسرى"],
+            ["right", "من اليمين", "تفتح من الجهة اليمنى"],
+          ] as const).map(([value, label, hint]) => (
+            <label key={value} className="flex cursor-pointer items-center gap-3 rounded-2xl border border-ink/12 bg-[#fffdf8] p-4 transition-colors has-[:checked]:border-clay has-[:checked]:bg-clay/5">
+              <input type="radio" name="drawerSide" value={value} defaultChecked={settings.drawerSide === value} className="size-4 accent-clay" />
+              <span>
+                <span className="block font-semibold">{label}</span>
+                <span className="text-xs text-ink-3">{hint}</span>
+              </span>
+            </label>
+          ))}
+        </div>
+        <button type="submit" className="btn btn-primary">
+          <Icon name="check" className="size-4" strokeWidth={2.4} />
+          حفظ جهة القائمة
+        </button>
+      </form>
+
       <form action={updateContactAction} className="card space-y-5 p-6">
         <div>
           <h2 className="text-xl">بيانات التواصل ووسائل السوشيال</h2>

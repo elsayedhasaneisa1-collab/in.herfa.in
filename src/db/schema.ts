@@ -744,3 +744,25 @@ export const auditLogs = pgTable(
   },
   (table) => [index("audit_logs_created_idx").on(table.createdAt)],
 );
+
+/** Every successful media upload (R2 / Supabase Storage). Only the URL is stored — never image bytes. */
+export const mediaUploads = pgTable(
+  "media_uploads",
+  {
+    id: serial("id").primaryKey(),
+    url: text("url").notNull(),
+    thumbnailUrl: text("thumbnail_url").notNull().default(""),
+    storageKey: text("storage_key").notNull().default(""),
+    storage: text("storage").notNull().default("r2"),
+    mime: text("mime").notNull().default("image/webp"),
+    bytes: integer("bytes").notNull().default(0),
+    width: integer("width").notNull().default(0),
+    height: integer("height").notNull().default(0),
+    uploaderUserId: integer("uploader_user_id").references(() => users.id, { onDelete: "set null" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    index("media_uploads_uploader_idx").on(table.uploaderUserId),
+    index("media_uploads_created_idx").on(table.createdAt),
+  ],
+);

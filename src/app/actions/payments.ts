@@ -18,8 +18,7 @@ import {
   normalizeEmail,
   passwordProblem,
   revokeAllSessions,
-  verifyPassword,
-} from "@/lib/auth";
+  verifyPassword, forgetUserSessions } from "@/lib/auth";
 import { getAccess, requireOwner, requirePermission } from "@/lib/guard";
 import { logAdminAction, logSecurityEvent } from "@/lib/audit";
 import { rateLimit } from "@/lib/rate-limit";
@@ -388,6 +387,7 @@ export async function removeAdminAction(formData: FormData) {
   if (!row) return;
   await db.delete(staff).where(eq(staff.id, row.id));
   await db.update(users).set({ status: "banned" }).where(and(eq(users.id, userId), eq(users.role, "staff")));
+  forgetUserSessions(userId);
   await logAdminAction({
     actorId: owner.user.id,
     actorRole: "owner",

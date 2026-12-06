@@ -87,6 +87,21 @@ export async function updateContactAction(formData: FormData) {
   redirect("/dashboard/footer?saved=1");
 }
 
+/** Side drawer placement — owner only. */
+export async function updateDrawerAction(formData: FormData) {
+  await requireDatabaseOwner();
+  const side = formData.get("drawerSide") === "right" ? "right" : "left";
+  const [row] = await db.select().from(siteSettings).where(eq(siteSettings.key, "site")).limit(1);
+  const value = { ...DEFAULT_SETTINGS, ...((row?.value ?? {}) as Partial<SiteSettings>), drawerSide: side } satisfies SiteSettings;
+  await db
+    .insert(siteSettings)
+    .values({ key: "site", value })
+    .onConflictDoUpdate({ target: siteSettings.key, set: { value } });
+  revalidateTag("settings", { expire: 0 });
+  revalidatePath("/", "layout");
+  redirect("/dashboard/footer?saved=1");
+}
+
 export async function resetFooterAction() {
   await requireDatabaseOwner();
   await save(DEFAULT_FOOTER);

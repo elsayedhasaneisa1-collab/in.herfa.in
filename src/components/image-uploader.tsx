@@ -3,7 +3,8 @@
 import { useState } from "react";
 import { Icon } from "@/components/icons";
 
-async function compressImage(file: File, maxDim = 900): Promise<string> {
+/** Resize + compress in the browser before upload (saves bandwidth and server CPU). */
+async function compressImage(file: File, maxDim = 1600): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = () => {
@@ -18,7 +19,10 @@ async function compressImage(file: File, maxDim = 900): Promise<string> {
         const ctx = canvas.getContext("2d");
         if (!ctx) return reject(new Error("no ctx"));
         ctx.drawImage(img, 0, 0, w, h);
-        resolve(canvas.toDataURL("image/jpeg", 0.72));
+        ctx.imageSmoothingQuality = "high";
+        // WebP is ~30% smaller; browsers without WebP encoding fall back to JPEG automatically.
+        const webp = canvas.toDataURL("image/webp", 0.8);
+        resolve(webp.startsWith("data:image/webp") ? webp : canvas.toDataURL("image/jpeg", 0.8));
       };
       img.onerror = () => reject(new Error("invalid image"));
       img.src = String(reader.result);

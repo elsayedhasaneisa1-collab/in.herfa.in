@@ -79,6 +79,7 @@ export async function destroySession() {
   const jar = await cookies();
   const token = jar.get(SESSION_COOKIE)?.value;
   if (token) {
+    forgetSession(token);
     await db.update(sessions).set({ revokedAt: new Date() }).where(eq(sessions.id, token));
     await db.delete(sessions).where(eq(sessions.id, token));
   }
@@ -87,6 +88,7 @@ export async function destroySession() {
 
 /** Sign out everywhere (optionally keeping the current device signed in). */
 export async function revokeAllSessions(userId: number, keepCurrent = false) {
+  forgetUserSessions(userId);
   const jar = await cookies();
   const token = jar.get(SESSION_COOKIE)?.value ?? "";
   const where = keepCurrent && token
@@ -110,11 +112,29 @@ export async function currentSessionToken() {
   return jar.get(SESSION_COOKIE)?.value ?? "";
 }
 
+/* Session micro-cache: one DB lookup per token per 15s (and stale-on-error up to 5 min). */
+type CachedUser = { user: typeof users.$inferSelect; at: number };
+const SESSION_TTL_MS = 15_000;
+const SESSION_STALE_MS = 300_000;
+const sessionCache = new Map<string, CachedUser>();
+function rememberSession(token: string, user: typeof users.$inferSelect) {
+  if (sessionCache.size > 5_000) sessionCache.clear();
+  sessionCache.set(token, { user, at: Date.now() });
+}
+export function forgetSession(token?: string) {
+  if (token) sessionCache.delete(token);
+}
+export function forgetUserSessions(userId: number) {
+  for (const [token, entry] of sessionCache) if (entry.user.id === userId) sessionCache.delete(token);
+}
+
 export const getCurrentUser = cache(async () => {
   const jar = await cookies();
   const token = jar.get(SESSION_COOKIE)?.value;
   if (!token) return null;
   const idleCutoff = new Date(Date.now() - SESSION_IDLE_DAYS * 86_400_000);
+  const hit = sessionCache.get(token);
+  if (hit && Date.now() - hit.at < SESSION_TTL_MS) return hit.user;
   try {
   const rows = await db
     .select({ user: users, lastSeenAt: sessions.lastSeenAt })
@@ -130,14 +150,21 @@ export const getCurrentUser = cache(async () => {
     )
     .limit(1);
   const row = rows[0];
-  if (!row) return null;
-  if (row.lastSeenAt < idleCutoff) {
-    await db.delete(sessions).where(eq(sessions.id, token));
+  if (!row) {
+    forgetSession(token);
     return null;
   }
+  if (row.lastSeenAt < idleCutoff) {
+    await db.delete(sessions).where(eq(sessions.id, token));
+    forgetSession(token);
+    return null;
+  }
+  rememberSession(token, row.user);
   return row.user;
   } catch (error) {
     console.error("[auth] session lookup failed:", (error as Error)?.message ?? error);
+    // brief DB blip: keep a recently verified user signed in instead of logging everyone out
+    if (hit && Date.now() - hit.at < SESSION_STALE_MS) return hit.user;
     return null;
   }
 });

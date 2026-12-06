@@ -24,7 +24,9 @@ const needsSsl =
 // Supabase transaction pooler (port 6543) rejects some startup parameters.
 const isPooler = /pooler\.supabase\.com|:6543\b|pgbouncer=true/i.test(databaseUrl ?? "");
 
-const poolMax = Math.min(20, Math.max(2, Number(process.env.DATABASE_POOL_MAX ?? 10) || 10));
+// Serverless (Vercel) runs many instances: keep each pool small so Supabase's pooler is never exhausted.
+const defaultPool = process.env.VERCEL ? 3 : 10;
+const poolMax = Math.min(20, Math.max(1, Number(process.env.DATABASE_POOL_MAX ?? defaultPool) || defaultPool));
 const statementTimeout = Math.min(30_000, Math.max(2_000, Number(process.env.DATABASE_STATEMENT_TIMEOUT_MS ?? 8_000) || 8_000));
 
 const globalForDb = globalThis as typeof globalThis & {

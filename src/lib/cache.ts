@@ -23,15 +23,20 @@ import {
   type DirectoryFilters,
 } from "@/lib/data";
 import { DEFAULT_SETTINGS, getSettings as rawGetSettings } from "@/lib/settings";
+import { circuitOpen, recordFailure, recordSuccess } from "@/lib/circuit";
 
 /**
  * Fail-soft: if the database is unreachable or not set up yet, public pages
  * render with empty data instead of the error screen ("حدث خطأ مؤقت").
  */
 async function soft<T>(label: string, read: () => Promise<T>, fallback: T): Promise<T> {
+  if (circuitOpen()) return fallback;
   try {
-    return await read();
+    const value = await read();
+    recordSuccess();
+    return value;
   } catch (error) {
+    recordFailure();
     console.error(`[data] ${label} unavailable:`, (error as Error)?.message ?? error);
     return fallback;
   }
