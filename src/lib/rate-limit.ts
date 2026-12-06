@@ -66,7 +66,16 @@ export async function pruneLoginAttempts() {
     .delete(loginAttempts)
     .where(or(eq(loginAttempts.success, true), lt(loginAttempts.createdAt, lockCutoff)))
     .returning({ id: loginAttempts.id });
-  return removed.length;
+  // Hard ceiling: a failure storm inside the lock window must not grow the table without
+  // bound. Keep the NEWEST LOGIN_RECORDS_LIMIT rows — those are exactly the ones the
+  // 15-minute lockout window still needs, so brute-force protection is untouched.
+  const trimmed = await db.execute(sql`
+    delete from login_attempts
+    where id < coalesce(
+      (select min(id) from (select id from login_attempts order by id desc limit ${LOGIN_RECORDS_LIMIT}) newest),
+      0
+    )`);
+  return removed.length + Number((trimmed as unknown as { rowCount?: number })?.rowCount ?? 0);
 }
 
 const LOCK_WINDOW_MINUTES = 15;

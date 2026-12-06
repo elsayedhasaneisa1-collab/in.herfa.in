@@ -674,13 +674,16 @@ export async function getAdminAds() {
 /* Admin Queries                                                        */
 /* ------------------------------------------------------------------ */
 
-export async function getAdminCraftsmen(onlyPending=false) {
+/** Bounded like every other board: newest first, one indexed sort, no full-table pull. */
+export async function getAdminCraftsmen(onlyPending = false, limit = 500) {
+  const size = Math.min(1000, Math.max(20, limit));
   const rows = await db
     .select({ craftsman: craftsmen, plan: plans })
     .from(craftsmen)
     .leftJoin(plans, eq(craftsmen.planId, plans.id))
     .where(onlyPending?eq(craftsmen.status,"pending"):undefined)
-    .orderBy(desc(craftsmen.createdAt));
+    .orderBy(desc(craftsmen.createdAt), desc(craftsmen.id))
+    .limit(size);
   return rows.map((r) => withPlan({ ...r.craftsman, plan: r.plan }));
 }
 
@@ -688,8 +691,14 @@ export async function getAdminDirectLeads(){
   return db.select({id:leads.id,name:leads.name,phone:leads.phone,message:leads.message,craftsman:craftsmen.name,createdAt:leads.createdAt}).from(leads).innerJoin(craftsmen,eq(leads.craftsmanId,craftsmen.id)).orderBy(desc(leads.createdAt)).limit(100);
 }
 
-export async function getAdminUsers() {
-  return db.select().from(users).orderBy(desc(users.createdAt));
+/** Bounded: the users board must not pull the whole table on every visit. */
+export async function getAdminUsers(limit = 500) {
+  const size = Math.min(1000, Math.max(20, limit));
+  return db
+    .select()
+    .from(users)
+    .orderBy(desc(users.createdAt), desc(users.id))
+    .limit(size);
 }
 
 export async function getPendingReviews() {
