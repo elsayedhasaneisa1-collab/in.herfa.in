@@ -76,7 +76,7 @@ const nextConfig: NextConfig = {
     ];
   },
   outputFileTracingIncludes: {
-    "/api/resources/**": ["./supabase/full-setup.sql","./supabase/schema.sql","./supabase/remove-demo.sql","./supabase/create-owner.sql"],
+    "/api/resources/**": ["./supabase/full-setup.sql","./supabase/reset-owner-password.sql","./supabase/schema.sql","./supabase/remove-demo.sql","./supabase/create-owner.sql"],
     "/api/og/**": ["./public/fonts/**", "./public/brand/**", "./public/images/**"],
     "/api/upload": ["./public/fonts/**"],
   },

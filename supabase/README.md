@@ -11,6 +11,12 @@
 
 المالك موجود في Supabase فقط. السكربت يرفض إنشاء مالك ثانٍ ولا يرقّي حساباً موجوداً.
 
+## نسيت كلمة مرور المالك؟
+شغّل **[reset-owner-password.sql](reset-owner-password.sql)** بعد كتابة بريد المالك وكلمة المرور الجديدة في آخر سطر. بيغيّر كلمة مرور المالك فقط ويسجّل خروجه من كل الأجهزة.
+
+## تسجيل الدخول كمالك
+افتح `https://herfatyspace.vercel.app/login` ← اكتب بريد المالك وكلمة المرور ← هتتحوّل تلقائياً للوحة التحكم `/dashboard`.
+
 ## 3) Vercel
 - `DATABASE_URL` = رابط **Transaction pooler** من Supabase (Project Settings › Database › Connection string › Transaction، المنفذ `6543`) مع كلمة مرور قاعدة البيانات.
 - `NEXT_PUBLIC_SITE_URL` = `https://herfatyspace.vercel.app`
