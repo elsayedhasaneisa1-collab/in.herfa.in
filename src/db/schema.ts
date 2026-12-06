@@ -542,6 +542,36 @@ export const notifications = pgTable(
   (table) => [index("notif_user_idx").on(table.userId)],
 );
 
+/** Web Push endpoints (one row per browser/device). Dead endpoints are pruned on 404/410. */
+export const pushSubscriptions = pgTable(
+  "push_subscriptions",
+  {
+    id: serial("id").primaryKey(),
+    userId: integer("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    /** Bound to the login session: logout / "sign out other devices" / expiry removes the device. */
+    sessionId: text("session_id").references(() => sessions.id, { onDelete: "cascade" }),
+    endpoint: text("endpoint").notNull(),
+    p256dh: text("p256dh").notNull(),
+    auth: text("auth").notNull(),
+    userAgent: text("user_agent").notNull().default(""),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+    lastUsedAt: timestamp("last_used_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex("push_endpoint_idx").on(table.endpoint),
+    index("push_user_idx").on(table.userId),
+  ],
+);
+
+/** Server-only secrets generated at runtime (e.g. VAPID keys). Never read by settings/UI. */
+export const appSecrets = pgTable("app_secrets", {
+  key: text("key").primaryKey(),
+  value: text("value").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+});
+
 /* ------------------------------------------------------------------ */
 /* Card designs, settings, favorites                                    */
 /* ------------------------------------------------------------------ */

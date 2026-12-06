@@ -1,6 +1,7 @@
 "use server";
 
 import { randomBytes, createHash } from "node:crypto";
+import { pushNotificationRows } from "@/lib/push";
 import { and, eq, sql, inArray } from "drizzle-orm";
 import { revalidatePath, revalidateTag } from "next/cache";
 import { db } from "@/db";
@@ -426,14 +427,16 @@ export async function updateLeadAction(formData: FormData) {
         : status === "done"
           ? "مكتمل"
           : "جديد";
-    await db.insert(notifications).values({
+    pushNotificationRows(
+await db.insert(notifications).values({
       userId: lead.customerUserId,
       title: `تحديث حالة طلبك ${lead.trackingCode || ""}`,
       body: `أصبحت حالة طلبك الآن: ${label}`,
       link: "/account",
       type: "status",
       isRead: false,
-    });
+    }).returning({ userId: notifications.userId, title: notifications.title, body: notifications.body, link: notifications.link, type: notifications.type }),
+);
   }
 
   await notifyPlatformTeam({
@@ -488,14 +491,16 @@ export async function submitQuoteAction(formData: FormData) {
   }
 
   if (req.customerUserId) {
-    await db.insert(notifications).values({
+    pushNotificationRows(
+await db.insert(notifications).values({
       userId: req.customerUserId,
       title: `عرض سعر جديد على طلبك ${req.trackingCode}`,
       body: `قدّم ${craftsman.name} عرض سعر بقيمة ${price.toLocaleString("ar-EG")} ج.م`,
       link: "/account",
       type: "quote",
       isRead: false,
-    });
+    }).returning({ userId: notifications.userId, title: notifications.title, body: notifications.body, link: notifications.link, type: notifications.type }),
+);
   }
 
   await notifyPlatformTeam({
@@ -1094,7 +1099,8 @@ export async function reviewVerificationAction(formData: FormData) {
         .where(eq(craftsmen.id, craftsman.id));
     }
     if (craftsman.userId) {
-      await db.insert(notifications).values({
+      pushNotificationRows(
+await db.insert(notifications).values({
         userId: craftsman.userId,
         title:
           status === "approved"
@@ -1107,7 +1113,8 @@ export async function reviewVerificationAction(formData: FormData) {
         link: "/dashboard/profile",
         type: "verification",
         isRead: false,
-      });
+      }).returning({ userId: notifications.userId, title: notifications.title, body: notifications.body, link: notifications.link, type: notifications.type }),
+);
     }
   }
 

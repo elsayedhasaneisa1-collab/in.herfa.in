@@ -1,6 +1,7 @@
 "use server";
 
 import { and, eq, or, inArray } from "drizzle-orm";
+import { pushNotificationRows } from "@/lib/push";
 import { revalidatePath, revalidateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { db } from "@/db";
@@ -178,7 +179,9 @@ export async function reorderRequestAction(formData: FormData) {
       type: "request",
       isRead: false,
     }));
-  if (notifs.length) await db.insert(notifications).values(notifs);
+  if (notifs.length) pushNotificationRows(
+await db.insert(notifications).values(notifs).returning({ userId: notifications.userId, title: notifications.title, body: notifications.body, link: notifications.link, type: notifications.type }),
+);
 
   revalidatePath("/account");
   revalidatePath("/requests");

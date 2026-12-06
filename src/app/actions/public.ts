@@ -1,6 +1,7 @@
 "use server";
 
 import { and, count, eq, sql } from "drizzle-orm";
+import { pushNotificationRows } from "@/lib/push";
 import { headers } from "next/headers";
 import { revalidatePath, revalidateTag } from "next/cache";
 import { db } from "@/db";
@@ -115,14 +116,16 @@ export async function submitLead(
   });
 
   if (target?.userId) {
-    await db.insert(notifications).values({
+    pushNotificationRows(
+await db.insert(notifications).values({
       userId: target.userId,
       title: `طلب خدمة مباشر جديد من ${name}`,
       body: message ? message.slice(0, 80) : `تواصل مع العميل على ${phone}`,
       link: "/dashboard/leads",
       type: "request",
       isRead: false,
-    });
+    }).returning({ userId: notifications.userId, title: notifications.title, body: notifications.body, link: notifications.link, type: notifications.type }),
+);
   }
 
   // The platform owner / team sees every new client request too.
@@ -228,7 +231,9 @@ export async function submitServiceRequest(
     }));
 
   if (notifValues.length) {
-    await db.insert(notifications).values(notifValues);
+    pushNotificationRows(
+await db.insert(notifications).values(notifValues).returning({ userId: notifications.userId, title: notifications.title, body: notifications.body, link: notifications.link, type: notifications.type }),
+);
   }
 
   // The platform owner / team sees every new marketplace request too.
@@ -321,14 +326,16 @@ export async function acceptQuoteAction(formData: FormData) {
     .limit(1);
 
   if (craftsman?.userId) {
-    await db.insert(notifications).values({
+    pushNotificationRows(
+await db.insert(notifications).values({
       userId: craftsman.userId,
       title: `تم قبول عرضك على الطلب ${req.trackingCode}!`,
       body: `العميل ${req.customerName} وافق على عرضك بقيمة ${chosen.price} ج.م${bookingAt ? ` وحجز موعد ${bookingAt}` : ""}. تواصل معاه على ${req.customerPhone}`,
       link: "/dashboard/market",
       type: "status",
       isRead: false,
-    });
+    }).returning({ userId: notifications.userId, title: notifications.title, body: notifications.body, link: notifications.link, type: notifications.type }),
+);
   }
 
   await notifyPlatformTeam({
@@ -392,14 +399,16 @@ export async function updateCustomerRequestStatusAction(formData: FormData) {
       .limit(1);
 
     if (craftsman?.userId) {
-      await db.insert(notifications).values({
+      pushNotificationRows(
+await db.insert(notifications).values({
         userId: craftsman.userId,
         title: `تم تأكيد انتهاء الطلب ${req.trackingCode}`,
         body: `العميل ${req.customerName} أكد إتمام الخدمة بنجاح.`,
         link: "/dashboard/market",
         type: "status",
         isRead: false,
-      });
+      }).returning({ userId: notifications.userId, title: notifications.title, body: notifications.body, link: notifications.link, type: notifications.type }),
+);
     }
   }
 

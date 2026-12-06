@@ -1,0 +1,223 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+import { Icon } from "@/components/icons";
+
+type PushState = "unsupported" | "loading" | "off" | "on" | "denied" | "ios-install";
+
+const MARK = "hirfa-push-sync";
+const RESYNC_MS = 24 * 60 * 60 * 1000;
+let syncing: Promise<void> | null = null;
+
+function b64ToBytes(base64: string) {
+  const padding = "=".repeat((4 - (base64.length % 4)) % 4);
+  const raw = atob((base64 + padding).replace(/-/g, "+").replace(/_/g, "/"));
+  const out = new Uint8Array(new ArrayBuffer(raw.length));
+  for (let i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i);
+  return out;
+}
+
+function supported() {
+  return (
+    typeof window !== "undefined" &&
+    "serviceWorker" in navigator &&
+    "PushManager" in window &&
+    "Notification" in window
+  );
+}
+
+function isIosBrowserTab() {
+  const ua = navigator.userAgent;
+  const ios = /iphone|ipad|ipod/i.test(ua) || (ua.includes("Mac") && "ontouchend" in document);
+  const standalone =
+    window.matchMedia("(display-mode: standalone)").matches ||
+    (navigator as Navigator & { standalone?: boolean }).standalone === true;
+  return ios && !standalone;
+}
+
+async function registration() {
+  const existing = await navigator.serviceWorker.getRegistration("/");
+  if (existing) return existing;
+  await navigator.serviceWorker.register("/sw.js", { scope: "/" });
+  return navigator.serviceWorker.ready;
+}
+
+async function send(method: "POST" | "DELETE", sub: PushSubscription) {
+  const res = await fetch("/api/push/subscribe", {
+    method,
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(method === "POST" ? sub.toJSON() : { endpoint: sub.endpoint }),
+    cache: "no-store",
+  });
+  return res.ok;
+}
+
+/** Shared push state. `syncKey` changes per login session → the device is re-bound once per session. */
+export function usePush(syncKey = "") {
+  const [state, setState] = useState<PushState>("loading");
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    let alive = true;
+    (async () => {
+      if (!supported()) {
+        if (alive) setState(typeof window !== "undefined" && isIosBrowserTab() ? "ios-install" : "unsupported");
+        return;
+      }
+      if (Notification.permission === "denied") {
+        if (alive) setState("denied");
+        return;
+      }
+      try {
+        const reg = await navigator.serviceWorker.getRegistration("/");
+        const sub = await reg?.pushManager.getSubscription();
+        if (!alive) return;
+        if (sub && Notification.permission === "granted") {
+          setState("on");
+          // Lightweight re-sync: at most once per session key / 24h (saves DB writes).
+          let mark: { k?: string; at?: number } = {};
+          try {
+            mark = JSON.parse(localStorage.getItem(MARK) || "{}");
+          } catch {
+            /* ignore */
+          }
+          if ((mark.k !== syncKey || !mark.at || Date.now() - mark.at > RESYNC_MS) && !syncing) {
+            // module-level guard: several mounted toggles never double-post
+            syncing = send("POST", sub)
+              .then((ok) => {
+                if (ok) localStorage.setItem(MARK, JSON.stringify({ k: syncKey, at: Date.now() }));
+              })
+              .catch(() => undefined)
+              .finally(() => {
+                syncing = null;
+              });
+          }
+        } else setState("off");
+      } catch {
+        if (alive) setState("off");
+      }
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [syncKey]);
+
+  const enable = useCallback(async () => {
+    setError("");
+    if (!supported()) return;
+    setState("loading");
+    try {
+      const permission = await Notification.requestPermission();
+      if (permission !== "granted") {
+        setState(permission === "denied" ? "denied" : "off");
+        return;
+      }
+      const keyRes = await fetch("/api/push/key", { cache: "no-store" });
+      const key = (await keyRes.json().catch(() => ({}))) as { enabled?: boolean; publicKey?: string };
+      if (!keyRes.ok || !key.enabled || !key.publicKey) throw new Error("unavailable");
+      const reg = await registration();
+      let sub = await reg.pushManager.getSubscription();
+      if (sub) await sub.unsubscribe().catch(() => undefined); // key may have rotated
+      sub = await reg.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: b64ToBytes(key.publicKey),
+      });
+      if (!(await send("POST", sub))) throw new Error("save");
+      localStorage.setItem(MARK, JSON.stringify({ k: syncKey, at: Date.now() }));
+      setState("on");
+    } catch {
+      setError("تعذّر تفعيل الإشعارات الآن، حاول مرة أخرى.");
+      setState("off");
+    }
+  }, [syncKey]);
+
+  const disable = useCallback(async () => {
+    setError("");
+    setState("loading");
+    try {
+      const reg = await navigator.serviceWorker.getRegistration("/");
+      const sub = await reg?.pushManager.getSubscription();
+      if (sub) {
+        await send("DELETE", sub).catch(() => false);
+        await sub.unsubscribe().catch(() => undefined);
+      }
+      localStorage.removeItem(MARK);
+      setState("off");
+    } catch {
+      setState("on");
+      setError("تعذّر الإيقاف، حاول مرة أخرى.");
+    }
+  }, []);
+
+  return { state, error, enable, disable };
+}
+
+const HINT: Record<PushState, string> = {
+  unsupported: "متصفحك لا يدعم إشعارات الهاتف.",
+  loading: "",
+  off: "فعّلها عشان توصلك الطلبات والعروض فوراً حتى والموقع مقفول.",
+  on: "مفعّلة على الجهاز ده.",
+  denied: "الإشعارات محظورة من إعدادات المتصفح — اسمح بها من أيقونة القفل بجوار الرابط.",
+  "ios-install": "على آيفون: أضف الموقع للشاشة الرئيسية (مشاركة ← إضافة إلى الشاشة الرئيسية) ثم فعّل الإشعارات.",
+};
+
+/** Self-contained toggle (e.g. on the notifications page). */
+export function PushToggle({ syncKey = "", variant = "card" }: { syncKey?: string; variant?: "row" | "card" }) {
+  const push = usePush(syncKey);
+  return <PushToggleView push={push} variant={variant} />;
+}
+
+/** Compact row (inside the bell menu) or full card. */
+export function PushToggleView({
+  variant = "row",
+  push,
+}: {
+  variant?: "row" | "card";
+  push: ReturnType<typeof usePush>;
+}) {
+  const { state, error, enable, disable } = push;
+  const actionable = state === "off" || state === "on" || state === "loading";
+
+  return (
+    <div
+      className={
+        variant === "card"
+          ? "card flex flex-wrap items-center justify-between gap-3 p-4"
+          : "flex flex-wrap items-center justify-between gap-2 border-b border-ink/10 px-4 py-2.5"
+      }
+    >
+      <div className="flex min-w-0 flex-1 items-start gap-2">
+        <span
+          className={`mt-0.5 grid size-8 shrink-0 place-items-center rounded-lg ${
+            state === "on" ? "bg-olive/15 text-olive" : "bg-clay/10 text-clay"
+          }`}
+        >
+          <Icon name="bell" className="size-4" />
+        </span>
+        <div className="min-w-0">
+          <p className="text-xs font-bold">إشعارات الهاتف (Push)</p>
+          <p className="text-[11px] leading-5 text-ink-3 [overflow-wrap:anywhere]">{error || HINT[state]}</p>
+        </div>
+      </div>
+      {actionable ? (
+        <button
+          type="button"
+          role="switch"
+          aria-checked={state === "on"}
+          aria-label={state === "on" ? "إيقاف إشعارات الهاتف" : "تفعيل إشعارات الهاتف"}
+          disabled={state === "loading"}
+          onClick={() => (state === "on" ? disable() : enable())}
+          className={`relative h-6 w-11 shrink-0 rounded-full transition-colors disabled:opacity-60 ${
+            state === "on" ? "bg-olive" : "bg-ink/25"
+          }`}
+        >
+          <span
+            className={`absolute top-0.5 size-5 rounded-full bg-white shadow transition-all ${
+              state === "on" ? "start-[1.375rem]" : "start-0.5"
+            }`}
+          />
+        </button>
+      ) : null}
+    </div>
+  );
+}

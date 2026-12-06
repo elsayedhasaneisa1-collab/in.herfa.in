@@ -3,15 +3,20 @@ import Link from "next/link";
 import { useEffect, useState, useRef } from "react";
 import { markNotificationsReadAction } from "@/app/actions/public";
 import { Icon } from "@/components/icons";
+import { PushToggleView, usePush } from "@/components/push-toggle";
 import type { NotificationRow } from "@/db/schema";
 import { timeAgo } from "@/lib/utils";
 export function NotificationBell({
   items,
   unreadCount,
+  pushKey = "",
 }: {
   items: NotificationRow[];
   unreadCount: number;
+  /** per-session marker so this device's push endpoint is re-bound after each login */
+  pushKey?: string;
 }) {
+  const push = usePush(pushKey);
   const [open, setOpen] = useState(false),
     [rows, setRows] = useState(items),
     [unread, setUnread] = useState(unreadCount),
@@ -104,6 +109,7 @@ export function NotificationBell({
               </button>
             )}
           </div>
+          <PushToggleView push={push} />
           <ul className="max-h-72 divide-y divide-ink/10 overflow-y-auto">
             {rows.map((r) => (
               <li key={r.id} className={r.isRead ? "" : "bg-clay/5"}>

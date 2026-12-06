@@ -28,6 +28,11 @@ CREATE TABLE IF NOT EXISTS public."ads" (
 	"sort_order" integer DEFAULT 0 NOT NULL,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL
 );
+CREATE TABLE IF NOT EXISTS public."app_secrets" (
+	"key" text PRIMARY KEY NOT NULL,
+	"value" text NOT NULL,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL
+);
 CREATE TABLE IF NOT EXISTS public."audit_logs" (
 	"id" serial PRIMARY KEY NOT NULL,
 	"actor_id" integer,
@@ -243,6 +248,17 @@ CREATE TABLE IF NOT EXISTS public."plans" (
 	"sort_order" integer DEFAULT 0 NOT NULL,
 	CONSTRAINT "plans_slug_unique" UNIQUE("slug")
 );
+CREATE TABLE IF NOT EXISTS public."push_subscriptions" (
+	"id" serial PRIMARY KEY NOT NULL,
+	"user_id" integer NOT NULL,
+	"session_id" text,
+	"endpoint" text NOT NULL,
+	"p256dh" text NOT NULL,
+	"auth" text NOT NULL,
+	"user_agent" text DEFAULT '' NOT NULL,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
+	"last_used_at" timestamp with time zone DEFAULT now() NOT NULL
+);
 CREATE TABLE IF NOT EXISTS public."quotes" (
 	"id" serial PRIMARY KEY NOT NULL,
 	"request_id" integer NOT NULL,
@@ -440,6 +456,8 @@ ALTER TABLE public."ads" ADD COLUMN IF NOT EXISTS "clicks" integer DEFAULT 0 NOT
 ALTER TABLE public."ads" ADD COLUMN IF NOT EXISTS "active" boolean DEFAULT true NOT NULL;
 ALTER TABLE public."ads" ADD COLUMN IF NOT EXISTS "sort_order" integer DEFAULT 0 NOT NULL;
 ALTER TABLE public."ads" ADD COLUMN IF NOT EXISTS "created_at" timestamp with time zone DEFAULT now() NOT NULL;
+ALTER TABLE public."app_secrets" ADD COLUMN IF NOT EXISTS "value" text;
+ALTER TABLE public."app_secrets" ADD COLUMN IF NOT EXISTS "created_at" timestamp with time zone DEFAULT now() NOT NULL;
 ALTER TABLE public."audit_logs" ADD COLUMN IF NOT EXISTS "actor_id" integer;
 ALTER TABLE public."audit_logs" ADD COLUMN IF NOT EXISTS "actor_role" text DEFAULT '' NOT NULL;
 ALTER TABLE public."audit_logs" ADD COLUMN IF NOT EXISTS "action" text;
@@ -607,6 +625,14 @@ ALTER TABLE public."plans" ADD COLUMN IF NOT EXISTS "priority_support" boolean D
 ALTER TABLE public."plans" ADD COLUMN IF NOT EXISTS "featured" boolean DEFAULT false NOT NULL;
 ALTER TABLE public."plans" ADD COLUMN IF NOT EXISTS "active" boolean DEFAULT true NOT NULL;
 ALTER TABLE public."plans" ADD COLUMN IF NOT EXISTS "sort_order" integer DEFAULT 0 NOT NULL;
+ALTER TABLE public."push_subscriptions" ADD COLUMN IF NOT EXISTS "user_id" integer;
+ALTER TABLE public."push_subscriptions" ADD COLUMN IF NOT EXISTS "session_id" text;
+ALTER TABLE public."push_subscriptions" ADD COLUMN IF NOT EXISTS "endpoint" text;
+ALTER TABLE public."push_subscriptions" ADD COLUMN IF NOT EXISTS "p256dh" text;
+ALTER TABLE public."push_subscriptions" ADD COLUMN IF NOT EXISTS "auth" text;
+ALTER TABLE public."push_subscriptions" ADD COLUMN IF NOT EXISTS "user_agent" text DEFAULT '' NOT NULL;
+ALTER TABLE public."push_subscriptions" ADD COLUMN IF NOT EXISTS "created_at" timestamp with time zone DEFAULT now() NOT NULL;
+ALTER TABLE public."push_subscriptions" ADD COLUMN IF NOT EXISTS "last_used_at" timestamp with time zone DEFAULT now() NOT NULL;
 ALTER TABLE public."quotes" ADD COLUMN IF NOT EXISTS "request_id" integer;
 ALTER TABLE public."quotes" ADD COLUMN IF NOT EXISTS "craftsman_id" integer;
 ALTER TABLE public."quotes" ADD COLUMN IF NOT EXISTS "price" integer;
@@ -885,6 +911,16 @@ EXCEPTION WHEN duplicate_object OR duplicate_table OR invalid_table_definition T
   WHEN others THEN RAISE NOTICE 'skipped payments_reviewed_by_users_id_fk: %', SQLERRM;
 END $s$;
 DO $s$ BEGIN
+  EXECUTE $q$ALTER TABLE public."push_subscriptions" ADD CONSTRAINT "push_subscriptions_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES public."users"("id") ON DELETE cascade ON UPDATE no action$q$;
+EXCEPTION WHEN duplicate_object OR duplicate_table OR invalid_table_definition THEN NULL;
+  WHEN others THEN RAISE NOTICE 'skipped push_subscriptions_user_id_users_id_fk: %', SQLERRM;
+END $s$;
+DO $s$ BEGIN
+  EXECUTE $q$ALTER TABLE public."push_subscriptions" ADD CONSTRAINT "push_subscriptions_session_id_sessions_id_fk" FOREIGN KEY ("session_id") REFERENCES public."sessions"("id") ON DELETE cascade ON UPDATE no action$q$;
+EXCEPTION WHEN duplicate_object OR duplicate_table OR invalid_table_definition THEN NULL;
+  WHEN others THEN RAISE NOTICE 'skipped push_subscriptions_session_id_sessions_id_fk: %', SQLERRM;
+END $s$;
+DO $s$ BEGIN
   EXECUTE $q$ALTER TABLE public."quotes" ADD CONSTRAINT "quotes_request_id_service_requests_id_fk" FOREIGN KEY ("request_id") REFERENCES public."service_requests"("id") ON DELETE cascade ON UPDATE no action$q$;
 EXCEPTION WHEN duplicate_object OR duplicate_table OR invalid_table_definition THEN NULL;
   WHEN others THEN RAISE NOTICE 'skipped quotes_request_id_service_requests_id_fk: %', SQLERRM;
@@ -1065,6 +1101,16 @@ EXCEPTION WHEN duplicate_object OR duplicate_table OR invalid_table_definition T
   WHEN others THEN RAISE NOTICE 'skipped payments_craftsman_idx: %', SQLERRM;
 END $s$;
 DO $s$ BEGIN
+  EXECUTE $q$CREATE UNIQUE INDEX IF NOT EXISTS "push_endpoint_idx" ON public."push_subscriptions" USING btree ("endpoint")$q$;
+EXCEPTION WHEN duplicate_object OR duplicate_table OR invalid_table_definition THEN NULL;
+  WHEN others THEN RAISE NOTICE 'skipped push_endpoint_idx: %', SQLERRM;
+END $s$;
+DO $s$ BEGIN
+  EXECUTE $q$CREATE INDEX IF NOT EXISTS "push_user_idx" ON public."push_subscriptions" USING btree ("user_id")$q$;
+EXCEPTION WHEN duplicate_object OR duplicate_table OR invalid_table_definition THEN NULL;
+  WHEN others THEN RAISE NOTICE 'skipped push_user_idx: %', SQLERRM;
+END $s$;
+DO $s$ BEGIN
   EXECUTE $q$CREATE INDEX IF NOT EXISTS "quotes_request_idx" ON public."quotes" USING btree ("request_id")$q$;
 EXCEPTION WHEN duplicate_object OR duplicate_table OR invalid_table_definition THEN NULL;
   WHEN others THEN RAISE NOTICE 'skipped quotes_request_idx: %', SQLERRM;
@@ -1240,7 +1286,7 @@ $cleanup$;
 DO $protect$
 DECLARE t text; client_role text; seq text;
 BEGIN
-  FOREACH t IN ARRAY ARRAY['ads', 'audit_logs', 'card_designs', 'craftsmen', 'favorites', 'gallery', 'leads', 'locations', 'login_attempts', 'media_uploads', 'notifications', 'password_resets', 'payment_methods', 'payments', 'plans', 'quotes', 'reports', 'reviews', 'security_events', 'service_requests', 'services', 'sessions', 'site_settings', 'specialties', 'staff', 'subscriptions', 'team_invites', 'users', 'verification_requests'] LOOP
+  FOREACH t IN ARRAY ARRAY['ads', 'app_secrets', 'audit_logs', 'card_designs', 'craftsmen', 'favorites', 'gallery', 'leads', 'locations', 'login_attempts', 'media_uploads', 'notifications', 'password_resets', 'payment_methods', 'payments', 'plans', 'push_subscriptions', 'quotes', 'reports', 'reviews', 'security_events', 'service_requests', 'services', 'sessions', 'site_settings', 'specialties', 'staff', 'subscriptions', 'team_invites', 'users', 'verification_requests'] LOOP
     EXECUTE format('ALTER TABLE public.%I ENABLE ROW LEVEL SECURITY', t);
     EXECUTE format('REVOKE ALL ON TABLE public.%I FROM PUBLIC', t);
     seq := NULL;
@@ -1257,6 +1303,6 @@ BEGIN
   END LOOP;
 END $protect$;
 
--- 7) Verify: should return 29
-SELECT count(*) AS hirfati_tables FROM information_schema.tables WHERE table_schema = 'public' AND table_name IN ('ads', 'audit_logs', 'card_designs', 'craftsmen', 'favorites', 'gallery', 'leads', 'locations', 'login_attempts', 'media_uploads', 'notifications', 'password_resets', 'payment_methods', 'payments', 'plans', 'quotes', 'reports', 'reviews', 'security_events', 'service_requests', 'services', 'sessions', 'site_settings', 'specialties', 'staff', 'subscriptions', 'team_invites', 'users', 'verification_requests');
+-- 7) Verify: should return 31
+SELECT count(*) AS hirfati_tables FROM information_schema.tables WHERE table_schema = 'public' AND table_name IN ('ads', 'app_secrets', 'audit_logs', 'card_designs', 'craftsmen', 'favorites', 'gallery', 'leads', 'locations', 'login_attempts', 'media_uploads', 'notifications', 'password_resets', 'payment_methods', 'payments', 'plans', 'push_subscriptions', 'quotes', 'reports', 'reviews', 'security_events', 'service_requests', 'services', 'sessions', 'site_settings', 'specialties', 'staff', 'subscriptions', 'team_invites', 'users', 'verification_requests');
 

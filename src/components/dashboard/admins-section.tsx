@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { eq } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 import { db } from "@/db";
 import { staff, users } from "@/db/schema";
 import { removeAdminAction, saveAdminAction } from "@/app/actions/payments";
@@ -15,6 +15,8 @@ export async function AdminsSection() {
     .select({ user: users, staff: staff })
     .from(users)
     .leftJoin(staff, eq(staff.userId, users.id))
+    // only platform-team roles (not every customer) → small, index-friendly query
+    .where(inArray(users.role, ["owner", "admin", "moderator", "staff"]))
     .limit(200);
 
   const team = rows.filter(({ user }) => ["admin", "moderator", "owner"].includes(normalizeRole(user.role)));
@@ -26,6 +28,12 @@ export async function AdminsSection() {
         <h1 className="text-3xl">المدراء والصلاحيات</h1>
         <p className="mt-2 max-w-2xl text-ink-2">
           أنت وحدك تستطيع إنشاء المدراء وتحديد صلاحياتهم أو سحبها في أي وقت.
+        </p>
+        <p className="mt-2 max-w-2xl rounded-xl border border-ink/10 bg-sand-2 px-3 py-2 text-xs leading-6 text-ink-2">
+          <Icon name="shield" className="me-1 inline size-3.5 text-clay" />
+          يمكن أن يكون للمنصة أكثر من مالك. إضافة مالك أو سحب صلاحيته تتم من Supabase فقط عبر
+          <span className="mx-1 font-mono" dir="ltr">supabase/add-owner.sql</span>و
+          <span className="mx-1 font-mono" dir="ltr">supabase/remove-owner.sql</span>— وليس من لوحة التحكم.
         </p>
       </div>
 

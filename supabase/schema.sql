@@ -28,6 +28,12 @@ CREATE TABLE IF NOT EXISTS public."ads" (
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS public."app_secrets" (
+	"key" text PRIMARY KEY NOT NULL,
+	"value" text NOT NULL,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS public."audit_logs" (
 	"id" serial PRIMARY KEY NOT NULL,
 	"actor_id" integer,
@@ -159,6 +165,20 @@ CREATE TABLE IF NOT EXISTS public."login_attempts" (
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS public."media_uploads" (
+	"id" serial PRIMARY KEY NOT NULL,
+	"url" text NOT NULL,
+	"thumbnail_url" text DEFAULT '' NOT NULL,
+	"storage_key" text DEFAULT '' NOT NULL,
+	"storage" text DEFAULT 'r2' NOT NULL,
+	"mime" text DEFAULT 'image/webp' NOT NULL,
+	"bytes" integer DEFAULT 0 NOT NULL,
+	"width" integer DEFAULT 0 NOT NULL,
+	"height" integer DEFAULT 0 NOT NULL,
+	"uploader_user_id" integer,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS public."notifications" (
 	"id" serial PRIMARY KEY NOT NULL,
 	"user_id" integer NOT NULL,
@@ -241,6 +261,18 @@ CREATE TABLE IF NOT EXISTS public."plans" (
 	"active" boolean DEFAULT true NOT NULL,
 	"sort_order" integer DEFAULT 0 NOT NULL,
 	CONSTRAINT "plans_slug_unique" UNIQUE("slug")
+);
+
+CREATE TABLE IF NOT EXISTS public."push_subscriptions" (
+	"id" serial PRIMARY KEY NOT NULL,
+	"user_id" integer NOT NULL,
+	"session_id" text,
+	"endpoint" text NOT NULL,
+	"p256dh" text NOT NULL,
+	"auth" text NOT NULL,
+	"user_agent" text DEFAULT '' NOT NULL,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
+	"last_used_at" timestamp with time zone DEFAULT now() NOT NULL
 );
 
 CREATE TABLE IF NOT EXISTS public."quotes" (
@@ -492,6 +524,11 @@ DO $fk$ BEGIN
   END IF;
 END $fk$;
 DO $fk$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_catalog.pg_constraint WHERE conrelid = 'public.media_uploads'::regclass AND conname = 'media_uploads_uploader_user_id_users_id_fk') THEN
+    ALTER TABLE public."media_uploads" ADD CONSTRAINT "media_uploads_uploader_user_id_users_id_fk" FOREIGN KEY ("uploader_user_id") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;
+  END IF;
+END $fk$;
+DO $fk$ BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_catalog.pg_constraint WHERE conrelid = 'public.notifications'::regclass AND conname = 'notifications_user_id_users_id_fk') THEN
     ALTER TABLE public."notifications" ADD CONSTRAINT "notifications_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;
   END IF;
@@ -524,6 +561,16 @@ END $fk$;
 DO $fk$ BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_catalog.pg_constraint WHERE conrelid = 'public.payments'::regclass AND conname = 'payments_reviewed_by_users_id_fk') THEN
     ALTER TABLE public."payments" ADD CONSTRAINT "payments_reviewed_by_users_id_fk" FOREIGN KEY ("reviewed_by") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;
+  END IF;
+END $fk$;
+DO $fk$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_catalog.pg_constraint WHERE conrelid = 'public.push_subscriptions'::regclass AND conname = 'push_subscriptions_user_id_users_id_fk') THEN
+    ALTER TABLE public."push_subscriptions" ADD CONSTRAINT "push_subscriptions_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;
+  END IF;
+END $fk$;
+DO $fk$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_catalog.pg_constraint WHERE conrelid = 'public.push_subscriptions'::regclass AND conname = 'push_subscriptions_session_id_sessions_id_fk') THEN
+    ALTER TABLE public."push_subscriptions" ADD CONSTRAINT "push_subscriptions_session_id_sessions_id_fk" FOREIGN KEY ("session_id") REFERENCES "public"."sessions"("id") ON DELETE cascade ON UPDATE no action;
   END IF;
 END $fk$;
 DO $fk$ BEGIN
@@ -627,11 +674,15 @@ CREATE INDEX IF NOT EXISTS "gallery_craftsman_idx" ON public."gallery" USING btr
 CREATE INDEX IF NOT EXISTS "leads_craftsman_idx" ON public."leads" USING btree ("craftsman_id");
 CREATE INDEX IF NOT EXISTS "login_attempts_email_idx" ON public."login_attempts" USING btree ("email","created_at");
 CREATE INDEX IF NOT EXISTS "login_attempts_ip_idx" ON public."login_attempts" USING btree ("ip","created_at");
+CREATE INDEX IF NOT EXISTS "media_uploads_uploader_idx" ON public."media_uploads" USING btree ("uploader_user_id");
+CREATE INDEX IF NOT EXISTS "media_uploads_created_idx" ON public."media_uploads" USING btree ("created_at");
 CREATE INDEX IF NOT EXISTS "notif_user_idx" ON public."notifications" USING btree ("user_id");
 CREATE INDEX IF NOT EXISTS "password_resets_user_idx" ON public."password_resets" USING btree ("user_id");
 CREATE INDEX IF NOT EXISTS "payments_user_idx" ON public."payments" USING btree ("user_id");
 CREATE INDEX IF NOT EXISTS "payments_status_idx" ON public."payments" USING btree ("status","created_at");
 CREATE INDEX IF NOT EXISTS "payments_craftsman_idx" ON public."payments" USING btree ("craftsman_id");
+CREATE UNIQUE INDEX IF NOT EXISTS "push_endpoint_idx" ON public."push_subscriptions" USING btree ("endpoint");
+CREATE INDEX IF NOT EXISTS "push_user_idx" ON public."push_subscriptions" USING btree ("user_id");
 CREATE INDEX IF NOT EXISTS "quotes_request_idx" ON public."quotes" USING btree ("request_id");
 CREATE INDEX IF NOT EXISTS "quotes_craftsman_idx" ON public."quotes" USING btree ("craftsman_id");
 CREATE INDEX IF NOT EXISTS "reports_status_idx" ON public."reports" USING btree ("status");
@@ -659,7 +710,7 @@ CREATE INDEX IF NOT EXISTS "verif_craftsman_idx" ON public."verification_request
 DO $protect$
 DECLARE t text; client_role text; seq text;
 BEGIN
-  FOREACH t IN ARRAY ARRAY['ads', 'audit_logs', 'card_designs', 'craftsmen', 'favorites', 'gallery', 'leads', 'locations', 'login_attempts', 'notifications', 'password_resets', 'payment_methods', 'payments', 'plans', 'quotes', 'reports', 'reviews', 'security_events', 'service_requests', 'services', 'sessions', 'site_settings', 'specialties', 'staff', 'subscriptions', 'team_invites', 'users', 'verification_requests'] LOOP
+  FOREACH t IN ARRAY ARRAY['ads', 'app_secrets', 'audit_logs', 'card_designs', 'craftsmen', 'favorites', 'gallery', 'leads', 'locations', 'login_attempts', 'media_uploads', 'notifications', 'password_resets', 'payment_methods', 'payments', 'plans', 'push_subscriptions', 'quotes', 'reports', 'reviews', 'security_events', 'service_requests', 'services', 'sessions', 'site_settings', 'specialties', 'staff', 'subscriptions', 'team_invites', 'users', 'verification_requests'] LOOP
     EXECUTE format('ALTER TABLE public.%I ENABLE ROW LEVEL SECURITY', t);
     EXECUTE format('REVOKE ALL ON TABLE public.%I FROM PUBLIC', t);
     seq := NULL;

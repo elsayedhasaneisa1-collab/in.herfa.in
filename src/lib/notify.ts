@@ -3,6 +3,7 @@ import { alias } from "drizzle-orm/pg-core";
 import { db } from "@/db";
 import { notifications, staff, users } from "@/db/schema";
 import type { PermissionKey } from "@/lib/permissions";
+import { schedulePush } from "@/lib/push";
 export type NotifyPayload = {
   title: string;
   body?: string;
@@ -15,7 +16,10 @@ export async function notifyUser(
   payload: NotifyPayload,
   conn: Writer = db,
 ) {
-  if (userId) await conn.insert(notifications).values({ userId, ...payload });
+  if (!userId) return;
+  await conn.insert(notifications).values({ userId, ...payload });
+  // Push to the user's devices after the response (never blocks or fails the action).
+  schedulePush([userId], payload);
 }
 /** Owners see operational events. Staff only receive the events they were granted. */
 export async function notifyPlatformTeam(
@@ -48,4 +52,5 @@ export async function notifyPlatformTeam(
     await conn
       .insert(notifications)
       .values([...ids].map((userId) => ({ userId, ...payload })));
+  schedulePush([...ids], payload);
 }

@@ -1,4 +1,5 @@
 import { and, desc, eq, inArray, sql } from "drizzle-orm";
+import { pushNotificationRows } from "@/lib/push";
 import { db } from "@/db";
 import {
   craftsmen,
@@ -308,7 +309,9 @@ export async function getPaymentForOwner(id: number) {
 /* -------------------------- owner review workflow ----------------------- */
 
 async function notify(userId: number, title: string, body: string, link: string) {
-  await db.insert(notifications).values({ userId, title, body, link, type: "system" });
+  pushNotificationRows(
+await db.insert(notifications).values({ userId, title, body, link, type: "system" }).returning({ userId: notifications.userId, title: notifications.title, body: notifications.body, link: notifications.link, type: notifications.type }),
+);
 }
 
 /** Approves a transfer and activates the subscription — inside one transaction. */
@@ -373,13 +376,15 @@ export async function approvePayment(paymentId: number, actorId: number, note = 
           featured: plan.searchBoost >= 60,
         })
         .where(eq(craftsmen.id, payment.craftsmanId));
-      await tx.insert(notifications).values({
+      pushNotificationRows(
+await tx.insert(notifications).values({
         userId: payment.userId,
         title: "تم تفعيل اشتراكك",
         body: `باقة ${plan.name} مفعّلة حتى ${endsAt.toLocaleDateString("ar-EG")}.`,
         link: "/dashboard/subscription",
         type: "system",
-      });
+      }).returning({ userId: notifications.userId, title: notifications.title, body: notifications.body, link: notifications.link, type: notifications.type }),
+);
     }
     return { ok: true as const };
   });

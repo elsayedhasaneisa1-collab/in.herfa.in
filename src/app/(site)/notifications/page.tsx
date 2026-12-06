@@ -4,7 +4,9 @@ import { Bell, CheckCheck, ChevronLeft } from "lucide-react";
 import { and, desc, eq, count } from "drizzle-orm";
 import { db } from "@/db";
 import { notifications } from "@/db/schema";
-import { getCurrentUser } from "@/lib/auth";
+import { currentSessionToken, getCurrentUser } from "@/lib/auth";
+import { pushSyncKey } from "@/lib/push";
+import { PushToggle } from "@/components/push-toggle";
 import { markNotificationsReadAction } from "@/app/actions/public";
 import { timeAgo } from "@/lib/utils";
 export const metadata = {
@@ -47,7 +49,10 @@ export default async function Inbox({
           </button>
         </form>
       </div>
-      <div className="card mt-7 divide-y divide-ink/10 overflow-hidden">
+      <div className="mt-6">
+        <PushToggle syncKey={pushSyncKey(await currentSessionToken())} variant="card" />
+      </div>
+      <div className="card mt-4 divide-y divide-ink/10 overflow-hidden">
         {rows.map((item) => (
           <Link
             key={item.id}

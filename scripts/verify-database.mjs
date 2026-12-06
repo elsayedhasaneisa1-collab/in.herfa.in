@@ -65,7 +65,7 @@ try {
         "SELECT count(*)::int AS n FROM pg_tables WHERE schemaname='public'",
       )
     )[0].n,
-    28,
+    31,
   );
   assert.equal(
     (
@@ -75,7 +75,7 @@ try {
     )[0].n,
     0,
   );
-  pass("28 current tables, repeatable installation, server-only access");
+  pass("31 current tables, repeatable installation, server-only access");
   const [real] = await read(
     "INSERT INTO public.users(name,email,password_hash,role) VALUES ('أمير فتحي','real-person@qa.invalid','test-not-a-login','craftsman') RETURNING id",
   );

@@ -53,5 +53,5 @@ await fs.writeFile('supabase/rls.sql',`-- حِرفتي: optional reapplication o
 console.log(`Exported ${tableNames.length} tables, additive upgrade, foreign keys, indexes, RLS. No demo data.`);
 
 // Established filenames remain valid for existing deployment runbooks.
-await fs.copyFile("supabase/create-owner.sql","supabase/add-owner.sql");
+// add-owner.sql is a separate script (additional owners) — never overwrite it.
 await fs.copyFile("supabase/remove-demo.sql","supabase/cleanup-demo.sql");

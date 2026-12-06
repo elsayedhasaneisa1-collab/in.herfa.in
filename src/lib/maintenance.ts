@@ -1,4 +1,5 @@
 import { and, lt, isNotNull, sql } from "drizzle-orm";
+import { purgeStalePushSubscriptions } from "@/lib/push";
 import { db } from "@/db";
 import { leads, loginAttempts, passwordResets, serviceRequests, sessions } from "@/db/schema";
 import { getSettings } from "@/lib/settings";
@@ -44,7 +45,8 @@ export async function purgeSecurityEphemera() {
     db.delete(loginAttempts).where(lt(loginAttempts.createdAt, attemptsCutoff)).returning({ id: loginAttempts.id }),
   ]);
   const expiredPayments = await expireStalePayments();
-  return { sessions: s1.length, resets: s2.length, attempts: s3.length, expiredPayments };
+  const pushDevices = await purgeStalePushSubscriptions().catch(() => 0);
+  return { sessions: s1.length, resets: s2.length, attempts: s3.length, expiredPayments, pushDevices };
 }
 
 export function attachmentExpiryDate(ttlDays: number) {

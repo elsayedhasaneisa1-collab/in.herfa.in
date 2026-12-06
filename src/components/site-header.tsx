@@ -6,7 +6,8 @@ import { NavLinks } from "@/components/nav-links";
 import { NotificationBell } from "@/components/notification-bell";
 import { InstallAppButton } from "@/components/pwa";
 import { ThemeToggle } from "@/components/theme-toggle";
-import { getCurrentUser } from "@/lib/auth";
+import { currentSessionToken, getCurrentUser } from "@/lib/auth";
+import { pushSyncKey } from "@/lib/push";
 import { cachedSettings } from "@/lib/cache";
 import { getUnreadNotificationsCount, getUserNotifications } from "@/lib/safe-data";
 import { CRAFTS } from "@/lib/design";
@@ -89,7 +90,7 @@ export async function SiteHeader() {
 
             {user ? (
               <>
-                <NotificationBell items={notifications} unreadCount={unreadCount} />
+                <NotificationBell items={notifications} unreadCount={unreadCount} pushKey={user ? pushSyncKey(await currentSessionToken()) : ""} />
                 <Link
                   href={isCustomer ? "/account" : "/dashboard"}
                   className="btn btn-primary hidden sm:inline-flex"

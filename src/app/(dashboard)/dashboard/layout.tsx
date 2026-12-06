@@ -8,7 +8,8 @@ import { NotificationBell } from "@/components/notification-bell";
 import { resubmitCraftsmanReviewAction } from "@/app/actions/dashboard";
 import { AccountStatusRefresh } from "@/components/account-status-refresh";
 import { ThemeToggle } from "@/components/theme-toggle";
-import { getCurrentUser } from "@/lib/auth";
+import { currentSessionToken, getCurrentUser } from "@/lib/auth";
+import { pushSyncKey } from "@/lib/push";
 import {
   getCraftsmanByUserId,
   getUnreadNotificationsCount,
@@ -190,6 +191,7 @@ export default async function DashboardLayout({
 
   const access = await getAccess();
   if (!access) redirect("/login");
+  const pushKey = pushSyncKey(await currentSessionToken());
   const role = access.role;
   const granted = access.permissions;
   const [craftsman, settings, notifs, unreadCount] = await Promise.all([
@@ -268,7 +270,7 @@ export default async function DashboardLayout({
             </form>
           )}
           <div className="mt-4 flex justify-center">
-            <NotificationBell items={notifs} unreadCount={unreadCount} />
+            <NotificationBell items={notifs} unreadCount={unreadCount} pushKey={pushKey} />
           </div>
           <div className="mt-6 flex flex-wrap justify-center gap-2">
             <AccountStatusRefresh />
@@ -389,7 +391,7 @@ export default async function DashboardLayout({
             </div>
             <div className="flex flex-wrap items-center gap-2">
               <ThemeToggle />
-              <NotificationBell items={notifs} unreadCount={unreadCount} />
+              <NotificationBell items={notifs} unreadCount={unreadCount} pushKey={pushKey} />
               {craftsman ? (
                 <>
                   <CopyProfileLink slug={craftsman.slug} />
@@ -413,7 +415,7 @@ export default async function DashboardLayout({
             </div>
           </div>
 
-          <div className="p-5 lg:p-8">{children}</div>
+          <div className="min-w-0 overflow-x-clip p-4 sm:p-5 lg:p-8">{children}</div>
         </div>
       </div>
     </div>
