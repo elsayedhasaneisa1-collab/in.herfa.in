@@ -81,7 +81,11 @@ export const viewport: Viewport = {
 };
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
-  await ensureSeeded();
+  try {
+    await ensureSeeded();
+  } catch (error) {
+    console.error("[layout] seed skipped", error);
+  }
   const [settings, SITE_URL] = await Promise.all([cachedSettings(), getSiteUrl()]);
 
   const themeBootScript = `try{var t=localStorage.getItem("hirfa_theme");if(t==="dark"||t==="light"){document.documentElement.setAttribute("data-theme",t);document.documentElement.style.colorScheme=t;}}catch(e){}`;

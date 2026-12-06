@@ -196,58 +196,85 @@ async function runSeed() {
       }
 
       // Taxonomy (governorates) — system data, idempotent.
-      const existingLocs = await tx
-        .select({ id: locations.id })
-        .from(locations)
-        .limit(1);
-      if (existingLocs.length === 0) {
-        await tx.insert(locations).values(
-          GOVERNORATES_SEED.map((g, idx) => ({
-            governorate: g.governorate,
-            areas: [...g.areas],
-            lat: g.lat,
-            lng: g.lng,
-            active: true,
-            sortOrder: idx + 1,
-          })),
-        );
+      try {
+        await tx.execute(sql.raw("savepoint seed_locations"));
+        const existingLocs = await tx
+          .select({ id: locations.id })
+          .from(locations)
+          .limit(1);
+        if (existingLocs.length === 0) {
+          await tx.insert(locations).values(
+            GOVERNORATES_SEED.map((g, idx) => ({
+              governorate: g.governorate,
+              areas: [...g.areas],
+              lat: g.lat,
+              lng: g.lng,
+              active: true,
+              sortOrder: idx + 1,
+            })),
+          );
+        }
+        await tx.execute(sql.raw("release savepoint seed_locations"));
+      } catch (e) {
+        try {
+          await tx.execute(sql.raw("rollback to savepoint seed_locations"));
+          await tx.execute(sql.raw("release savepoint seed_locations"));
+        } catch {}
+        console.warn("[seed] locations bootstrap skipped", e);
       }
 
       // Subscription plans — keep the catalogue in sync by slug.
-      for (const planData of PLANS) {
-        await tx
-          .insert(plans)
-          .values(planData)
-          .onConflictDoUpdate({
-            target: plans.slug,
-            set: {
-              category: planData.category,
-              searchBoost: planData.searchBoost,
-            },
-          });
+      try {
+        await tx.execute(sql.raw("savepoint seed_plans"));
+        for (const planData of PLANS) {
+          await tx
+            .insert(plans)
+            .values(planData)
+            .onConflictDoUpdate({
+              target: plans.slug,
+              set: {
+                category: planData.category,
+                searchBoost: planData.searchBoost,
+              },
+            });
+        }
+        await tx.execute(sql.raw("release savepoint seed_plans"));
+      } catch (e) {
+        try {
+          await tx.execute(sql.raw("rollback to savepoint seed_plans"));
+          await tx.execute(sql.raw("release savepoint seed_plans"));
+        } catch {}
+        console.warn("[seed] plans bootstrap skipped", e);
       }
 
       // Default site settings row.
-      const [settingsRow] = await tx
-        .select({ key: siteSettings.key })
-        .from(siteSettings)
-        .where(eq(siteSettings.key, "site"))
-        .limit(1);
-      if (!settingsRow) {
-        await tx
-          .insert(siteSettings)
-          .values({ key: "site", value: DEFAULT_SETTINGS });
+      try {
+        await tx.execute(sql.raw("savepoint seed_settings"));
+        const [settingsRow] = await tx
+          .select({ key: siteSettings.key })
+          .from(siteSettings)
+          .where(eq(siteSettings.key, "site"))
+          .limit(1);
+        if (!settingsRow) {
+          await tx
+            .insert(siteSettings)
+            .values({ key: "site", value: DEFAULT_SETTINGS });
+        }
+        await tx.execute(sql.raw("release savepoint seed_settings"));
+      } catch (e) {
+        try {
+          await tx.execute(sql.raw("rollback to savepoint seed_settings"));
+          await tx.execute(sql.raw("release savepoint seed_settings"));
+        } catch {}
+        console.warn("[seed] settings bootstrap skipped", e);
       }
 
       // Owner accounts are managed only in the database (Supabase/PostgreSQL).
       // No owner credentials are bootstrapped from environment variables.
     });
   } catch (error) {
-    // Fail closed, then allow the next request to retry.
+    // Allow next request to retry, but don't crash the whole app if DB/schema isn't ready.
     seedPromise = null;
     console.error("[seed] bootstrap failed", error);
-    throw new Error(
-      "تعذّر تهيئة قاعدة الموقع. تأكد من الاتصال بقاعدة البيانات ومن تطبيق مخطط schema.sql.",
-    );
   }
 }
