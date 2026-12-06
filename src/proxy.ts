@@ -18,7 +18,13 @@ const WRITES = Math.max(30, Number(process.env.RATE_LIMIT_WRITES_PER_MIN ?? 180)
 const MAX_TRACKED = 50_000;
 const AUTH_PATHS = /^\/(login|register|join|join-team|forgot-password|reset-password)(\/|$)/;
 
-type Bucket = { reads: number; writes: number; reset: number };
+// Anti-flood burst window (on top of the per-minute budgets): scripted floods are cut within
+// seconds while normal browsing / NAT-shared users never come close.
+const BURST_MS = 10_000;
+const BURST_READS = Math.max(40, Number(process.env.RATE_LIMIT_BURST_READS ?? 150) || 150);
+const BURST_WRITES = Math.max(10, Number(process.env.RATE_LIMIT_BURST_WRITES ?? 25) || 25);
+
+type Bucket = { reads: number; writes: number; reset: number; bReads: number; bWrites: number; bReset: number };
 const buckets = new Map<string, Bucket>();
 
 function clientIp(req: NextRequest) {
@@ -54,15 +60,26 @@ export function proxy(req: NextRequest) {
   if (buckets.size > MAX_TRACKED) buckets.clear();
   let b = buckets.get(key);
   if (!b || now > b.reset) {
-    b = { reads: 0, writes: 0, reset: now + WINDOW_MS };
+    b = { reads: 0, writes: 0, reset: now + WINDOW_MS, bReads: 0, bWrites: 0, bReset: now + BURST_MS };
     buckets.set(key, b);
   }
+  if (now > b.bReset) {
+    b.bReads = 0;
+    b.bWrites = 0;
+    b.bReset = now + BURST_MS;
+  }
   const isWrite = req.method !== "GET" && req.method !== "HEAD";
-  if (isWrite) b.writes += 1;
-  else b.reads += 1;
+  if (isWrite) {
+    b.writes += 1;
+    b.bWrites += 1;
+  } else {
+    b.reads += 1;
+    b.bReads += 1;
+  }
 
-  if (b.reads > READS * factor || b.writes > WRITES * factor) {
-    const retry = Math.max(1, Math.ceil((b.reset - now) / 1000));
+  const burst = b.bReads > BURST_READS * factor || b.bWrites > BURST_WRITES * factor;
+  if (burst || b.reads > READS * factor || b.writes > WRITES * factor) {
+    const retry = Math.max(1, Math.ceil(((burst ? b.bReset : b.reset) - now) / 1000));
     return new NextResponse("طلبات كتير جداً في وقت قصير — استنى لحظات وحاول تاني.", {
       status: 429,
       headers: {

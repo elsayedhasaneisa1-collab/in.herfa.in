@@ -5,7 +5,7 @@
  */
 import { and, eq, gte, lt, or, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { loginAttempts } from "@/db/schema";
+import { loginAttempts, securityEvents } from "@/db/schema";
 
 const buckets = new Map<string, { count: number; resetAt: number }>();
 
@@ -17,7 +17,23 @@ export function rateLimit(key: string, limit: number, windowMs: number): boolean
     buckets.set(key, { count: 1, resetAt: now + windowMs });
     return true;
   }
-  if (entry.count >= limit) return false;
+  if (entry.count >= limit) {
+    // first block of this window → one entry in the owner's security log (never per request)
+    if (entry.count === limit) {
+      entry.count += 1;
+      void db
+        .insert(securityEvents)
+        .values({
+          type: "ratelimit",
+          severity: "warning",
+          path: key.split(":")[0].slice(0, 60),
+          message: key.slice(0, 120),
+          meta: { limit, windowMs },
+        })
+        .catch(() => undefined);
+    }
+    return false;
+  }
   entry.count += 1;
   return true;
 }

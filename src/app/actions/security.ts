@@ -6,7 +6,7 @@ import { requirePermission } from "@/lib/guard";
 import { rateLimit } from "@/lib/rate-limit";
 import { clientIpFromHeaders } from "@/lib/security";
 import { logSecurityEvent } from "@/lib/audit";
-import { reinstateAccount, TAMPER_STRIKE_LIMIT, TAMPER_WINDOW_MINUTES } from "@/lib/tamper";
+import { reinstateAccount } from "@/lib/tamper";
 
 /**
  * Bring a suspended account back. Reachable only with `users.manage` (the owner grants it),
@@ -43,8 +43,3 @@ export async function reinstateAccountAction(
     : { error: "الحساب مش موقوف حالياً." };
 }
 
-/** The policy in one place so the dashboard and the docs can never drift apart. */
-export const TAMPER_POLICY = {
-  strikes: TAMPER_STRIKE_LIMIT,
-  windowMinutes: TAMPER_WINDOW_MINUTES,
-};

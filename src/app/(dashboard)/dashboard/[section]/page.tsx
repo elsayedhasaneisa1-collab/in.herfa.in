@@ -129,7 +129,7 @@ export default async function DashboardSectionPage({
   const allowed = await canAccess(requiredPermission);
   if (!allowed.allowed) {
     // Two failed reaches for a gated section suspend the account (see src/lib/tamper.ts).
-    if (requiredPermission && allowed.access?.user) {
+    if (requiredPermission && allowed.access?.user && !allowed.access.inactiveWorkspace) {
       await registerTamper({
         kind: "route.denied",
         path: `/dashboard/${section}`,

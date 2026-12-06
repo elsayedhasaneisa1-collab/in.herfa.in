@@ -335,3 +335,10 @@ export async function reinstateAccount(actorId: number, actorRole: string, userI
   });
   return true;
 }
+
+/** The policy in one place so the dashboard and the docs can never drift apart.
+ *  (Lives here, not in the "use server" actions file: those may export async functions only.) */
+export const TAMPER_POLICY = {
+  strikes: TAMPER_STRIKE_LIMIT,
+  windowMinutes: TAMPER_WINDOW_MINUTES,
+};

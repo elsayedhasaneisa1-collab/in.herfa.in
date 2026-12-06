@@ -59,13 +59,19 @@ export const getAccess = cache(async () => {
       ? resolved.filter((k) => DELEGABLE_WORKSPACE_KEYS.includes(k))
       : resolved,
   );
+  // A workspace whose craftsman profile is not active (pending review, rejected, suspended)
+  // has no permissions BY DESIGN — its denials are expected, never tampering strikes.
+  let inactiveWorkspace = false;
   if (scope === "workspace") {
     const [p] = await db
       .select({ status: craftsmen.status })
       .from(craftsmen)
       .where(eq(craftsmen.userId, workspaceUserId))
       .limit(1);
-    if (p?.status !== "active") permissions.clear();
+    if (p?.status !== "active") {
+      permissions.clear();
+      inactiveWorkspace = true;
+    }
   }
   return {
     user,
@@ -75,6 +81,7 @@ export const getAccess = cache(async () => {
     scope,
     workspaceUserId,
     isWorkspaceStaff,
+    inactiveWorkspace,
   };
 });
 export async function workspaceUserIdFor(userId: number) {
@@ -102,7 +109,7 @@ export async function requirePermission(key: PermissionKey) {
     (OWNER_ONLY_KEYS.includes(key) && a.role !== "owner")
   ) {
     // logged + counted as a tampering strike (two strikes suspend, owner is notified)
-    await registerTamper({
+    if (!a.inactiveWorkspace) await registerTamper({
       kind: "action.denied",
       path: `/action:${key}`,
       userId: a.user.id,
