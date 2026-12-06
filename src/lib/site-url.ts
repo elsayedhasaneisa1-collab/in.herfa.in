@@ -11,7 +11,19 @@ function origin(value: string | undefined): string | null {
 }
 
 /** Canonical HTTPS origin (an explicit HTTPS override is honoured, else production). */
-export const SITE_URL = origin(process.env.NEXT_PUBLIC_SITE_URL) || PRODUCTION_SITE_URL;
+function hostOrigin(host: string | undefined): string | null {
+  return host ? origin(`https://${host.replace(/^https?:\/\//, "")}`) : null;
+}
+
+/**
+ * Resolved automatically: NEXT_PUBLIC_SITE_URL → Vercel production domain (your custom
+ * domain once attached) → official URL. Inlined at build time, so client components such
+ * as the business card print the same domain as the server.
+ */
+export const SITE_URL =
+  origin(process.env.NEXT_PUBLIC_SITE_URL) ||
+  hostOrigin(process.env.NEXT_PUBLIC_VERCEL_PROJECT_PRODUCTION_URL) ||
+  PRODUCTION_SITE_URL;
 export const SITE_HOST = new URL(SITE_URL).host;
 export const FALLBACK_SITE_URL = SITE_URL;
 

@@ -168,7 +168,28 @@ export async function ensureSeeded() {
   return seedPromise;
 }
 
+/**
+ * Self-healing schema: craftsmen.place_details was added after the first Supabase install.
+ * Create it on boot (metadata-only ADD COLUMN, short lock_timeout) so production never breaks
+ * before supabase/full-setup.sql is re-run. One catalog lookup per server instance.
+ */
+async function ensureColumns() {
+  try {
+    const { rows } = await db.execute(
+      sql`select 1 from information_schema.columns where table_schema = 'public' and table_name = 'craftsmen' and column_name = 'place_details' limit 1`,
+    );
+    if (rows.length) return;
+    await db.transaction(async (tx) => {
+      await tx.execute(sql`set local lock_timeout = '5s'`);
+      await tx.execute(sql`alter table public.craftsmen add column if not exists place_details text not null default ''`);
+    });
+  } catch (error) {
+    console.error("[seed] could not add craftsmen.place_details — run supabase/full-setup.sql", error);
+  }
+}
+
 async function runSeed() {
+  await ensureColumns();
   try {
     await db.transaction(async (tx) => {
       await tx.execute(sql`select pg_advisory_xact_lock(20260210)`);
@@ -208,6 +229,25 @@ async function runSeed() {
       // the owner can reactivate them from /dashboard/taxonomy at any time.
       const LEGACY_CITY_ROWS = ["المنصورة", "طنطا", "الزقازيق"];
       const legacy = existingLocs.filter((row) => LEGACY_CITY_ROWS.includes(row.governorate) && row.active);
+      // Before retiring them, move existing records into the real governorate:
+      // the old "city as governorate" becomes the city, the old free-text area becomes the details.
+      const LEGACY_GOVERNORATE: Record<string, string> = { المنصورة: "الدقهلية", طنطا: "الغربية", الزقازيق: "الشرقية" };
+      for (const row of legacy) {
+        const legacyName = row.governorate;
+        const governorate = LEGACY_GOVERNORATE[legacyName];
+        if (!governorate) continue;
+        await tx.execute(sql`update public.craftsmen
+          set place_details = case when place_details = '' then area else place_details end,
+              area = ${legacyName}, city = ${governorate}
+          where city = ${legacyName}`);
+        await tx.execute(sql`update public.users
+          set area = case when area = '' then ${legacyName} else ${legacyName} || ' — ' || area end, city = ${governorate}
+          where city = ${legacyName}`);
+        await tx.execute(sql`update public.service_requests
+          set area = case when area = '' then ${legacyName} else ${legacyName} || ' — ' || area end, city = ${governorate}
+          where city = ${legacyName}`);
+        await tx.execute(sql`update public.ads set city = ${governorate} where city = ${legacyName}`);
+      }
       if (legacy.length) {
         await tx
           .update(locations)
