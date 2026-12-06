@@ -7,6 +7,7 @@ import { createPortal } from "react-dom";
 import brand from "@/config/brand.json";
 import { Icon, IconBadge } from "@/components/icons";
 import { triggerSphereThemeToggle } from "@/components/theme-toggle";
+import { InstallAppButton } from "@/components/pwa";
 
 type NavItem = { href: string; label: string; icon?: string };
 
@@ -86,7 +87,7 @@ export function MobileMenu({
   const stagger = () => ({ style: { transitionDelay: open ? `${90 + i++ * 38}ms` : "0ms" } });
 
   const drawer = mounted ? (
-    <div className="fixed inset-0 z-[100] lg:hidden" role="dialog" aria-modal="true" aria-label="القائمة الرئيسية">
+    <div className="fixed inset-0 z-[100]" role="dialog" aria-modal="true" aria-label="القائمة الرئيسية">
       {/* backdrop */}
       <button
         type="button"
@@ -237,6 +238,7 @@ export function MobileMenu({
               الوضع الليلي
             </button>
           </div>
+          <InstallAppButton className="mt-3 w-full justify-center" />
         </div>
 
         {/* footer */}
@@ -255,7 +257,7 @@ export function MobileMenu({
   ) : null;
 
   return (
-    <div className="lg:hidden">
+    <div>
       <button
         ref={triggerRef}
         type="button"
@@ -263,7 +265,7 @@ export function MobileMenu({
         aria-label={open ? "إغلاق القائمة" : "فتح القائمة"}
         aria-expanded={open}
         aria-haspopup="dialog"
-        className="hamburger group grid size-10 place-items-center rounded-full border border-ink/15 bg-[#fffdf8] transition-colors hover:border-clay"
+        className="hamburger group flex h-10 min-w-10 items-center justify-center gap-2 rounded-full border border-ink/15 bg-[#fffdf8] transition-colors hover:border-clay lg:px-3.5"
         data-open={open ? "true" : "false"}
       >
         <span className="relative block h-3.5 w-[18px]">
@@ -271,6 +273,7 @@ export function MobileMenu({
           <span className="hamburger-line top-1/2 -translate-y-1/2" />
           <span className="hamburger-line bottom-0" />
         </span>
+        <span className="hidden text-[13px] font-semibold text-ink-2 lg:inline">القائمة</span>
       </button>
       {portalReady && drawer ? createPortal(drawer, document.body) : null}
     </div>

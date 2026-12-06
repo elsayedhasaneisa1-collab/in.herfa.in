@@ -63,7 +63,13 @@ export async function createSession(userId: number) {
   const token = randomBytes(32).toString("hex");
   const expiresAt = new Date(Date.now() + SESSION_TTL_DAYS * 86_400_000);
   const { ip, userAgent } = await requestFingerprint();
-  await db.insert(sessions).values({ id: token, userId, expiresAt, ip, userAgent });
+  // One active session per account: signing in on a new device signs every other
+  // device out and deletes their session rows (their push devices cascade away too).
+  await db.transaction(async (tx) => {
+    await tx.delete(sessions).where(eq(sessions.userId, userId));
+    await tx.insert(sessions).values({ id: token, userId, expiresAt, ip, userAgent });
+  });
+  forgetUserSessions(userId);
   const jar = await cookies();
   jar.set(SESSION_COOKIE, token, {
     httpOnly: true,

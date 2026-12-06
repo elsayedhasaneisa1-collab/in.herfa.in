@@ -140,7 +140,7 @@ export async function SecuritySection() {
         <div className="min-w-0 space-y-4">
           <section className="card min-w-0 p-4 sm:p-5">
             <h2 className="text-lg font-bold">جلساتي النشطة</h2>
-            <p className="mt-1 text-xs text-ink-3">أي جهاز داخل عليه بحسابك هيظهر هنا.</p>
+            <p className="mt-1 text-xs leading-5 text-ink-3">مسموح بجلسة واحدة لكل حساب — الدخول من جهاز جديد يسجّل خروج الجهاز القديم تلقائياً ويحذف جلسته.</p>
             <ul className="mt-3 space-y-2 text-sm">
               {sessions.map((session) => (
                 <li key={session.id} className="min-w-0 rounded-xl border border-ink/10 p-3">

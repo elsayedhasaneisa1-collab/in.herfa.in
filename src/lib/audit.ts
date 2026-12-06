@@ -1,6 +1,6 @@
 import { notifyPlatformTeam } from "@/lib/notify";
 import { headers } from "next/headers";
-import { desc, gte, sql } from "drizzle-orm";
+import { desc, gte, inArray, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { auditLogs, notifications, securityEvents, users } from "@/db/schema";
 import { clientIpFromHeaders } from "@/lib/security";
@@ -31,6 +31,17 @@ async function currentIp() {
   }
 }
 
+/** Login events (auth.*) in the security journal are wiped once they reach 100. */
+const LOGIN_EVENTS_LIMIT = 100;
+const LOGIN_EVENT_TYPES = ["auth.failed", "auth.locked", "auth.success"];
+async function pruneLoginEvents() {
+  const { rows } = await db.execute<{ n: number }>(
+    sql`select count(*)::int as n from (select 1 from ${securityEvents} where ${inArray(securityEvents.type, LOGIN_EVENT_TYPES)} limit ${LOGIN_EVENTS_LIMIT}) t`,
+  );
+  if ((rows[0]?.n ?? 0) >= LOGIN_EVENTS_LIMIT)
+    await db.delete(securityEvents).where(inArray(securityEvents.type, LOGIN_EVENT_TYPES));
+}
+
 /** Fire-and-forget security journal. Logging must never break a request. */
 export async function logSecurityEvent(input: {
   type: SecurityEventType;
@@ -52,6 +63,7 @@ export async function logSecurityEvent(input: {
       message: (input.message ?? "").slice(0, 500),
       meta: input.meta ?? {},
     });
+    if (input.type.startsWith("auth.")) await pruneLoginEvents();
     if(input.severity === "critical" || ["auth.locked","payment.submitted","password.reset"].includes(input.type)){
       const pay=input.type==="payment.submitted";
       await notifyPlatformTeam({permission:pay?"payments.manage":"security.view",type:"system",title:pay?"طلب دفع جديد للمراجعة":"تحديث أمني على المنصة",body:pay?"تم استلام طلب دفع، راجع تفاصيله من لوحة الإدارة.":"راجع سجل الأمان لمتابعة الحدث.",link:pay?"/dashboard/payments":"/dashboard/security"});

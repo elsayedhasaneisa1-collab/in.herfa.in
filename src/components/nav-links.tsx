@@ -3,7 +3,6 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 export const MAIN_NAV = [
-  { href: "/", label: "الرئيسية", icon: "home" },
   { href: "/craftsmen", label: "دليل الحرفيين", icon: "tools" },
   { href: "/requests", label: "سوق الطلبات", icon: "briefcase" },
   { href: "/#how-it-works", label: "إزاي بتشتغل؟", icon: "compass" },

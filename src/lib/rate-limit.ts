@@ -3,7 +3,7 @@
  *  - fast in-memory buckets (per instance) for hot paths like search/geo/upload
  *  - durable login-attempt tracking in Postgres for authentication lockout
  */
-import { and, eq, gte, sql } from "drizzle-orm";
+import { and, eq, gte, lt, or, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { loginAttempts } from "@/db/schema";
 
@@ -42,9 +42,31 @@ export async function recordLoginAttempt(input: {
       success: input.success,
       userAgent: (input.userAgent ?? "").slice(0, 250),
     });
+    await pruneLoginAttempts();
   } catch {
     /* monitoring must never block authentication */
   }
+}
+
+/** Login records are wiped as soon as they reach this many rows (keeps the table tiny). */
+export const LOGIN_RECORDS_LIMIT = 100;
+
+/**
+ * Bounded check (never scans more than LIMIT rows). When the table reaches the limit,
+ * every record is deleted except recent FAILED attempts still needed by the lockout
+ * window — so brute-force protection survives the cleanup.
+ */
+export async function pruneLoginAttempts() {
+  const [row] = await db.execute<{ n: number }>(
+    sql`select count(*)::int as n from (select 1 from ${loginAttempts} limit ${LOGIN_RECORDS_LIMIT}) t`,
+  ).then((r) => r.rows);
+  if ((row?.n ?? 0) < LOGIN_RECORDS_LIMIT) return 0;
+  const lockCutoff = new Date(Date.now() - LOCK_WINDOW_MINUTES * 60_000);
+  const removed = await db
+    .delete(loginAttempts)
+    .where(or(eq(loginAttempts.success, true), lt(loginAttempts.createdAt, lockCutoff)))
+    .returning({ id: loginAttempts.id });
+  return removed.length;
 }
 
 const LOCK_WINDOW_MINUTES = 15;

@@ -2,6 +2,8 @@ import Link from "next/link";
 import { LoginForm } from "@/components/login-form";
 
 import { Icon } from "@/components/icons";
+import { cookies } from "next/headers";
+import { getCurrentUser, SESSION_COOKIE } from "@/lib/auth";
 
 export default async function LoginPage({
   searchParams,
@@ -9,6 +11,10 @@ export default async function LoginPage({
   searchParams: Promise<{ next?: string }>;
 }) {
   const next = (await searchParams).next || "";
+  // A leftover cookie without a live session = this device was signed out
+  // (one session per account: the account was opened on another device) or it expired.
+  const hadSession = Boolean((await cookies()).get(SESSION_COOKIE)?.value);
+  const signedOutElsewhere = hadSession && !(await getCurrentUser());
   return (
     <section className="shell py-16">
       <div className="mx-auto grid max-w-4xl overflow-hidden rounded-[2rem] border border-ink/10 bg-[#fffdf8] shadow-soft lg:grid-cols-2">
@@ -51,6 +57,16 @@ export default async function LoginPage({
           <p className="mt-2 text-sm text-ink-3">
             عميل، حرفي، أو إدارة المنصة.
           </p>
+
+          {signedOutElsewhere ? (
+            <p
+              role="status"
+              className="mt-4 flex items-start gap-2 rounded-xl border border-gold/40 bg-gold/10 px-3 py-2.5 text-xs leading-6 text-[#8a6412]"
+            >
+              <Icon name="shield" className="mt-0.5 size-4 shrink-0" />
+              تم تسجيل خروجك من الجهاز ده لأن الحساب اتفتح من جهاز تاني (مسموح بجلسة واحدة لكل حساب)، أو الجلسة انتهت. سجّل دخولك تاني.
+            </p>
+          ) : null}
 
           <LoginForm next={next} />
 

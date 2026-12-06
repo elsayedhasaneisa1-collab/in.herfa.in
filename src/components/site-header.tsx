@@ -4,21 +4,22 @@ import { Icon, Logo } from "@/components/icons";
 import { MobileMenu } from "@/components/mobile-menu";
 import { NavLinks } from "@/components/nav-links";
 import { NotificationBell } from "@/components/notification-bell";
-import { InstallAppButton } from "@/components/pwa";
-import { ThemeToggle } from "@/components/theme-toggle";
 import { currentSessionToken, getCurrentUser } from "@/lib/auth";
 import { pushSyncKey } from "@/lib/push";
 import { cachedSettings } from "@/lib/cache";
 import { getUnreadNotificationsCount, getUserNotifications } from "@/lib/safe-data";
 import { CRAFTS } from "@/lib/design";
 
+/** Full site map lives in the side drawer (mobile + desktop) so the header stays clean. */
 const NAV = [
-  { href: "/", label: "الرئيسية", icon: "sparkles" },
+  { href: "/", label: "الرئيسية", icon: "home" },
   { href: "/craftsmen", label: "الحرفيون", icon: "tools" },
   { href: "/nearby", label: "بالقرب منك", icon: "compass" },
   { href: "/requests", label: "سوق الخدمات", icon: "megaphone" },
   { href: "/compare", label: "المقارنة", icon: "scale" },
   { href: "/craftsmen?sort=top", label: "الأعلى تقييماً", icon: "star" },
+  { href: "/pricing", label: "الباقات والأسعار", icon: "crown" },
+  { href: "/help", label: "المساعدة والأسئلة", icon: "chat" },
 ];
 
 export async function SiteHeader() {
@@ -28,6 +29,7 @@ export async function SiteHeader() {
     : [[], 0];
 
   const isCustomer = user?.role === "customer";
+  const pushKey = user ? pushSyncKey(await currentSessionToken()) : "";
 
   return (
     <header className="relative z-50">
@@ -69,31 +71,13 @@ export async function SiteHeader() {
 
           <div className="flex items-center gap-2">
             <span className="hidden md:contents"><CommandPalette /></span>
-            <span className="hidden md:contents"><ThemeToggle /></span>
-            <InstallAppButton className="hidden xl:inline-flex" />
-            <Link
-              href="/emergency"
-              title="طلب حرفي طوارئ 24 ساعة"
-              className="hidden items-center gap-1.5 rounded-full border border-clay/30 bg-clay/10 px-3 py-2 text-xs font-bold text-clay transition-all hover:bg-clay hover:text-white md:inline-flex"
-            >
-              <Icon name="zap" className="size-3.5" />
-              طوارئ
-            </Link>
-            <Link
-              href="/favorites"
-              aria-label="المفضلة"
-              title="الحرفيون المحفوظون"
-              className="hidden size-10 place-items-center rounded-full border border-ink/15 bg-[#fffdf8] text-ink-2 shadow-2xs md:grid transition-all hover:-translate-y-0.5 hover:border-clay hover:text-clay"
-            >
-              <Icon name="heart" className="size-4.5" />
-            </Link>
 
             {user ? (
               <>
-                <NotificationBell items={notifications} unreadCount={unreadCount} pushKey={user ? pushSyncKey(await currentSessionToken()) : ""} />
+                <NotificationBell items={notifications} unreadCount={unreadCount} pushKey={pushKey} />
                 <Link
                   href={isCustomer ? "/account" : "/dashboard"}
-                  className="btn btn-primary hidden sm:inline-flex"
+                  className="btn btn-primary hidden px-4 py-2 text-sm sm:inline-flex"
                 >
                   <Icon name={isCustomer ? "idcard" : "briefcase"} className="size-4" />
                   {isCustomer ? "حسابي" : "لوحتي"}
@@ -101,19 +85,15 @@ export async function SiteHeader() {
               </>
             ) : (
               <>
-                <Link href="/login" className="btn btn-ghost hidden sm:inline-flex">
+                <Link href="/login" className="btn btn-ghost hidden px-3 py-2 text-sm sm:inline-flex">
                   دخول
-                </Link>
-                <Link href="/join" className="btn btn-outline hidden px-4 py-2 text-sm lg:inline-flex">
-                  <Icon name="briefcase" className="size-3.5" />
-                  انضم كحرفي
                 </Link>
                 <Link href="/craftsmen" className="btn btn-outline rounded-full px-3.5 py-1.5 text-xs sm:hidden">
                   تصفّح الحرفيين
                 </Link>
-                <Link href="/craftsmen" className="btn btn-clay hidden px-4 py-2 text-sm sm:inline-flex">
-                  <Icon name="search" className="size-3.5" />
-                  تصفّح الحرفيين
+                <Link href="/join" className="btn btn-clay hidden px-4 py-2 text-sm sm:inline-flex">
+                  <Icon name="briefcase" className="size-3.5" />
+                  انضم كحرفي
                 </Link>
               </>
             )}
