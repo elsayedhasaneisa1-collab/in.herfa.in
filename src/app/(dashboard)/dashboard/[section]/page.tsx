@@ -1936,7 +1936,7 @@ async function SettingsSection() {
             />
           </div>
           <div>
-            <p className="mb-3 rounded-xl border border-clay/20 bg-clay/5 px-3 py-2 text-xs leading-6 text-ink-2">
+            <p className="mb-3 rounded-xl bg-clay/8 px-3 py-2 text-xs leading-6 text-ink-2">
               بيانات التواصل ووسائل السوشيال يديرها <b>المالك فقط</b> من صفحة «الفوتر والتواصل».
             </p>
             <label className="label" htmlFor="s-heroTitle">
@@ -2015,7 +2015,7 @@ async function SettingsSection() {
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-ink/10 bg-sand-2 p-4">
+        <div className="flex flex-wrap items-center gap-3 rounded-2xl bg-sand-2 p-4">
           <div className="flex-1 text-sm">
             <p className="font-semibold">توفير مساحة قاعدة البيانات</p>
             <p className="text-xs text-ink-3">

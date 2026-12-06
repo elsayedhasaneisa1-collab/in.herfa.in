@@ -331,7 +331,7 @@ export default async function DashboardLayout({
             <Link href="/">
               <Logo label={settings.siteName} variant="dark" />
             </Link>
-            <span className="rounded-full border border-sand/20 px-2.5 py-1 text-[10px] font-bold">
+            <span className="rounded-full border border-sand/20 px-2.5 py-1 text-[11px] font-bold">
               {access.isWorkspaceStaff
                 ? "عضو فريق الورشة"
                 : role === "owner"

@@ -144,7 +144,7 @@ export async function SecuritySection() {
                   <span className={`chip text-[10px] ${SEVERITY_STYLE[event.severity] ?? ""}`}>
                     {event.severity === "critical" ? "حرج" : event.severity === "warning" ? "تحذير" : "معلومة"}
                   </span>
-                  <p className="mt-1 text-[11px] text-ink-3">{timeAgo(event.createdAt)}</p>
+                  <p className="mt-1 text-xs text-ink-3">{timeAgo(event.createdAt)}</p>
                 </div>
               </li>
             ))}
@@ -165,10 +165,10 @@ export async function SecuritySection() {
                       <span className="chip shrink-0 text-[10px] border-olive text-olive">هذا الجهاز</span>
                     ) : null}
                   </div>
-                  <p className="mt-1 truncate text-[11px] text-ink-3" dir="ltr">
+                  <p className="mt-1 truncate text-xs text-ink-3" dir="ltr">
                     {session.userAgent || "—"}
                   </p>
-                  <p className="text-[11px] text-ink-3">آخر نشاط {timeAgo(session.lastSeenAt)}</p>
+                  <p className="text-xs text-ink-3">آخر نشاط {timeAgo(session.lastSeenAt)}</p>
                 </li>
               ))}
             </ul>
@@ -203,7 +203,7 @@ export async function SecuritySection() {
                   {log.targetType ? ` • ${log.targetType} #${log.targetId}` : ""}
                 </p>
               </div>
-              <span className="shrink-0 text-[11px] text-ink-3">{timeAgo(log.createdAt)}</span>
+              <span className="shrink-0 text-xs text-ink-3">{timeAgo(log.createdAt)}</span>
             </li>
           ))}
           {!logs.length ? <li className="p-4 text-sm text-ink-3">لا توجد عمليات إدارية بعد.</li> : null}

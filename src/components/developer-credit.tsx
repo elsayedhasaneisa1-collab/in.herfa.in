@@ -13,7 +13,7 @@ export function DeveloperCredit({
   tone?: "dark" | "light";
   className?: string;
 }) {
-  const muted = tone === "dark" ? "text-sand/45" : "text-ink-3";
+  const muted = tone === "dark" ? "text-sand/60" : "text-ink-3"; // 4.2:1 → AA on the ink footer
   const link =
     tone === "dark"
       ? "text-clay-2 underline underline-offset-2 transition-colors hover:text-gold"
