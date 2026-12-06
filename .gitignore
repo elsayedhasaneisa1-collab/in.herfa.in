@@ -1,0 +1,40 @@
+# dependencies
+node_modules/
+.pnp
+.pnp.js
+
+# next.js build output
+.next/
+out/
+build/
+dist/
+.vercel/
+.turbo/
+
+# environment / secrets — NEVER commit
+.env
+.env.*
+!.env.example
+
+# misc
+*.tsbuildinfo
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.DS_Store
+coverage/
+.og-preview.png
+/tmp/
+
+# local debug
+*.pem
+srv.log
+
+# Local browser artifacts and release exports
+.qa/
+*.bundle
+
+# Never retain an executed owner bootstrap result or a local SQL export containing credentials.
+owner-credentials*
+*.private.sql

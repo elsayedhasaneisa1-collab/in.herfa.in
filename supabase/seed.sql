@@ -1,0 +1,2 @@
+-- No demo data. Local taxonomy: src/config/crafts.json.
+-- Install the schema with Drizzle; the application bootstraps only real system settings.

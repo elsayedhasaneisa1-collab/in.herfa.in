@@ -1,0 +1,112 @@
+[
+  {
+    "id": 1,
+    "slug": "carpentry",
+    "key": "نجارة",
+    "label": "نجارة",
+    "icon": "hammer",
+    "description": "أثاث، تفصيل وترميم",
+    "photo": "/images/placeholder.png",
+    "active": true,
+    "illustration": "/images/trade-icons/carpentry.webp"
+  },
+  {
+    "id": 2,
+    "slug": "plumbing",
+    "key": "سباكة",
+    "label": "سباكة",
+    "icon": "plumbing",
+    "description": "تركيبات وصيانة",
+    "photo": "/images/placeholder.png",
+    "active": true,
+    "illustration": "/images/trade-icons/plumbing.webp"
+  },
+  {
+    "id": 3,
+    "slug": "electrical",
+    "key": "كهرباء",
+    "label": "كهرباء",
+    "icon": "zap",
+    "description": "تأسيس وإضاءة",
+    "photo": "/images/placeholder.png",
+    "active": true,
+    "illustration": "/images/trade-icons/electrical.webp"
+  },
+  {
+    "id": 5,
+    "slug": "painting",
+    "key": "دهان وديكور",
+    "label": "دهان وديكور",
+    "icon": "roller",
+    "description": "ألوان وتشطيبات",
+    "photo": "/images/placeholder.png",
+    "active": true,
+    "illustration": "/images/trade-icons/painting.webp"
+  },
+  {
+    "id": 4,
+    "slug": "air-conditioning",
+    "key": "تكييف وصيانة",
+    "label": "تكييف وتبريد",
+    "icon": "snowflake",
+    "description": "تركيب وتنظيف",
+    "photo": "/images/placeholder.png",
+    "active": true,
+    "illustration": "/images/trade-icons/air-conditioning.webp"
+  },
+  {
+    "id": 7,
+    "slug": "metalwork",
+    "key": "حدادة ولحام",
+    "label": "حدادة ولحام",
+    "icon": "anvil",
+    "description": "معادن وأعمال حديد",
+    "photo": "/images/placeholder.png",
+    "active": true,
+    "illustration": "/images/trade-icons/metalwork.webp"
+  },
+  {
+    "id": 6,
+    "slug": "tailoring",
+    "key": "خياطة وتفصيل",
+    "label": "خياطة وتفصيل",
+    "icon": "scissors",
+    "description": "ملابس وتعديلات",
+    "photo": "/images/placeholder.png",
+    "active": true,
+    "illustration": "/images/trade-icons/tailoring.webp"
+  },
+  {
+    "id": 8,
+    "slug": "appliances",
+    "key": "أجهزة منزلية",
+    "label": "أجهزة منزلية",
+    "icon": "wrench",
+    "description": "إصلاح وصيانة الأجهزة",
+    "photo": "/images/placeholder.png",
+    "active": true,
+    "illustration": "/images/trade-icons/appliances.webp"
+  },
+  {
+    "id": 9,
+    "slug": "tiling",
+    "key": "سيراميك وبلاط",
+    "label": "سيراميك وبلاط",
+    "icon": "tile",
+    "description": "أرضيات وحوائط",
+    "photo": "/images/placeholder.png",
+    "active": true,
+    "illustration": "/images/trade-icons/tiling.webp"
+  },
+  {
+    "id": 10,
+    "slug": "cleaning",
+    "key": "تنظيف وصيانة",
+    "label": "تنظيف وصيانة",
+    "icon": "sparkles",
+    "description": "تنظيف وعناية بالبيت",
+    "photo": "/images/placeholder.png",
+    "active": true,
+    "illustration": "/images/trade-icons/cleaning.webp"
+  }
+]

@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="175 145 920 920" width="1024" height="1024" role="img" aria-labelledby="title"><title id="title">حِرفتي — البيت والمفتاح والمطرقة</title>
+<defs>
+ <linearGradient id="roof" x1=".12" y1="1" x2=".85" y2="0"><stop stop-color="#ad0007"/><stop offset=".58" stop-color="#ed0009"/><stop offset="1" stop-color="#ff0714"/></linearGradient>
+ <linearGradient id="house" x1="0" y1="1" x2=".9" y2=".1"><stop stop-color="#a30005"/><stop offset=".55" stop-color="#c60008"/><stop offset="1" stop-color="#eb0007"/></linearGradient>
+ <linearGradient id="steel" x1="0" y1="0" x2="1" y2="1"><stop stop-color="white"/><stop offset=".52" stop-color="#fdfcfd"/><stop offset=".86" stop-color="#f2edf0"/><stop offset="1" stop-color="white"/></linearGradient>
+ <linearGradient id="arc" x1=".15" y1=".95" x2=".89" y2=".04"><stop stop-color="#ac0009"/><stop offset=".56" stop-color="#d5000a"/><stop offset="1" stop-color="#ff0212"/></linearGradient>
+</defs>
+<path fill="url(#arc)" d="M239 689C167 519 234 332 377 241C505 160 658 165 806 212C636 180 492 246 375 354C259 462 213 576 239 689Z"/>
+<path fill="url(#roof)" d="M265 517Q264 505 273 498L641 249Q658 236 675 245L1044 498Q1057 506 1057 518L1056 526Q1056 531 1051 531H990Q984 531 978 527L659 301L331 526Q325 530 318 530H272Q265 530 265 523Z"/>
+<path fill="url(#house)" d="M331 562Q331 551 338 545L659 329L967 542Q977 548 976 560V706C978 782 913 848 838 881C745 919 641 935 532 910C390 878 331 790 331 706Z"/>
+<g fill="#fff"><rect x="614" y="401" width="39" height="37" rx="6"/><rect x="666" y="401" width="39" height="37" rx="6"/><rect x="614" y="448" width="39" height="37" rx="6"/><rect x="666" y="448" width="39" height="37" rx="6"/></g>
+<g fill="url(#steel)">
+ <path d="m461 856 134-138 44 51-120 136q-10 10-25 4l-27-14q-24-13-6-39Z"/><path d="m675 663 77-78q4-4 8 0l38 37q4 4 0 8l-76 77Z"/>
+ <path d="M679 530C729 484 784 485 826 508C847 519 865 532 879 545Q884 549 879 554L873 561Q870 565 874 569L891 585Q895 588 899 585Q903 582 908 587L939 614Q945 619 937 627L895 671Q887 681 880 673L852 648Q845 642 851 633Q855 627 851 622L832 603Q828 598 823 603L815 610Q809 615 804 610L775 582Q769 577 773 571C786 550 755 535 731 533Q707 531 682 536Q673 538 679 530Z"/>
+</g>
+<path d="m469 870 117-112" fill="none" stroke="#d8cdd3" stroke-width="9" stroke-linecap="round" opacity=".5"/>
+
+<path fill="url(#steel)" fill-rule="evenodd" d="M489 494Q480 488 496 486C550 480 604 521 600 578C600 588 595 598 598 604Q600 610 607 615L804 793C831 816 843 847 821 874C798 904 765 898 742 871L576 681C564 667 554 659 538 663C505 673 471 667 445 644C423 625 414 596 417 564Q419 546 433 556L471 591Q484 605 502 599C530 593 546 562 528 539Q516 522 489 494ZM778 817A23.5 23.5 0 1 0 778 864A23.5 23.5 0 1 0 778 817Z"/>
+<path d="m599 655 145 141" fill="none" stroke="#e6dfe4" stroke-width="12" stroke-linecap="round" opacity=".48"/>
+<path fill="url(#arc)" d="M368 951C563 1001 753 953 889 852C994 772 1050 667 1061 566C1078 714 1010 854 897 937C742 1047 534 1031 368 951Z"/>
+</svg>
