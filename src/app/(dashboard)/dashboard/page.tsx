@@ -99,7 +99,7 @@ export default async function DashboardPage({
         )}
         <div className="grid gap-3 sm:grid-cols-2">
           {links
-            .filter((l) => member?.permissions.includes(l.key))
+            .filter((l) => Array.isArray(member?.permissions) && member.permissions.includes(l.key))
             .map((l) => (
               <Link
                 key={l.key}
@@ -110,7 +110,7 @@ export default async function DashboardPage({
               </Link>
             ))}
         </div>
-        {!member?.permissions.length && (
+        {!(Array.isArray(member?.permissions) && member.permissions.length) && (
           <p className="card p-5">
             لا توجد صلاحيات نشطة. تواصل مع مالك المنصة.
           </p>

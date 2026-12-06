@@ -123,7 +123,7 @@ export function hasPermission(
   granted: string[] | null | undefined,
   key: PermissionKey,
 ): boolean {
-  if (!granted) return false;
+  if (!Array.isArray(granted)) return false;
   return granted.includes(key);
 }
 
@@ -222,7 +222,8 @@ export function resolvePermissions(params: {
   workspaceMember?: boolean;
 }): PermissionKey[] {
   const role = normalizeRole(params.role);
-  const granted = (params.staffPermissions ?? []) as PermissionKey[];
+  // A malformed jsonb row (object/string instead of an array) must never crash a page.
+  const granted = (Array.isArray(params.staffPermissions) ? params.staffPermissions : []) as PermissionKey[];
 
   if (role === "owner") return ALL_PERMISSIONS;
   if (role === "admin" || role === "moderator") {

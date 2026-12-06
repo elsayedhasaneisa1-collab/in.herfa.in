@@ -145,7 +145,7 @@ export function InvitePanel({
                         ? "منتهية"
                         : "متاحة"}{" "}
                   ·{" "}
-                  {row.permissions.map((p) => PERMISSION_LABELS[p]).join("، ")}
+                  {(Array.isArray(row.permissions) ? row.permissions : []).map((p) => PERMISSION_LABELS[p]).join("، ")}
                 </small>
               </div>
               {active && (

@@ -618,7 +618,7 @@ async function MarketSection() {
                 {req.preferredDate || "مرن"} • {req.quotesCount} عروض مقدمة
               </p>
 
-              {req.attachments.length ? (
+              {Array.isArray(req.attachments) && req.attachments.length ? (
                 <div className="mt-3 flex flex-wrap gap-2">
                   {req.attachments.map((src, i) => (
                     // eslint-disable-next-line @next/next/no-img-element
@@ -811,7 +811,7 @@ async function LeadsSection() {
                   </p>
                 ) : null}
                 {lead.message ? <p className="mt-2 text-sm text-ink-2">{lead.message}</p> : null}
-                {lead.attachments?.length ? (
+                {Array.isArray(lead.attachments) && lead.attachments.length ? (
                   <div className="mt-3 flex flex-wrap gap-2">
                     {lead.attachments.map((src, i) => (
                       // eslint-disable-next-line @next/next/no-img-element
@@ -1011,7 +1011,7 @@ async function TeamSection() {
             </div>
 
             <div className="mt-4 flex flex-wrap gap-1.5">
-              {member.permissions.map((permission) => (
+              {(Array.isArray(member.permissions) ? member.permissions : []).map((permission) => (
                 <span key={permission} className="chip text-[11px]">
                   {permission}
                 </span>
@@ -1039,7 +1039,7 @@ async function TeamSection() {
                             type="checkbox"
                             name="permissions"
                             value={item.key}
-                            defaultChecked={member.permissions.includes(item.key)}
+                            defaultChecked={Array.isArray(member.permissions) && member.permissions.includes(item.key)}
                             className="mt-1 size-4 accent-clay"
                           />
                           <span>

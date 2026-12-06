@@ -62,7 +62,7 @@ export async function AdminsSection() {
                 <p className="text-xs text-ink-3" dir="ltr">
                   {user.email}
                 </p>
-                {staffRow?.permissions?.length ? (
+                {Array.isArray(staffRow?.permissions) && staffRow.permissions.length ? (
                   <div className="mt-2 flex flex-wrap gap-1">
                     {staffRow.permissions.slice(0, 6).map((p) => (
                       <span key={p} className="chip text-[10px]">

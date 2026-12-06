@@ -50,7 +50,9 @@ function extractYoutubeEmbed(url: string): string | null {
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const { slug } = await params;
   const craftsman = await cachedCraftsman(slug);
-  if (!craftsman) return { title: "الحرفي غير موجود" };
+  // Throwing here (metadata resolves before the HTML shell is flushed) is what makes an
+  // unknown/inactive slug return a real HTTP 404 instead of a soft-404 served as 200.
+  if (!craftsman) notFound();
   const origin = await getSiteUrl();
   const url = `${origin}/craftsmen/${encodeURIComponent(craftsman.slug)}`;
   const title = `${craftsman.name} — ${craftsman.craft} في ${craftsman.city}`;

@@ -146,7 +146,7 @@ export function RequestForm({
           <label className="label" htmlFor="rq-area">
             المنطقة
           </label>
-          {areas.length ? (
+          {Array.isArray(areas) && areas.length ? (
             <select id="rq-area" name="area" className="input" defaultValue="">
               <option value="">اختار المنطقة</option>
               {areas.map((a) => (

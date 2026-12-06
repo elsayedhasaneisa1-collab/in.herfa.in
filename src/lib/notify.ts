@@ -48,7 +48,7 @@ export async function notifyPlatformTeam(
         ),
       );
     for (const row of members)
-      if (row.permissions.includes(permission)) ids.add(row.id);
+      if (Array.isArray(row.permissions) && row.permissions.includes(permission)) ids.add(row.id);
   }
   if (ids.size)
     await conn
