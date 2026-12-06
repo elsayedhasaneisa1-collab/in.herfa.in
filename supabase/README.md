@@ -31,6 +31,15 @@
 ## تسجيل الدخول كمالك
 افتح `https://herfatyspace.vercel.app/login` ← اكتب بريد المالك وكلمة المرور ← هتتحوّل تلقائياً للوحة التحكم `/dashboard`.
 
+## 2ج) تحصين القاعدة (مستحسن جداً)
+شغّل **[hardening.sql](hardening.sql)** بعد `full-setup.sql` (وكل مرة تضيف جداول جديدة):
+- يفعّل RLS على **كل** جداول `public` الحالية والمستقبلية (بلا سياسات = رفض افتراضي).
+- يسحب كل الصلاحيات على الجداول والمتسلسلات والدوال من `anon` و`authenticated` و`PUBLIC`، ويسحب `USAGE` على `schema public`.
+- يضبط `Default Privileges` so أي كائن جديد يولد مقفول تلقائياً.
+- مهلات للأدوار العامة: `statement_timeout=5s`، `lock_timeout=5s`، `idle_in_transaction_session_timeout=10s`، و`search_path = pg_catalog, pg_temp`.
+- **تحذير:** لا تستخدم `FORCE ROW LEVEL SECURITY` — التطبيق يتصل بدور مالك الجداول (رابط Transaction pooler) ووقتها هيقفل على نفسه.
+- آخر الملف ٥ استعلامات تحقق: كل النتائج لازم تكون **0**.
+
 ## 3) Vercel
 - `DATABASE_URL` = رابط **Transaction pooler** من Supabase (Project Settings › Database › Connection string › Transaction، المنفذ `6543`) مع كلمة مرور قاعدة البيانات.
 - `NEXT_PUBLIC_SITE_URL` = `https://herfatyspace.vercel.app`

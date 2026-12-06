@@ -42,6 +42,9 @@ npm run build
 
 - **قاعدة البيانات:** شغّل [supabase/full-setup.sql](supabase/full-setup.sql) ثم [create-owner.sql](supabase/create-owner.sql).
 - **الفوتر:** يتحكم فيه المالك من `/dashboard/footer` — لا يوجد أي نص أو توقيع ثابت في الفوتر.
+- **خصوصية الاشتراك:** حالة الحساب (مجاني/مدفوع، اسم الباقة، البادج) تظهر لصاحب الحساب وفريق المنصة فقط — الزوار يشوفون الملف بدون أي كلمة عن الاشتراك.
+- **باركود البطاقة:** QR حقيقي قابل للمسح (`src/lib/qr.ts` + `qrcode-generator`) يفتح الرابط القصير `/c/<slug>` المحوَّل ٣٠١ إلى `/craftsmen/<slug>`، في المعاينة وفي PNG وفي شهادة الضمان.
+- **الكاش والحماية:** كاش ٣ طبقات (ذاكرة العملية + Next Data Cache بالوسوم + ترويسات HTTP immutable للأصول)، درع حافة لكل IP في `src/proxy.ts`، وتحصين قاعدة Supabase عبر [supabase/hardening.sql](supabase/hardening.sql).
 - **الرابط الرسمي:** https://herfatyspace.vercel.app/ (كوكيز httpOnly + Secure).
 
 ## توافق فرق الورش
