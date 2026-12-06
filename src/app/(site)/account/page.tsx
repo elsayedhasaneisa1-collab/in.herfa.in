@@ -45,7 +45,7 @@ export default async function CustomerAccountPage() {
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <span className="eyebrow">بوابة العميل</span>
-          <h1 className="mt-3 text-4xl">أهلاً {user.name} 👋</h1>
+          <h1 className="mt-3 text-4xl">أهلاً {user.name}</h1>
           <p className="mt-2 text-ink-2">
             تابع طلباتك وعروض الأسعار الواردة، المفضلة، والإشعارات من مكان واحد.
           </p>
@@ -148,7 +148,7 @@ export default async function CustomerAccountPage() {
                           </p>
                         </div>
                         <span className="font-display text-xl text-clay">
-                          {q.quote.price.toLocaleString("ar-EG")} ج.م
+                          {q.quote.price.toLocaleString("ar-EG-u-nu-latn")} ج.م
                         </span>
                       </div>
                       {q.quote.notes ? <p className="mt-2 text-xs text-ink-2">{q.quote.notes}</p> : null}

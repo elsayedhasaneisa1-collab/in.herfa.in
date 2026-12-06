@@ -106,7 +106,8 @@ html[data-theme="dark"] {
 .brand-word strong {
   font-family: "Reem Kufi", serif;
   font-size: 34px;
-  letter-spacing: -1px;
+  /* Arabic wordmark: tracking tears the connected letters apart */
+  letter-spacing: normal;
   font-weight: 700;
   line-height: 1.1;
 }
@@ -243,9 +244,10 @@ html[data-theme="dark"] {
 .hero-copy h1 {
   font-family: "Tajawal", "IBM Plex Sans Arabic", sans-serif;
   font-size: clamp(53px, 4.85vw, 77px);
-  line-height: 1.12;
+  line-height: 1.22;
   font-weight: 800;
-  letter-spacing: -1.7px;
+  letter-spacing: normal;
+  text-wrap: balance;
   margin: 23px 0 8px;
 }
 .hero-copy h1 em {
@@ -561,8 +563,9 @@ html[data-theme="dark"] {
 .how-section > h2 {
   font-size: clamp(29px, 2.45vw, 38px);
   margin-top: 5px;
-  line-height: 1.25;
-  letter-spacing: -0.9px;
+  line-height: 1.35;
+  letter-spacing: normal;
+  text-wrap: balance;
 }
 .all-crafts {
   background: var(--paper-card);
@@ -1053,7 +1056,7 @@ html[data-theme="dark"] {
   }
   .hero-copy h1 {
     font-size: 50px;
-    letter-spacing: -0.9px;
+    letter-spacing: normal;
   }
   .hero-kicker {
     font-size: 10px;

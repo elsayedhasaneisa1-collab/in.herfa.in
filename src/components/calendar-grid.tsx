@@ -48,7 +48,7 @@ export function CalendarGrid({
           <Icon name="arrowRight" className="size-4" />
         </button>
         <p className="font-display text-lg">
-          {new Date(cursor.y, cursor.m, 1).toLocaleDateString("ar-EG", { month: "long", year: "numeric" })}
+          {new Date(cursor.y, cursor.m, 1).toLocaleDateString("ar-EG-u-nu-latn", { month: "long", year: "numeric" })}
         </p>
         <button
           type="button"

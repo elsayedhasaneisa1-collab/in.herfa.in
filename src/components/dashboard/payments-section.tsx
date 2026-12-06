@@ -64,7 +64,7 @@ export async function PaymentsSection({ status = "pending", page = 1 }: { status
                       {userEmail}
                     </p>
                     <p className="mt-2 text-sm text-ink-2">
-                      باقة <strong>{planName}</strong> — {payment.amount.toLocaleString("ar-EG")} ج.م
+                      باقة <strong>{planName}</strong> — {payment.amount.toLocaleString("ar-EG-u-nu-latn")} ج.م
                       {planPeriod === "year" ? " / سنة" : planPeriod === "once" ? " مرة واحدة" : " / شهر"}
                     </p>
                   </div>

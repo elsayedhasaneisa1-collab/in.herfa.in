@@ -14,7 +14,7 @@ export const revalidate = 300;
 
 export default async function ChallengePage() {
   const board = await getMonthlyChallenge(10);
-  const month = new Date().toLocaleDateString("ar-EG", { month: "long", year: "numeric" });
+  const month = new Date().toLocaleDateString("ar-EG-u-nu-latn", { month: "long", year: "numeric" });
   const maxScore = Math.max(...board.map((b) => b.score), 1);
 
   return (
@@ -70,7 +70,7 @@ export default async function ChallengePage() {
                 <span>{c.jobsDone} عمل مكتمل</span>
               </div>
               <p className="mt-2 text-xs font-semibold text-ink-2">
-                نقاط التحدي: {c.score.toLocaleString("ar-EG")} نقطة
+                نقاط التحدي: {c.score.toLocaleString("ar-EG-u-nu-latn")} نقطة
               </p>
             </Link>
           );
@@ -120,7 +120,7 @@ export default async function ChallengePage() {
                           />
                         </div>
                         <span className="text-xs font-bold text-clay">
-                          {c.score.toLocaleString("ar-EG")}
+                          {c.score.toLocaleString("ar-EG-u-nu-latn")}
                         </span>
                       </div>
                     </td>

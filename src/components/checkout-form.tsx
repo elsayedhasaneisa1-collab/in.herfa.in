@@ -140,7 +140,7 @@ export function CheckoutForm({
         <div className="mt-5 rounded-2xl bg-sand-2 p-4">
           <div className="flex items-center justify-between">
             <span className="text-sm text-ink-3">المبلغ المطلوب</span>
-            <strong className="font-display text-2xl text-clay">{plan.price.toLocaleString("ar-EG")} ج.م</strong>
+            <strong className="font-display text-2xl text-clay">{plan.price.toLocaleString("ar-EG-u-nu-latn")} ج.م</strong>
           </div>
           <p className="mt-1 text-[11px] text-ink-3">
             المبلغ ثابت حسب باقة «{plan.name}» — لا يمكن تعديله من هنا.
@@ -233,7 +233,7 @@ export function CheckoutForm({
             </div>
             <div className="flex justify-between gap-3">
               <dt className="text-ink-3">الإجمالي</dt>
-              <dd className="font-bold">{plan.price.toLocaleString("ar-EG")} ج.م</dd>
+              <dd className="font-bold">{plan.price.toLocaleString("ar-EG-u-nu-latn")} ج.م</dd>
             </div>
           </dl>
         </div>

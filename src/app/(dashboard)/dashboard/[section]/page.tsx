@@ -510,7 +510,7 @@ async function ProfileSection() {
                 <p className="font-semibold">{service.title}</p>
                 <p className="mt-1 text-sm text-ink-2">{service.description}</p>
                 <p className="mt-1 text-xs text-ink-3">
-                  {service.price.toLocaleString("ar-EG")} ج.م • {service.unit}
+                  {service.price.toLocaleString("ar-EG-u-nu-latn")} ج.م • {service.unit}
                 </p>
               </div>
               <div className="flex flex-col items-end gap-2">
@@ -669,7 +669,7 @@ async function MarketSection() {
                 </p>
               </div>
               <div className="text-left">
-                <p className="font-display text-xl text-clay">{quote.price.toLocaleString("ar-EG")} ج.م</p>
+                <p className="font-display text-xl text-clay">{quote.price.toLocaleString("ar-EG-u-nu-latn")} ج.م</p>
                 <span
                   className={`chip text-[11px] ${
                     quote.status === "accepted"
@@ -2188,7 +2188,7 @@ async function AnalyticsSection() {
                 <tr key={r.category}>
                   <td className="p-2">{r.category}</td>
                   <td className="p-2">{r.subs}</td>
-                  <td className="p-2 font-bold text-clay">{r.revenue.toLocaleString("ar-EG")} ج.م</td>
+                  <td className="p-2 font-bold text-clay">{r.revenue.toLocaleString("ar-EG-u-nu-latn")} ج.م</td>
                 </tr>
               ))}
             </tbody>

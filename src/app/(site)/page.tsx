@@ -427,7 +427,7 @@ export default async function HomePage() {
                     {row.craft}
                   </span>
                   <span className="rounded-full bg-clay/12 px-2.5 py-1 text-xs font-bold text-clay">
-                    {row.service.price.toLocaleString("ar-EG")} ج.م
+                    {row.service.price.toLocaleString("ar-EG-u-nu-latn")} ج.م
                   </span>
                 </div>
                 <h3 className="mt-3.5 text-lg transition-colors group-hover:text-clay">

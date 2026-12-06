@@ -405,7 +405,7 @@ export default async function DashboardLayout({
                   : "لوحة تحكم المنصة"}
               </p>
               <p className="font-display text-lg">
-                أهلاً {user.name.split(" ")[0]} 👋
+                أهلاً {user.name.split(" ")[0]}
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2">

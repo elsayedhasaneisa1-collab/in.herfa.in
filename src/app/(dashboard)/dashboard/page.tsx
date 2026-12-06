@@ -148,7 +148,7 @@ export default async function DashboardPage({
       {
         icon: "crown",
         label: "اشتراكات شهرية (تقديري)",
-        value: `${stats.monthlyRevenue.toLocaleString("ar-EG")} ج.م`,
+        value: `${stats.monthlyRevenue.toLocaleString("ar-EG-u-nu-latn")} ج.م`,
         href: "/dashboard/plans",
       },
       {

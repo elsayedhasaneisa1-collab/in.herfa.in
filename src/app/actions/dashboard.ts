@@ -497,7 +497,7 @@ export async function submitQuoteAction(formData: FormData) {
 await db.insert(notifications).values({
       userId: req.customerUserId,
       title: `عرض سعر جديد على طلبك ${req.trackingCode}`,
-      body: `قدّم ${craftsman.name} عرض سعر بقيمة ${price.toLocaleString("ar-EG")} ج.م`,
+      body: `قدّم ${craftsman.name} عرض سعر بقيمة ${price.toLocaleString("ar-EG-u-nu-latn")} ج.م`,
       link: "/account",
       type: "quote",
       isRead: false,

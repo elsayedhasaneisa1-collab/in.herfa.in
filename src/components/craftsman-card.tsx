@@ -136,7 +136,7 @@ export function CraftsmanCard({
           <div>
             <span className="block text-[10px] text-ink-3">بداية المعاينة / الخدمة</span>
             <span className="text-[14px] font-bold text-ink">
-              {craftsman.priceFrom.toLocaleString("ar-EG")} ج.م
+              {craftsman.priceFrom.toLocaleString("ar-EG-u-nu-latn")} ج.م
             </span>
           </div>
           <div className="flex items-center gap-1.5">

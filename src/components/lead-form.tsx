@@ -92,7 +92,7 @@ export function LeadForm({
             <option value="">اختار الخدمة</option>
             {services.map((service) => (
               <option key={service.id} value={service.id}>
-                {service.title} — {service.price.toLocaleString("ar-EG")} ج.م
+                {service.title} — {service.price.toLocaleString("ar-EG-u-nu-latn")} ج.م
               </option>
             ))}
           </select>

@@ -218,7 +218,7 @@ export default async function RequestsMarketplacePage({
                 <div className="flex items-start justify-between gap-2">
                   <span className="chip text-[11px]">{row.craft}</span>
                   <span className="rounded-full bg-clay/10 px-2.5 py-1 text-xs font-bold text-clay">
-                    {row.service.price.toLocaleString("ar-EG")} ج.م
+                    {row.service.price.toLocaleString("ar-EG-u-nu-latn")} ج.م
                   </span>
                 </div>
                 <h3 className="mt-3 text-lg">{row.service.title}</h3>

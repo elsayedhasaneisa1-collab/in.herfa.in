@@ -345,7 +345,7 @@ export default async function TrackRequestPage({
                       </div>
                       <div className="text-left">
                         <p className="font-display text-2xl text-clay">
-                          {q.quote.price.toLocaleString("ar-EG")} ج.م
+                          {q.quote.price.toLocaleString("ar-EG-u-nu-latn")} ج.م
                         </p>
                         <p className="text-xs text-ink-3">
                           المدة: {q.quote.duration || "حسب الاتفاق"} •{" "}

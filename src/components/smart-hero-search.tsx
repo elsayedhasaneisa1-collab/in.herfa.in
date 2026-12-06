@@ -73,7 +73,7 @@ export function SmartHeroSearch({
         onend: (() => void) | null;
         start: () => void;
       };
-      rec.lang = "ar-EG";
+      rec.lang = "ar-EG-u-nu-latn";
       rec.interimResults = false;
       rec.maxAlternatives = 1;
       setListening(true);

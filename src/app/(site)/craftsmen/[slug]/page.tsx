@@ -450,11 +450,11 @@ export default async function CraftsmanPage({ params }: { params: Params }) {
                     <span className="shrink-0 rounded-full bg-clay/10 px-3 py-1 text-sm font-bold text-clay">
                       {service.discountPercent > 0 ? (
                         <>
-                          <s className="me-1 opacity-60">{service.price.toLocaleString("ar-EG")}</s>
-                          {Math.round(service.price * (1 - service.discountPercent / 100)).toLocaleString("ar-EG")} ج.م
+                          <s className="me-1 opacity-60">{service.price.toLocaleString("ar-EG-u-nu-latn")}</s>
+                          {Math.round(service.price * (1 - service.discountPercent / 100)).toLocaleString("ar-EG-u-nu-latn")} ج.م
                         </>
                       ) : (
-                        <>{service.price.toLocaleString("ar-EG")} ج.م</>
+                        <>{service.price.toLocaleString("ar-EG-u-nu-latn")} ج.م</>
                       )}
                     </span>
                   </div>

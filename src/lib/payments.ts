@@ -380,7 +380,7 @@ export async function approvePayment(paymentId: number, actorId: number, note = 
 await tx.insert(notifications).values({
         userId: payment.userId,
         title: "تم تفعيل اشتراكك",
-        body: `باقة ${plan.name} مفعّلة حتى ${endsAt.toLocaleDateString("ar-EG")}.`,
+        body: `باقة ${plan.name} مفعّلة حتى ${endsAt.toLocaleDateString("ar-EG-u-nu-latn")}.`,
         link: "/dashboard/subscription",
         type: "system",
       }).returning({ userId: notifications.userId, title: notifications.title, body: notifications.body, link: notifications.link, type: notifications.type }),

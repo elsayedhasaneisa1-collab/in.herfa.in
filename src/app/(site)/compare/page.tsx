@@ -107,7 +107,7 @@ export default async function ComparePage({
                       {rec.winner.name}
                     </p>
                     <p className="text-xs text-ink-3">
-                      {rec.winner.craft} • يبدأ من {rec.winner.priceFrom.toLocaleString("ar-EG")} ج.م
+                      {rec.winner.craft} • يبدأ من {rec.winner.priceFrom.toLocaleString("ar-EG-u-nu-latn")} ج.م
                     </p>
                   </div>
                 </Link>
@@ -156,7 +156,7 @@ export default async function ComparePage({
                   <td className="p-4 font-semibold text-ink-2">السعر يبدأ من</td>
                   {rows.map((c) => (
                     <td key={c.id} className="p-4 font-display text-lg text-clay">
-                      {c.priceFrom.toLocaleString("ar-EG")} ج.م
+                      {c.priceFrom.toLocaleString("ar-EG-u-nu-latn")} ج.م
                       {c.id === lowestPriceId ? (
                         <span className="ms-2 rounded-full bg-clay/12 px-2 py-0.5 font-sans text-[10px] font-bold text-clay">
                           الأوفر
@@ -238,7 +238,7 @@ export default async function ComparePage({
                           <li key={s.id} className="flex items-center justify-between gap-2">
                             <span className="truncate">{s.title}</span>
                             <span className="shrink-0 font-bold text-clay">
-                              {s.price.toLocaleString("ar-EG")} ج.م
+                              {s.price.toLocaleString("ar-EG-u-nu-latn")} ج.م
                             </span>
                           </li>
                         ))}

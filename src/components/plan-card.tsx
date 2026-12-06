@@ -12,7 +12,7 @@ export function PlanCard({
   highlight?: boolean;
   ctaLabel?: string;
 }) {
-  const price = plan.price === 0 ? "مجاناً" : `${plan.price.toLocaleString("ar-EG")} ج.م`;
+  const price = plan.price === 0 ? "مجاناً" : `${plan.price.toLocaleString("ar-EG-u-nu-latn")} ج.م`;
   const period = plan.price === 0 ? "للأبد" : plan.period === "year" ? "في السنة" : "في الشهر";
 
   return (

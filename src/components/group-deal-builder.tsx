@@ -106,7 +106,7 @@ export function CompoundGroupDealBuilder() {
           <div>
             <p className="text-xs text-sand/65">إجمالي توفير العمارة</p>
             <p className="stat-num mt-1 text-2xl text-clay-2">
-              {totalSaving.toLocaleString("ar-EG")} ج.م
+              {totalSaving.toLocaleString("ar-EG-u-nu-latn")} ج.م
             </p>
           </div>
         </div>

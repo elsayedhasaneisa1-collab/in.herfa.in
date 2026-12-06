@@ -97,7 +97,7 @@ export function DigitalWarrantyCertificate({ data }: { data: WarrantyData }) {
         ["الخدمة المنفذة:", `${data.title} (${data.craft})`],
         ["اسم العميل المستفيد:", data.customerName],
         ["الحرفي / الجهة المنفذة:", data.craftsmanName],
-        ["قيمة التعاقد المعتمدة:", data.price ? `${data.price.toLocaleString("ar-EG")} ج.م` : "حسب الاتفاق الموثق"],
+        ["قيمة التعاقد المعتمدة:", data.price ? `${data.price.toLocaleString("ar-EG-u-nu-latn")} ج.م` : "حسب الاتفاق الموثق"],
         ["تاريخ التسليم وبداية الضمان:", data.completedDate],
         ["مدة سريان الضمان:", `${months} شهور ضد عيوب المصنعية والتركيب`],
       ];
@@ -238,7 +238,7 @@ export function OrderQuickActionsPanel({
       {
         sender: "العميل",
         text: text.trim(),
-        time: new Date().toLocaleTimeString("ar-EG", { hour: "2-digit", minute: "2-digit" }),
+        time: new Date().toLocaleTimeString("ar-EG-u-nu-latn", { hour: "2-digit", minute: "2-digit" }),
       },
     ]);
     setMsg("");
@@ -247,7 +247,7 @@ export function OrderQuickActionsPanel({
   const summaryText = `📋 ملخص طلب خدمة على حِرفتي (${trackingCode}):
 • الخدمة: ${title} (${craft} - ${city})
 • عدد عروض الأسعار المستلمة: ${quotesCount} عروض${
-    bestPrice ? `\n• أفضل عرض سعر حتى الآن: ${bestPrice.toLocaleString("ar-EG")} ج.م` : ""
+    bestPrice ? `\n• أفضل عرض سعر حتى الآن: ${bestPrice.toLocaleString("ar-EG-u-nu-latn")} ج.م` : ""
   }`;
 
   return (

@@ -26,7 +26,7 @@ export default async function LoginPage({
             className="absolute inset-0 h-full w-full object-cover opacity-40"
           />
           <div className="relative">
-            <h2 className="text-3xl">أهلاً بعودتك 👋</h2>
+            <h2 className="text-3xl">أهلاً بعودتك</h2>
             <p className="mt-3 leading-8 text-sand/75">
               سواء كنت عميل بتتابع طلباتك وعروض الأسعار، أو حرفي بتدير شغلك
               وبطاقتك وفريقك.

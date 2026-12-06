@@ -15,14 +15,14 @@ export function slugify(input: string) {
 }
 
 export function formatPrice(value: number, period?: string) {
-  const amount = new Intl.NumberFormat("ar-EG").format(Math.round(value));
+  const amount = new Intl.NumberFormat("ar-EG-u-nu-latn").format(Math.round(value));
   if (period === "year") return `${amount} ج.م / سنة`;
   if (period === "once") return `${amount} ج.م مرة واحدة`;
   return `${amount} ج.م / شهر`;
 }
 
 export function formatNumber(value: number) {
-  return new Intl.NumberFormat("ar-EG").format(value);
+  return new Intl.NumberFormat("ar-EG-u-nu-latn").format(value);
 }
 
 export function ratingValue(tenths: number) {
@@ -30,7 +30,7 @@ export function ratingValue(tenths: number) {
 }
 
 export function formatDate(date: Date | string) {
-  return new Intl.DateTimeFormat("ar-EG", {
+  return new Intl.DateTimeFormat("ar-EG-u-nu-latn", {
     day: "numeric",
     month: "long",
     year: "numeric",

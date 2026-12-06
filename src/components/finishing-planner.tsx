@@ -201,7 +201,7 @@ export function ApartmentFinishingPlanner() {
           <div>
             <p className="text-xs text-sand/70">إجمالي ميزانية التشطيب التقديرية (مصنعية وخامات)</p>
             <p className="stat-num mt-1 text-3xl text-clay-2 sm:text-4xl">
-              {plan.totalLow.toLocaleString("ar-EG")} – {plan.totalHigh.toLocaleString("ar-EG")} ج.م
+              {plan.totalLow.toLocaleString("ar-EG-u-nu-latn")} – {plan.totalHigh.toLocaleString("ar-EG-u-nu-latn")} ج.م
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-3">
@@ -229,7 +229,7 @@ export function ApartmentFinishingPlanner() {
                 <div className="flex items-center justify-between gap-2">
                   <IconBadge name={p.icon} size="sm" tone="auto" />
                   <span className="rounded-full bg-clay/12 px-2.5 py-0.5 text-xs font-bold text-clay">
-                    ~{p.cost.toLocaleString("ar-EG")} ج.م
+                    ~{p.cost.toLocaleString("ar-EG-u-nu-latn")} ج.م
                   </span>
                 </div>
                 <h3 className="mt-3 text-sm font-bold text-ink">{p.title}</h3>
@@ -271,13 +271,13 @@ export function ApartmentFinishingPlanner() {
                 <div className="flex items-center justify-between">
                   <IconBadge name={hc.icon} tone={hc.tone} size="md" />
                   <span className="rounded-full bg-olive/12 px-2.5 py-1 text-[11px] font-bold text-olive">
-                    توفير ~{hc.save.toLocaleString("ar-EG")} ج.م/سنة
+                    توفير ~{hc.save.toLocaleString("ar-EG-u-nu-latn")} ج.م/سنة
                   </span>
                 </div>
                 <h3 className="mt-3 text-xl">{hc.name}</h3>
                 <p className="text-xs text-ink-3">{hc.visits}</p>
                 <p className="stat-num mt-3 text-3xl text-clay">
-                  {hc.price.toLocaleString("ar-EG")}{" "}
+                  {hc.price.toLocaleString("ar-EG-u-nu-latn")}{" "}
                   <span className="text-xs font-normal text-ink-3">ج.م / سنوياً</span>
                 </p>
                 <ul className="mt-4 space-y-2 text-xs text-ink-2">
