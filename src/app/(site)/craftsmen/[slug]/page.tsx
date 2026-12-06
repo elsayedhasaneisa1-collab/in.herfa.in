@@ -665,10 +665,27 @@ export default async function CraftsmanPage({ params }: { params: Params }) {
               اوصف المشكلة وأرفق صورها وهيتواصل معاك {craftsman.name} على طول.
             </p>
             <div className="mt-5">
-              <LeadForm
-                craftsmanId={craftsman.id}
-                services={services.map((s) => ({ id: s.id, title: s.title, price: s.price }))}
-              />
+              {viewer ? (
+                <LeadForm
+                  craftsmanId={craftsman.id}
+                  services={services.map((s) => ({ id: s.id, title: s.title, price: s.price }))}
+                />
+              ) : (
+                <div className="rounded-2xl bg-sand-2 p-5 text-center">
+                  <p className="font-semibold">سجّل الدخول عشان تبعت طلب لـ {craftsman.name}</p>
+                  <p className="mt-1 text-sm leading-7 text-ink-3">
+                    الطلبات والتقييمات من حسابات مسجّلة بس — ده بيحمي الحرفيين من الطلبات الوهمية.
+                  </p>
+                  <div className="mt-4 flex flex-wrap justify-center gap-2">
+                    <Link href={`/login?next=${encodeURIComponent(`/craftsmen/${craftsman.slug}`)}`} className="btn btn-clay">
+                      تسجيل الدخول
+                    </Link>
+                    <Link href="/register" className="btn btn-outline">
+                      حساب جديد مجاناً
+                    </Link>
+                  </div>
+                </div>
+              )}
             </div>
           </div>
 

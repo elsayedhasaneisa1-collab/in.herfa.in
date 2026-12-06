@@ -188,7 +188,64 @@ async function ensureColumns() {
   }
 }
 
+/**
+ * Self-healing schema for production databases that have not re-run supabase/full-setup.sql:
+ * columns/tables added after the first install are created once (metadata-only, short
+ * lock_timeout). Without this, every craftsmen/plans query fails on an older database.
+ */
+async function ensureLaterSchema() {
+  const steps: Array<{ check: ReturnType<typeof sql>; apply: Array<ReturnType<typeof sql>>; label: string }> = [
+    {
+      label: "craftsmen.cover_video_url",
+      check: sql`select 1 from information_schema.columns where table_schema = 'public' and table_name = 'craftsmen' and column_name = 'cover_video_url'`,
+      apply: [sql`alter table public.craftsmen add column if not exists cover_video_url text not null default ''`],
+    },
+    {
+      label: "plans.cover_video",
+      check: sql`select 1 from information_schema.columns where table_schema = 'public' and table_name = 'plans' and column_name = 'cover_video'`,
+      apply: [
+        sql`alter table public.plans add column if not exists cover_video boolean not null default false`,
+        // same default the seed uses: paid or company plans may show a video cover
+        sql`update public.plans set cover_video = (category <> 'craftsman' or price > 0)`,
+      ],
+    },
+    {
+      label: "push tables",
+      check: sql`select 1 from information_schema.tables where table_schema = 'public' and table_name = 'push_subscriptions'
+                 and exists (select 1 from information_schema.tables where table_schema = 'public' and table_name = 'app_secrets')`,
+      apply: [
+        sql`create table if not exists public.app_secrets (key text primary key, value text not null, created_at timestamptz not null default now())`,
+        sql`create table if not exists public.push_subscriptions (
+              id serial primary key,
+              user_id integer not null references public.users(id) on delete cascade,
+              session_id text references public.sessions(id) on delete cascade,
+              endpoint text not null, p256dh text not null, auth text not null,
+              user_agent text not null default '', created_at timestamptz not null default now(),
+              last_used_at timestamptz not null default now())`,
+        sql`create unique index if not exists push_endpoint_idx on public.push_subscriptions (endpoint)`,
+        sql`create index if not exists push_user_idx on public.push_subscriptions (user_id)`,
+        sql`alter table public.app_secrets enable row level security`,
+        sql`alter table public.push_subscriptions enable row level security`,
+        sql`revoke all on table public.app_secrets, public.push_subscriptions from public`,
+      ],
+    },
+  ];
+  for (const step of steps) {
+    try {
+      const { rows } = await db.execute(step.check);
+      if (rows.length) continue;
+      await db.transaction(async (tx) => {
+        await tx.execute(sql`set local lock_timeout = '5s'`);
+        for (const q of step.apply) await tx.execute(q);
+      });
+    } catch (error) {
+      console.error(`[seed] could not create ${step.label} — run supabase/full-setup.sql`, error);
+    }
+  }
+}
+
 async function runSeed() {
+  await ensureLaterSchema();
   await ensureColumns();
   try {
     await db.transaction(async (tx) => {

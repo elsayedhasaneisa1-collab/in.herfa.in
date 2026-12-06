@@ -113,5 +113,6 @@ export async function pendingCountsFor(
 export function badgeLabel(value: number | undefined): string {
   const n = Math.max(0, Math.floor(value ?? 0));
   if (!n) return "";
-  return n > 99 ? "99+" : String(n);
+  // Arabic-Indic numerals, as the owner asked: ١، ٢، ٣ …
+  return n > 99 ? "٩٩+" : n.toLocaleString("ar-EG");
 }

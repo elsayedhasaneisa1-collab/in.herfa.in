@@ -208,11 +208,3 @@ export async function hideSuspiciousReviewsAction(formData: FormData) {
   revalidateTag("reviews", "max");
 }
 
-export async function findRequestsByPhone(phone: string) {
-  const rows = await db
-    .select({ id: serviceRequests.id })
-    .from(serviceRequests)
-    .where(or(eq(serviceRequests.customerPhone, phone)))
-    .limit(1);
-  return rows.length > 0;
-}

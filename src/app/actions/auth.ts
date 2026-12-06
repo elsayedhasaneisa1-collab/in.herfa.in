@@ -135,7 +135,8 @@ export async function loginAction(
     ip,
   });
   const next = String(formData.get("next") ?? "");
-  if (/^\/craftsmen\/[a-zA-Z0-9_\-%\u0600-\u06ff]+(?:#reviews)?$/.test(next))
+  // strict same-site whitelist (never an open redirect); /requests is where the sign-in card sends people
+  if (/^\/craftsmen\/[a-zA-Z0-9_\-%\u0600-\u06ff]+(?:#reviews)?$/.test(next) || next === "/requests")
     redirect(next);
   if (user.role === "customer") redirect("/account");
   redirect("/dashboard");

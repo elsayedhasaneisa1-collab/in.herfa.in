@@ -43,17 +43,26 @@ function withTimeout<T>(promise: Promise<T>, ms: number, message: string): Promi
   ]);
 }
 
+/**
+ * pushManager.subscribe() needs an ACTIVE worker: a registration that is still installing or
+ * waiting throws "no active Service Worker" (the original toggle failure). Wait for `ready`;
+ * only if that stalls, fall back to a registration that already has an active worker.
+ */
 async function registration() {
-  const existing = await navigator.serviceWorker.getRegistration("/");
-  if (existing) return existing;
-  const reg = await withTimeout(
-    navigator.serviceWorker.register("/sw.js", { scope: "/", updateViaCache: "none" }),
-    8_000,
-    "sw-timeout",
-  );
-  // `ready` can hang when an install is still running; the registration itself is enough
-  // for pushManager, so wait for it only briefly and fall back to what we already have.
-  return Promise.race([navigator.serviceWorker.ready, reg]).catch(() => reg);
+  const existing =
+    (await navigator.serviceWorker.getRegistration("/")) ??
+    (await withTimeout(
+      navigator.serviceWorker.register("/sw.js", { scope: "/", updateViaCache: "none" }),
+      8_000,
+      "sw-timeout",
+    ));
+  if (existing.active) return existing;
+  try {
+    return await withTimeout(navigator.serviceWorker.ready, 15_000, "sw-timeout");
+  } catch (error) {
+    if (existing.active) return existing;
+    throw error;
+  }
 }
 
 async function send(method: "POST" | "DELETE", sub: PushSubscription) {
