@@ -78,6 +78,7 @@ export async function toggleHolidayAction(formData: FormData) {
     : [...row.holidays, date];
   await db.update(craftsmen).set({ holidays }).where(eq(craftsmen.id, row.id));
   revalidatePath("/dashboard/calendar");
+  revalidateTag("directory", { expire: 0 });
 }
 
 /* ------------------- service discounts & warranty -------------------- */

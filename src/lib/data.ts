@@ -42,6 +42,24 @@ export type CraftsmanWithPlan = CraftsmanRow & {
   distanceKm?: number;
 };
 
+/**
+ * Public projection for data handed to client components: the subscription tier
+ * (free / paid / plan name, price) is private to the account owner, and exact
+ * coordinates never leave the server.
+ */
+export function publicCraftsman(c: CraftsmanWithPlan): CraftsmanWithPlan {
+  return {
+    ...c,
+    planName: "",
+    planSlug: "",
+    planPrice: 0,
+    planBadge: "",
+    planPeriod: "",
+    lat: Math.round(c.lat * 100) / 100,
+    lng: Math.round(c.lng * 100) / 100,
+  };
+}
+
 function withPlan(
   row: CraftsmanRow & { plan?: PlanRow | null },
   distanceKm?: number,

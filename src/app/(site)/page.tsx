@@ -152,8 +152,6 @@ export default async function HomePage() {
                       reviewsCount: showcase.reviewsCount,
                       jobsDone: showcase.jobsDone,
                       slug: showcase.slug,
-                      planName: showcase.planName,
-                      planBadge: showcase.planBadge,
                     }}
                     style={{
                       ...DEFAULT_CARD_STYLE,
@@ -500,8 +498,6 @@ export default async function HomePage() {
                       reviewsCount: showcase.reviewsCount,
                       jobsDone: showcase.jobsDone,
                       slug: showcase.slug,
-                      planName: showcase.planName,
-                      planBadge: showcase.planBadge,
                     }}
                     style={{
                       ...DEFAULT_CARD_STYLE,
@@ -524,8 +520,6 @@ export default async function HomePage() {
                         reviewsCount: showcase.reviewsCount,
                         jobsDone: showcase.jobsDone,
                         slug: showcase.slug,
-                        planName: showcase.planName,
-                        planBadge: showcase.planBadge,
                       }}
                       style={{
                         ...DEFAULT_CARD_STYLE,

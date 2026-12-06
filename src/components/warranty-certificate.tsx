@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { buildSlugQrMatrix } from "@/components/business-card";
+import { buildQrMatrix } from "@/lib/qr";
+import { SITE_HOST, SITE_URL } from "@/lib/site-url";
 import { Icon, IconBadge } from "@/components/icons";
 import { whatsappLink } from "@/lib/utils";
 
@@ -22,7 +23,8 @@ export function DigitalWarrantyCertificate({ data }: { data: WarrantyData }) {
   const [done, setDone] = useState(false);
   const months = data.warrantyMonths || 6;
   const certNo = `WRN-${data.trackingCode.replace("HRF-", "")}-${new Date().getFullYear()}`;
-  const qr = buildSlugQrMatrix(data.trackingCode || "HRF-1042");
+  // real QR → tracking page pre-filled with this request code
+  const qr = buildQrMatrix(`${SITE_URL}/track?code=${encodeURIComponent(data.trackingCode || "")}`);
 
   async function downloadWarrantyPng() {
     setBusy(true);
@@ -79,10 +81,10 @@ export function DigitalWarrantyCertificate({ data }: { data: WarrantyData }) {
       const qrY = 140;
       ctx.fillStyle = "#f7f2e8";
       ctx.fillRect(qrX, qrY, qrSize, qrSize);
-      const cell = (qrSize - 20) / 11;
+      const cell = (qrSize - 20) / qr.length;
       ctx.fillStyle = "#17140f";
-      for (let r = 0; r < 11; r++) {
-        for (let c = 0; c < 11; c++) {
+      for (let r = 0; r < qr.length; r++) {
+        for (let c = 0; c < qr.length; c++) {
           if (qr[r][c]) {
             ctx.fillRect(qrX + 10 + c * cell, qrY + 10 + r * cell, Math.ceil(cell), Math.ceil(cell));
           }
@@ -134,7 +136,7 @@ export function DigitalWarrantyCertificate({ data }: { data: WarrantyData }) {
       ctx.fillStyle = "rgba(247, 242, 232, 0.55)";
       ctx.font = '400 20px "IBM Plex Sans Arabic", sans-serif';
       ctx.fillText(
-        `كود التتبع المرجعي على المنصة: ${data.trackingCode} • للتحقق عبر herfatyspace.vercel.app/track`,
+        `كود التتبع المرجعي على المنصة: ${data.trackingCode} • للتحقق عبر ${SITE_HOST}/track`,
         W - 80,
         H - 72,
       );

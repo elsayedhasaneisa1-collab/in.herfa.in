@@ -93,11 +93,12 @@ export function CraftsmanCard({
                 </p>
               </div>
             </div>
-            <span className="shrink-0 rounded-full bg-sand/95 px-2.5 py-1 text-[11px] font-bold text-ink shadow-2xs">
-              {craftsman.accountType === "company"
-                ? "مؤسسة معتمدة"
-                : craftsman.planBadge || craftsman.planName}
-            </span>
+            {/* subscription tier (free/paid) is private — only the account owner sees it, in the dashboard */}
+            {craftsman.accountType === "company" ? (
+              <span className="shrink-0 rounded-full bg-sand/95 px-2.5 py-1 text-[11px] font-bold text-ink shadow-2xs">
+                مؤسسة معتمدة
+              </span>
+            ) : null}
           </div>
         </div>
       </Link>

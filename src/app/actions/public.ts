@@ -2,6 +2,7 @@
 
 import { and, count, eq, sql } from "drizzle-orm";
 import { pushNotificationRows } from "@/lib/push";
+import { forgetNotifications } from "@/lib/notif-cache";
 import { headers } from "next/headers";
 import { revalidatePath, revalidateTag } from "next/cache";
 import { db } from "@/db";
@@ -644,6 +645,7 @@ export async function markNotificationsReadAction() {
     .update(notifications)
     .set({ isRead: true })
     .where(eq(notifications.userId, user.id));
+  forgetNotifications(user.id);
   revalidatePath("/notifications");
   revalidatePath("/account");
   revalidatePath("/dashboard");

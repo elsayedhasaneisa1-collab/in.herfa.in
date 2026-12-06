@@ -4,6 +4,7 @@ import webpush from "web-push";
 import { db } from "@/db";
 import { appSecrets, pushSubscriptions } from "@/db/schema";
 import { SITE_URL } from "@/lib/site-url";
+import { forgetNotifications } from "@/lib/notif-cache";
 
 /**
  * Web Push (VAPID) delivery.
@@ -274,5 +275,6 @@ export function pushNotificationRows(
     g.ids.push(r.userId);
     groups.set(key, g);
   }
+  forgetNotifications(rows.map((r) => r.userId));
   for (const g of groups.values()) schedulePush(g.ids, g.payload);
 }

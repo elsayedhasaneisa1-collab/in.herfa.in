@@ -48,7 +48,11 @@ const nextConfig: NextConfig = {
   serverExternalPackages: ["canvas"],
   async redirects() {
     // the price calculator was retired — keep old links useful
-    return [{ source: "/estimate", destination: "/craftsmen", permanent: true }];
+    return [
+      { source: "/estimate", destination: "/craftsmen", permanent: true },
+      // short profile link encoded in business-card QR codes: <domain>/c/<slug>
+      { source: "/c/:slug", destination: "/craftsmen/:slug", permanent: true },
+    ];
   },
   async headers() {
     return [
@@ -68,10 +72,12 @@ const nextConfig: NextConfig = {
       },
       {
         source: "/api/:path*",
-        headers: [
-          { key: "X-Robots-Tag", value: "noindex, nofollow" },
-          { key: "Cache-Control", value: "private, no-store" },
-        ],
+        headers: [{ key: "X-Robots-Tag", value: "noindex, nofollow" }],
+      },
+      {
+        // private by default — except share images, which set their own CDN cache headers
+        source: "/api/((?!og/).*)",
+        headers: [{ key: "Cache-Control", value: "private, no-store" }],
       },
     ];
   },

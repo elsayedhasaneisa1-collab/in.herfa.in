@@ -4,6 +4,7 @@
  */
 import * as data from "@/lib/data";
 import { circuitOpen, recordFailure, recordSuccess } from "@/lib/circuit";
+import { notifCached } from "@/lib/notif-cache";
 
 function soft<A extends unknown[], R>(label: string, fn: (...args: A) => Promise<R>, fallback: () => R) {
   return async (...args: A): Promise<R> => {
@@ -27,6 +28,15 @@ export const getEstimateStats = soft("getEstimateStats", data.getEstimateStats, 
 export const getActiveAds = soft("getActiveAds", data.getActiveAds, () => []);
 export const getSavedCraftsmen = soft("getSavedCraftsmen", data.getSavedCraftsmen, () => []);
 export const getRequestByTracking = soft("getRequestByTracking", data.getRequestByTracking, () => null);
-export const getUserNotifications = soft("getUserNotifications", data.getUserNotifications, () => []);
-export const getUnreadNotificationsCount = soft("getUnreadNotificationsCount", data.getUnreadNotificationsCount, () => 0);
+export const getUserNotifications = soft(
+  "getUserNotifications",
+  (userId: number, limit?: number) =>
+    notifCached(userId, `list:${limit ?? ""}`, () => data.getUserNotifications(userId, limit)),
+  () => [],
+);
+export const getUnreadNotificationsCount = soft(
+  "getUnreadNotificationsCount",
+  (userId: number) => notifCached(userId, "unread", () => data.getUnreadNotificationsCount(userId)),
+  () => 0,
+);
 export { achievementsFor } from "@/lib/data";

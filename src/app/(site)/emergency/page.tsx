@@ -3,6 +3,7 @@ import Link from "next/link";
 import { EmergencySosDispatcher } from "@/components/emergency-sos";
 import { Icon } from "@/components/icons";
 import { getCraftsmen } from "@/lib/safe-data";
+import { publicCraftsman } from "@/lib/data";
 
 export const metadata: Metadata = {
   title: "حرفي الطوارئ 24 ساعة",
@@ -35,7 +36,7 @@ export default async function EmergencyPage() {
         </Link>
       </div>
 
-      <EmergencySosDispatcher list={list} />
+      <EmergencySosDispatcher list={list.map(publicCraftsman)} />
     </section>
   );
 }

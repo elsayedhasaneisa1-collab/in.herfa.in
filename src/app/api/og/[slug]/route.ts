@@ -144,7 +144,8 @@ export async function GET(
   return new NextResponse(new Uint8Array(canvas.toBuffer("image/png")), {
     headers: {
       "Content-Type": "image/png",
-      "Cache-Control": "public, max-age=60, s-maxage=60",
+      // CDN keeps share images for a day (re-rendered in the background) → no canvas/DB work per crawler
+      "Cache-Control": "public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800",
       "X-Content-Type-Options": "nosniff",
     },
   });

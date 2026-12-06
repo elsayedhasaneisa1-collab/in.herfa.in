@@ -64,6 +64,8 @@ export default async function CraftsmanPage({ params }: { params: Params }) {
   const craftsman = await cachedCraftsman(slug);
   if (!craftsman) notFound();
   const viewer = await getCurrentUser();
+  // Subscription tier (free / paid / plan name) is private: only the account owner sees it.
+  const isOwnerView = Boolean(viewer && craftsman.userId && viewer.id === craftsman.userId);
 
   const [services, gallery, reviews, design, sameCraft, siteUrl] = await Promise.all([
     cachedServices(craftsman.id),
@@ -104,8 +106,8 @@ export default async function CraftsmanPage({ params }: { params: Params }) {
     reviewsCount: craftsman.reviewsCount,
     jobsDone: craftsman.jobsDone,
     slug: craftsman.slug,
-    planName: craftsman.planName,
-    planBadge: craftsman.planBadge,
+    planName: isOwnerView ? craftsman.planName : undefined,
+    planBadge: isOwnerView ? craftsman.planBadge : undefined,
   };
 
   const profileUrl = `${siteUrl}/craftsmen/${craftsman.slug}`;
@@ -225,15 +227,18 @@ export default async function CraftsmanPage({ params }: { params: Params }) {
                       موثّق
                     </span>
                   ) : null}
-                  <span
-                    className="rounded-full px-2.5 py-1 text-[11px] font-bold"
-                    style={{
-                      background: craftsman.planAccent,
-                      color: contrastText(craftsman.planAccent),
-                    }}
-                  >
-                    {craftsman.planBadge || craftsman.planName}
-                  </span>
+                  {isOwnerView ? (
+                    <span
+                      className="rounded-full px-2.5 py-1 text-[11px] font-bold"
+                      title="الباقة تظهر لك أنت فقط — الزوار لا يرونها"
+                      style={{
+                        background: craftsman.planAccent,
+                        color: contrastText(craftsman.planAccent),
+                      }}
+                    >
+                      {craftsman.planBadge || craftsman.planName} · يظهر لك فقط
+                    </span>
+                  ) : null}
                 </div>
 
                 <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-ink-2">

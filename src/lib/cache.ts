@@ -1,7 +1,46 @@
 import { unstable_cache as nextCache } from "next/cache";
 import brand from "@/config/brand.json";
-// Never serve directory rows cached before the cleanup/identity release.
-const unstable_cache: typeof nextCache = (read,keys,opts)=>nextCache(read,[brand.version,...(keys??[])],opts);
+/**
+ * Strong, Supabase-friendly cache (3 layers):
+ *  1) Next Data Cache (shared across instances on Vercel) with long TTLs — every write path
+ *     calls revalidateTag(...), so long TTLs never mean stale content after an edit.
+ *  2) Circuit-aware reads: when the DB circuit is open, cache MISSES fail fast instead of
+ *     piling onto PostgreSQL; cache HITS keep serving normally.
+ *  3) Per-instance "last good" memory (stale-if-error): if the DB is down or slow, visitors
+ *     get the last successful result instead of an empty page.
+ * Keys are versioned by brand.version so rows cached before an identity release are never served.
+ */
+class CircuitOpenError extends Error {}
+const LAST_GOOD_MAX = 400;
+const lastGood = new Map<string, unknown>();
+function remember(key: string, value: unknown) {
+  if (lastGood.size >= LAST_GOOD_MAX) lastGood.delete(lastGood.keys().next().value as string);
+  lastGood.delete(key);
+  lastGood.set(key, value);
+}
+/** Global TTL multiplier (env CACHE_TTL_SCALE, e.g. 0.5 or 2); bounded for safety. */
+const TTL_SCALE = Math.min(4, Math.max(0.25, Number(process.env.CACHE_TTL_SCALE ?? 1) || 1));
+
+const unstable_cache: typeof nextCache = (read, keys, opts) => {
+  const allKeys = [brand.version, ...(keys ?? [])];
+  const id = allKeys.join("|");
+  const guarded = (async (...args: unknown[]) => {
+    if (circuitOpen()) throw new CircuitOpenError("db circuit open");
+    return (read as (...a: unknown[]) => Promise<unknown>)(...args);
+  }) as typeof read;
+  const ttl = typeof opts?.revalidate === "number" ? Math.round(opts.revalidate * TTL_SCALE) : opts?.revalidate;
+  const cached = nextCache(guarded, allKeys, { ...opts, revalidate: ttl });
+  return (async (...args: unknown[]) => {
+    try {
+      const value = await (cached as (...a: unknown[]) => Promise<unknown>)(...args);
+      remember(id, value);
+      return value;
+    } catch (error) {
+      if (lastGood.has(id)) return lastGood.get(id); // stale-if-error
+      throw error;
+    }
+  }) as typeof cached;
+};
 import {
   getActiveAds as rawGetActiveAds,
   getCardDesign as rawGetCardDesign,
@@ -30,12 +69,12 @@ import { circuitOpen, recordFailure, recordSuccess } from "@/lib/circuit";
  * render with empty data instead of the error screen ("حدث خطأ مؤقت").
  */
 async function soft<T>(label: string, read: () => Promise<T>, fallback: T): Promise<T> {
-  if (circuitOpen()) return fallback;
   try {
     const value = await read();
-    recordSuccess();
+    if (!circuitOpen()) recordSuccess();
     return value;
   } catch (error) {
+    if (error instanceof CircuitOpenError) return fallback;
     recordFailure();
     console.error(`[data] ${label} unavailable:`, (error as Error)?.message ?? error);
     return fallback;
@@ -53,7 +92,7 @@ export const cachedPlans = (onlyActive = true) =>
       unstable_cache(
     () => rawGetPlans(onlyActive),
     ["plans", String(onlyActive)],
-    { revalidate: 60, tags: ["plans"] },
+    { revalidate: 3600, tags: ["plans"] },
   )(),
     [] as Arr<typeof rawGetPlans>,
   );
@@ -67,7 +106,7 @@ export const cachedLocations = (onlyActive = true) =>
       unstable_cache(
     () => rawGetLocations(onlyActive),
     ["locations", String(onlyActive)],
-    { revalidate: 60, tags: ["taxonomy"] },
+    { revalidate: 3600, tags: ["taxonomy"] },
   )(),
     [] as Arr<typeof rawGetLocations>,
   );
@@ -79,7 +118,7 @@ export const cachedAds = (placement?: string, limit = 4) =>
       unstable_cache(
     () => rawGetActiveAds(placement, limit),
     ["ads", placement ?? "all", String(limit)],
-    { revalidate: 45, tags: ["ads"] },
+    { revalidate: 300, tags: ["ads"] },
   )(),
     [] as Arr<typeof rawGetActiveAds>,
   );
@@ -89,7 +128,7 @@ export const cachedSettings = () =>
     "cachedSettings",
     () =>
       unstable_cache(() => rawGetSettings(), ["settings"], {
-    revalidate: 60,
+    revalidate: 600,
     tags: ["settings"],
   })(),
     DEFAULT_SETTINGS,
@@ -100,7 +139,7 @@ export const cachedStats = () =>
     "cachedStats",
     () =>
       unstable_cache(() => rawGetPlatformStats(), ["stats"], {
-    revalidate: 60,
+    revalidate: 300,
     tags: ["stats"],
   })(),
     { craftsmen: 0, reviews: 0, services: 0, requests: 0, cities: 0, citiesList: [] as string[], rating: 0 } as Arr<typeof rawGetPlatformStats>,
@@ -111,7 +150,7 @@ export const cachedTopRated = (limit: number) =>
     "cachedTopRated",
     () =>
       unstable_cache(() => rawGetTopRated(limit), ["top", String(limit)], {
-    revalidate: 60,
+    revalidate: 600,
     tags: ["directory"],
   })(),
     [] as Arr<typeof rawGetTopRated>,
@@ -122,7 +161,7 @@ export const cachedRecent = (limit: number) =>
     "cachedRecent",
     () =>
       unstable_cache(() => rawGetRecentCraftsmen(limit), ["recent", String(limit)], {
-    revalidate: 60,
+    revalidate: 600,
     tags: ["directory"],
   })(),
     [] as Arr<typeof rawGetRecentCraftsmen>,
@@ -144,7 +183,7 @@ export const cachedLatestReviews = (limit: number) =>
     "cachedLatestReviews",
     () =>
       unstable_cache(() => rawGetLatestReviews(limit), ["reviews", String(limit)], {
-    revalidate: 60,
+    revalidate: 300,
     tags: ["reviews"],
   })(),
     [] as Arr<typeof rawGetLatestReviews>,
@@ -157,7 +196,7 @@ export const cachedDirectory = (filters: DirectoryFilters) =>
       unstable_cache(
     () => rawGetCraftsmen(filters),
     ["directory", JSON.stringify(filters)],
-    { revalidate: 20, tags: ["directory"] },
+    { revalidate: 180, tags: ["directory"] },
   )(),
     [] as Arr<typeof rawGetCraftsmen>,
   );
@@ -174,7 +213,7 @@ export const cachedMarketplaceServices = (filters: {
       unstable_cache(
     () => rawGetMarketplaceServices(filters),
     ["mkt-services", JSON.stringify(filters)],
-    { revalidate: 30, tags: ["directory"] },
+    { revalidate: 180, tags: ["directory"] },
   )(),
     [] as Arr<typeof rawGetMarketplaceServices>,
   );
@@ -186,7 +225,7 @@ export const cachedOpenRequests = (filters: { craft?: string; city?: string; lim
       unstable_cache(
     () => rawGetOpenMarketplaceRequests(filters),
     ["open-requests", JSON.stringify(filters)],
-    { revalidate: 15, tags: ["requests"] },
+    { revalidate: 60, tags: ["requests"] },
   )(),
     [] as Arr<typeof rawGetOpenMarketplaceRequests>,
   );
@@ -196,7 +235,7 @@ export const cachedCraftsman = (slug: string) =>
     "cachedCraftsman",
     () =>
       unstable_cache(() => rawGetCraftsmanBySlug(slug), ["craftsman", slug], {
-    revalidate: 60,
+    revalidate: 600,
     tags: ["directory"],
   })(),
     null as Arr<typeof rawGetCraftsmanBySlug>,
@@ -207,7 +246,7 @@ export const cachedServices = (id: number) =>
     "cachedServices",
     () =>
       unstable_cache(() => rawGetCraftsmanServices(id), ["services", String(id)], {
-    revalidate: 60,
+    revalidate: 600,
     tags: ["directory"],
   })(),
     [] as Arr<typeof rawGetCraftsmanServices>,
@@ -218,7 +257,7 @@ export const cachedGallery = (id: number) =>
     "cachedGallery",
     () =>
       unstable_cache(() => rawGetCraftsmanGallery(id), ["gallery", String(id)], {
-    revalidate: 60,
+    revalidate: 600,
     tags: ["directory"],
   })(),
     [] as Arr<typeof rawGetCraftsmanGallery>,
@@ -229,7 +268,7 @@ export const cachedReviews = (id: number) =>
     "cachedReviews",
     () =>
       unstable_cache(() => rawGetCraftsmanReviews(id), ["creviews", String(id)], {
-    revalidate: 30,
+    revalidate: 300,
     tags: ["reviews"],
   })(),
     [] as Arr<typeof rawGetCraftsmanReviews>,
@@ -240,7 +279,7 @@ export const cachedCardDesign = (id: number) =>
     "cachedCardDesign",
     () =>
       unstable_cache(() => rawGetCardDesign(id), ["carddesign", String(id)], {
-    revalidate: 60,
+    revalidate: 600,
     tags: ["directory"],
   })(),
     null as unknown as Arr<typeof rawGetCardDesign>,

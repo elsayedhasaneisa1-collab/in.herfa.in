@@ -282,17 +282,19 @@ export async function renderCraftsmanCard(
 
   /* QR code badge ---------------------------------------------------- */
   const qr = buildSlugQrMatrix(data.slug || "hirfati");
-  const qrBoxSize = 96 * s;
+  const qrBoxSize = 132 * s;
   const qrX = 64 * s;
   const qrY = 140 * s;
   ctx.save();
+  // real QR → short profile link; always dark-on-white so every phone camera can scan it
   roundRect(ctx, qrX, qrY, qrBoxSize, qrBoxSize, 16 * s);
-  ctx.fillStyle = style.textColor;
+  ctx.fillStyle = "#ffffff";
   ctx.fill();
-  const cell = (qrBoxSize - 20 * s) / 11;
-  ctx.fillStyle = style.bgStart;
-  for (let r = 0; r < 11; r++) {
-    for (let c = 0; c < 11; c++) {
+  const n = qr.length;
+  const cell = (qrBoxSize - 20 * s) / n;
+  ctx.fillStyle = "#111111";
+  for (let r = 0; r < n; r++) {
+    for (let c = 0; c < n; c++) {
       if (qr[r][c]) {
         ctx.fillRect(qrX + 10 * s + c * cell, qrY + 10 * s + r * cell, Math.ceil(cell), Math.ceil(cell));
       }

@@ -805,6 +805,8 @@ export async function purgeAttachmentsNowAction() {
   revalidatePath("/dashboard/settings");
   revalidatePath("/account");
   revalidatePath("/requests");
+  revalidateTag("directory", { expire: 0 });
+  revalidateTag("requests", { expire: 0 });
 }
 
 /* ----------------------------- reviews ---------------------------- */
@@ -830,6 +832,7 @@ async function syncCraftsmanRating(craftsmanId: number) {
       reviewsCount: Number(stats[0]?.total ?? 0),
     })
     .where(eq(craftsmen.id, craftsmanId));
+  revalidateTag("directory", { expire: 0 });
 }
 
 export async function moderateReviewAction(formData: FormData) {

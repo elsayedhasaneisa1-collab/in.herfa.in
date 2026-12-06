@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
-import { getCraftsmen, getSpecialties } from "@/lib/data";
+import { getSpecialties } from "@/lib/data";
+import { cachedDirectory } from "@/lib/cache";
 import { getSiteUrl } from "@/lib/site-url";
 
 export const dynamic = "force-dynamic";
@@ -7,7 +8,8 @@ export const dynamic = "force-dynamic";
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const [base, craftsmen, specialties] = await Promise.all([
     getSiteUrl(),
-    getCraftsmen({ limit: 500 }),
+    // shared Data Cache (tag "directory") instead of a fresh 500-row query per crawler hit
+    cachedDirectory({ limit: 500 }),
     getSpecialties(true),
   ]);
   const now = new Date();

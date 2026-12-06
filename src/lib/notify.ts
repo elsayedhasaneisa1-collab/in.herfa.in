@@ -4,6 +4,7 @@ import { db } from "@/db";
 import { notifications, staff, users } from "@/db/schema";
 import type { PermissionKey } from "@/lib/permissions";
 import { schedulePush } from "@/lib/push";
+import { forgetNotifications } from "@/lib/notif-cache";
 export type NotifyPayload = {
   title: string;
   body?: string;
@@ -19,6 +20,7 @@ export async function notifyUser(
   if (!userId) return;
   await conn.insert(notifications).values({ userId, ...payload });
   // Push to the user's devices after the response (never blocks or fails the action).
+  forgetNotifications(userId);
   schedulePush([userId], payload);
 }
 /** Owners see operational events. Staff only receive the events they were granted. */
@@ -52,5 +54,6 @@ export async function notifyPlatformTeam(
     await conn
       .insert(notifications)
       .values([...ids].map((userId) => ({ userId, ...payload })));
+  forgetNotifications([...ids]);
   schedulePush([...ids], payload);
 }

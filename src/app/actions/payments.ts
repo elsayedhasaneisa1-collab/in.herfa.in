@@ -2,7 +2,7 @@
 
 import { and, eq } from "drizzle-orm";
 import { SITE_URL } from "@/lib/site-url";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 import { redirect } from "next/navigation";
 import { headers } from "next/headers";
 import { db } from "@/db";
@@ -76,6 +76,8 @@ export async function approvePaymentAction(formData: FormData) {
   const id = Number(str(formData, "id"));
   if (!Number.isInteger(id) || id <= 0) return;
   const result = await approvePayment(id, user.id, str(formData, "note"));
+  // plan change affects public ranking / featured placement
+  if (result.ok) revalidateTag("directory", { expire: 0 });
   await logSecurityEvent({
     type: "payment.review",
     severity: result.ok ? "info" : "warning",
