@@ -134,7 +134,7 @@ export function DigitalWarrantyCertificate({ data }: { data: WarrantyData }) {
       ctx.fillStyle = "rgba(247, 242, 232, 0.55)";
       ctx.font = '400 20px "IBM Plex Sans Arabic", sans-serif';
       ctx.fillText(
-        `كود التتبع المرجعي على المنصة: ${data.trackingCode} • للتحقق عبر hirfati.eg/track`,
+        `كود التتبع المرجعي على المنصة: ${data.trackingCode} • للتحقق عبر herfatyspace.vercel.app/track`,
         W - 80,
         H - 72,
       );

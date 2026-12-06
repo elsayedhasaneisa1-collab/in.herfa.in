@@ -1,45 +1,65 @@
 "use client";
 
 import { useState } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ChevronDown, Search } from "lucide-react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  Camera,
+  ChevronDown,
+  MapPin,
+  Search,
+} from "lucide-react";
 import { CRAFTS } from "@/lib/design";
+
+const stories = [
+  {
+    image: "/images/workshop-cover.jpg",
+    title: "فنّ النجارة",
+    type: "CARPENTRY",
+    alt: "نجار يعمل بالفأرة اليدوية داخل ورشته",
+  },
+  {
+    image: "/images/gallery/work-1.jpg",
+    title: "صنعة الترميم",
+    type: "RESTORATION",
+    alt: "حرفي يرمم قطعة خشبية على طاولة العمل",
+  },
+  {
+    image: "/images/gallery/work-5.jpg",
+    title: "صناعة الآلات",
+    type: "INSTRUMENT MAKING",
+    alt: "حرفي يصنع آلة موسيقية في ورشته",
+  },
+];
 
 export function WorkshopHero({ cities }: { cities: string[] }) {
   const router = useRouter();
+  const [index, setIndex] = useState(0);
   const [q, setQ] = useState("");
-  const [craft, setCraft] = useState("");
-
+  const [city, setCity] = useState("");
+  const story = stories[index];
   return (
-    <section className="classic-hero" aria-labelledby="hero-title">
-      <div className="classic-hero-bg" aria-hidden="true">
-        <svg viewBox="0 0 900 520" className="classic-hero-arch" preserveAspectRatio="xMidYMid meet">
-          <path d="M220 500 V250 A230 230 0 0 1 680 250 V500" />
-          <path d="M290 500 V265 A160 160 0 0 1 610 265 V500" />
-          <line x1="450" y1="105" x2="450" y2="500" />
-          <line x1="220" y1="500" x2="680" y2="500" />
-          <path d="M120 500 Q170 380 220 360" />
-          <path d="M780 500 Q730 380 680 360" />
-        </svg>
-      </div>
-      <div className="classic-hero-content">
-        <div className="classic-kicker">
-          <span aria-hidden="true" />
-          البحث الذكي والأقرب لك
+    <section className="editorial-hero" aria-labelledby="hero-title">
+      <div className="hero-copy">
+        <div className="hero-kicker">
+          <span className="red-dot" /> منصّة مصرية لأهل الصنعة
         </div>
-        <h1 id="hero-title">دليل الحرفيين</h1>
-        <p className="classic-hero-sub">
-          فلتر بالتخصص والمحافظة والمنطقة، اعرض أقرب الحرفيين لموقعك، وقارن
-          بينهم حسب السعر والتقييم والخبرة قبل التواصل.
+        <h1 id="hero-title">
+          لكل شغلانة،
+          <br />
+          <em>حرفيّها الصح.</em>
+        </h1>
+        <p className="hero-intro">
+          من إصلاح بسيط لتشطيب بيت كامل. اكتشف أصحاب الصنعة في منطقتك، وتواصل
+          معاهم مباشرة.
         </p>
-        <Link href="/requests" className="classic-cta">
-          <span className="classic-cta-plus">+</span>
-          اطلب عروض أسعار من السوق
-        </Link>
-
         <form
-          className="classic-search"
+          action="/craftsmen"
+          method="get"
+          className="directory-search"
           role="search"
           onSubmit={(e) => {
             e.preventDefault();
@@ -52,45 +72,104 @@ export function WorkshopHero({ cities }: { cities: string[] }) {
               نقاش: "دهان وديكور",
               حداد: "حدادة ولحام",
             };
-            const direct = CRAFTS.find(
-              (c) => c.key === craft || c.label === craft,
-            );
-            if (direct) search.set("craft", direct.key);
             const match = CRAFTS.find(
               (c) =>
                 c.key === text || c.label === text || c.key === aliases[text],
             );
-            if (!direct && match) search.set("craft", match.key);
+            if (match) search.set("craft", match.key);
             else if (text) search.set("q", text);
+            if (city) search.set("city", city);
             router.push("/craftsmen" + (search.size ? "?" + search : ""));
           }}
         >
-          <div className="classic-search-field">
-            <Search aria-hidden="true" size={20} />
+          <label className="search-words">
+            <Search aria-hidden="true" size={19} />
             <input
-              aria-label="بحث ذكي عن حرفي أو خدمة"
+              aria-label="ابحث عن حرفة أو خدمة"
+              name="q"
               value={q}
               onChange={(e) => setQ(e.target.value)}
-              placeholder="بحث ذكي: نجار، تسريب مياه، فريون تكييف، مدخل..."
+              placeholder="بتدور على حرفة إيه؟"
               autoComplete="off"
+              maxLength={100}
             />
-          </div>
-          <div className="classic-select-field">
+          </label>
+          <label className="search-city">
+            <MapPin aria-hidden="true" size={17} />
             <select
-              aria-label="التخصص"
-              value={craft}
-              onChange={(e) => setCraft(e.target.value)}
+              aria-label="المحافظة"
+              name="city"
+              value={city}
+              onChange={(e) => setCity(e.target.value)}
             >
-              <option value="">كل التخصصات</option>
-              {CRAFTS.map((c) => (
-                <option key={c.id} value={c.key}>
-                  {c.label}
-                </option>
+              <option value="">كل المحافظات</option>
+              {cities.map((c) => (
+                <option key={c}>{c}</option>
               ))}
             </select>
-            <ChevronDown aria-hidden="true" size={18} />
-          </div>
+            <ChevronDown aria-hidden="true" size={13} />
+          </label>
+          <button type="submit">
+            ابحث <ArrowLeft size={16} aria-hidden="true" />
+          </button>
         </form>
+        <div className="popular-search">
+          <span>بحث سريع:</span>
+          {[
+            ["نجّار", "نجارة"],
+            ["سبّاك", "سباكة"],
+            ["كهربائي", "كهرباء"],
+          ].map(([label, key]) => (
+            <Link
+              key={key}
+              href={"/craftsmen?craft=" + encodeURIComponent(key)}
+            >
+              {label}
+            </Link>
+          ))}
+        </div>
+      </div>
+      <div className="hero-picture-wrap">
+        <div className="hero-picture-face">
+          <Image fill sizes="(max-width: 760px) 96vw, 48vw"
+            key={story.image}
+            className="cover-image"
+            src={story.image}
+            alt={story.alt}
+            fetchPriority={index === 0 ? "high" : "auto"}
+          />
+          <div className="cover-shade" />
+        </div>
+        <div className="photo-chip">
+          <span className="live-square" /> من داخل الورشة{" "}
+          <Camera size={13} strokeWidth={1.6} />
+        </div>
+        <div className="story-footer">
+          <div className="story-caption" aria-live="polite">
+            <span className="story-index" dir="ltr">
+              0{index + 1} <i /> {story.type}
+            </span>
+            <b>{story.title}</b>
+          </div>
+          <div className="story-controls">
+            <button
+              type="button"
+              aria-label="الصورة السابقة"
+              onClick={() =>
+                setIndex((index + stories.length - 1) % stories.length)
+              }
+            >
+              <ArrowRight size={16} />
+            </button>
+            <button
+              type="button"
+              aria-label="الصورة التالية"
+              onClick={() => setIndex((index + 1) % stories.length)}
+            >
+              <ArrowLeft size={16} />
+            </button>
+          </div>
+        </div>
       </div>
     </section>
   );

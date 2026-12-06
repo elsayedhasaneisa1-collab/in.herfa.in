@@ -169,6 +169,12 @@ const NAV: Array<{
     icon: "gear",
     permission: "settings.manage",
   },
+  {
+    href: "/dashboard/footer",
+    label: "الفوتر (للمالك)",
+    icon: "gear",
+    permission: "footer.manage",
+  },
 ];
 
 const ADMIN_ONLY_KEYS: PermissionKey[] = PLATFORM_ONLY_KEYS;

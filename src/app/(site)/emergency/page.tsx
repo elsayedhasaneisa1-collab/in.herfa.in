@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { EmergencySosDispatcher } from "@/components/emergency-sos";
 import { Icon } from "@/components/icons";
-import { getCraftsmen } from "@/lib/data";
+import { getCraftsmen } from "@/lib/safe-data";
 
 export const metadata: Metadata = {
   title: "حرفي الطوارئ 24 ساعة",

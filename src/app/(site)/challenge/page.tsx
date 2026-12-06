@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Icon, IconBadge } from "@/components/icons";
-import { getMonthlyChallenge } from "@/lib/data";
+import { getMonthlyChallenge } from "@/lib/safe-data";
 import { craftIcon } from "@/lib/design";
 
 export const metadata: Metadata = {
@@ -144,13 +144,14 @@ export default async function ChallengePage() {
           </p>
         </div>
         <div className="card bg-ink p-6 text-sand">
-          <h2 className="text-xl">اكتشف الحرفيين المتميزين</h2>
+          <h2 className="text-xl">صوتك بيصنع لوحة الشرف</h2>
           <p className="mt-2 text-sm leading-7 text-sand/70">
-            تصفح ملفات الحرفيين الأعلى تقييماً، شاهد أعمالهم وآراء العملاء، واختر الأنسب لطلبك بثقة.
+            اشتغلت مع حرفي شاطر؟ قيّمه بعد انتهاء الخدمة — تقييمك الحقيقي هو اللي بيرفعه في الترتيب
+            وبيساعد غيرك يختار صح.
           </p>
           <Link href="/craftsmen?sort=top" className="btn btn-clay mt-4 text-sm">
-            <Icon name="search" className="size-4" />
-            تصفح الحرفيين المتميزين
+            <Icon name="star" className="size-4" />
+            شوف الأعلى تقييماً
           </Link>
         </div>
       </div>

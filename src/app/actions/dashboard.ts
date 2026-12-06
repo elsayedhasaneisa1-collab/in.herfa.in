@@ -738,38 +738,9 @@ export async function deletePlanAction(formData: FormData) {
 /* ----------------------------- settings --------------------------- */
 
 export async function updateSettingsAction(formData: FormData) {
-  await requireOwner();
+  await requirePermission("settings.manage");
   const current = await db.select().from(siteSettings);
   const existing = current.find((row) => row.key === "site");
-  let footerGroups = ((existing?.value ?? {}) as Partial<SiteSettings>).footerGroups ?? DEFAULT_SETTINGS.footerGroups;
-  const footerGroupsRaw = str(formData, "footerGroupsJson");
-  if (footerGroupsRaw) {
-    try {
-      const parsed = JSON.parse(footerGroupsRaw);
-      if (Array.isArray(parsed)) {
-        footerGroups = parsed
-          .map((g) => {
-            if (!g || typeof g !== "object") return null;
-            const title = String((g as { title?: unknown }).title ?? "").trim();
-            const links = Array.isArray((g as { links?: unknown }).links)
-              ? ((g as { links: unknown[] }).links
-                  .map((l) => {
-                    if (!Array.isArray(l) || l.length < 2) return null;
-                    const label = String(l[0] ?? "").trim();
-                    const href = String(l[1] ?? "").trim();
-                    return label && href ? ([label, href] as [string, string]) : null;
-                  })
-                  .filter(Boolean) as [string, string][])
-              : [];
-            return title && links.length ? { title, links } : null;
-          })
-          .filter(Boolean) as SiteSettings["footerGroups"];
-      }
-    } catch {
-      // keep previous footer groups on invalid JSON
-    }
-  }
-
   const merged: SiteSettings = {
     ...DEFAULT_SETTINGS,
     ...((existing?.value ?? {}) as Partial<SiteSettings>),
@@ -800,9 +771,6 @@ export async function updateSettingsAction(formData: FormData) {
       365,
       Math.max(1, num(formData, "attachmentTtlDays", 14)),
     ),
-    developerUrl: "https://sayed-hasan-iesa.vercel.app/",
-    footerBrandText: str(formData, "footerBrandText") || DEFAULT_SETTINGS.footerBrandText,
-    footerGroups: footerGroups.length ? footerGroups : DEFAULT_SETTINGS.footerGroups,
   };
 
   if (existing) {
@@ -827,7 +795,7 @@ export async function updateSettingsAction(formData: FormData) {
 /* ----------------------------- maintenance ------------------------ */
 
 export async function purgeAttachmentsNowAction() {
-  await requireOwner();
+  await requirePermission("settings.manage");
   const { purgeExpiredAttachments } = await import("@/lib/maintenance");
   await purgeExpiredAttachments(true);
   revalidatePath("/dashboard/settings");
@@ -1254,7 +1222,7 @@ export async function createSpecialtyAction(formData: FormData) {
         "-" +
         Math.random().toString(36).slice(2, 4),
       icon: str(formData, "icon") || "tools",
-      photo: str(formData, "photo") || "/images/placeholder.png",
+      photo: str(formData, "photo") || "/images/crafts/craft-1.jpg",
       description: str(formData, "description"),
       active: true,
       sortOrder: num(formData, "sortOrder", 10),
@@ -1334,7 +1302,7 @@ export async function createAdAction(formData: FormData) {
     advertiserName,
     description: str(formData, "description"),
     badge: str(formData, "badge") || "إعلان مموّل",
-    imageUrl: str(formData, "imageUrl") || "/images/placeholder.png",
+    imageUrl: str(formData, "imageUrl") || "/images/crafts/craft-1.jpg",
     linkUrl: str(formData, "linkUrl") || "/craftsmen",
     ctaLabel: str(formData, "ctaLabel") || "تصفح العرض",
     placement: str(formData, "placement") || "directory",

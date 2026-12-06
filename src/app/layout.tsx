@@ -75,17 +75,13 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export const viewport: Viewport = {
-  themeColor: "#d52531",
+  themeColor: "#17140f",
   width: "device-width",
   initialScale: 1,
 };
 
 export default async function RootLayout({ children }: { children: ReactNode }) {
-  try {
-    await ensureSeeded();
-  } catch (error) {
-    console.error("[layout] seed skipped", error);
-  }
+  await ensureSeeded();
   const [settings, SITE_URL] = await Promise.all([cachedSettings(), getSiteUrl()]);
 
   const themeBootScript = `try{var t=localStorage.getItem("hirfa_theme");if(t==="dark"||t==="light"){document.documentElement.setAttribute("data-theme",t);document.documentElement.style.colorScheme=t;}}catch(e){}`;

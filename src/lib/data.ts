@@ -401,6 +401,27 @@ export async function getRecentCraftsmen(limit = 6) {
   return rows.map((r) => publicize(withPlan({ ...r.craftsman, plan: r.plan })));
 }
 
+/** Latest work photos from active craftsmen — the public showcase on the homepage. */
+export async function getRecentWorks(limit = 8) {
+  await ensureSeeded();
+  return db
+    .select({
+      id: gallery.id,
+      url: gallery.url,
+      thumbnailUrl: gallery.thumbnailUrl,
+      caption: gallery.caption,
+      slug: craftsmen.slug,
+      name: craftsmen.name,
+      craft: craftsmen.craft,
+      city: craftsmen.city,
+    })
+    .from(gallery)
+    .innerJoin(craftsmen, eq(gallery.craftsmanId, craftsmen.id))
+    .where(and(eq(craftsmen.status, "active"), eq(gallery.mediaType, "image")))
+    .orderBy(desc(gallery.id))
+    .limit(limit);
+}
+
 export async function getPlatformStats() {
   await ensureSeeded();
   const [craftsmenCount] = await db

@@ -5,7 +5,7 @@ import { Icon } from "@/components/icons";
 import { LocateButton } from "@/components/locate-button";
 import { NearbyMap } from "@/components/nearby-map";
 import { cachedSpecialties } from "@/lib/cache";
-import { getCraftsmen } from "@/lib/data";
+import { getCraftsmen } from "@/lib/safe-data";
 import { parseGeoCookie, SEARCH_RADII } from "@/lib/geo";
 
 export const metadata: Metadata = {

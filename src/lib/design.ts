@@ -174,7 +174,7 @@ export function craftIcon(craft: string) {
 }
 
 export function craftPhoto(craft: string) {
-  return CRAFTS.find((c) => c.key === craft)?.photo ?? "/images/placeholder.png";
+  return CRAFTS.find((c) => c.key === craft)?.photo ?? "/images/crafts/craft-1.jpg";
 }
 
 export function paletteByKey(key: string) {

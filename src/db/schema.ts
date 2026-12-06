@@ -137,7 +137,7 @@ export const specialties = pgTable("specialties", {
   name: text("name").notNull().unique(),
   slug: text("slug").notNull().unique(),
   icon: text("icon").notNull().default("tools"),
-  photo: text("photo").notNull().default("/images/placeholder.png"),
+  photo: text("photo").notNull().default("/images/crafts/craft-1.jpg"),
   description: text("description").notNull().default(""),
   active: boolean("active").notNull().default(true),
   sortOrder: integer("sort_order").notNull().default(0),

@@ -1,6 +1,7 @@
 "use server";
 
 import { and, eq } from "drizzle-orm";
+import { SITE_URL } from "@/lib/site-url";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { headers } from "next/headers";
@@ -225,15 +226,15 @@ export async function changePasswordAction(_prev: ActionState, formData: FormDat
 
 async function sendResetEmail(email: string, token: string) {
   const key = process.env.RESEND_API_KEY;
-  const site = process.env.NEXT_PUBLIC_SITE_URL;
-  if (!key || !site) return;
+  const site = SITE_URL;
+  if (!key) return;
   const link = `${site.replace(/\/$/, "")}/reset-password?token=${token}`;
   try {
     await fetch("https://api.resend.com/emails", {
       method: "POST",
       headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
       body: JSON.stringify({
-        from: process.env.RESET_FROM_EMAIL ?? "حِرفتي <no-reply@hirfati.eg>",
+        from: process.env.RESET_FROM_EMAIL ?? "حِرفتي <onboarding@resend.dev>",
         to: [email],
         subject: "إعادة تعيين كلمة السر",
         html: `<div dir="rtl" style="font-family:sans-serif"><p>لإعادة تعيين كلمة السر اضغط الرابط التالي (صالح 30 دقيقة):</p><p><a href="${link}">${link}</a></p><p>لو مش أنت اللي طلبت ده، تجاهل الرسالة.</p></div>`,

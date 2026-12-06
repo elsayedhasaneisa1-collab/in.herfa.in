@@ -6,7 +6,7 @@
     "label": "نجارة",
     "icon": "hammer",
     "description": "أثاث، تفصيل وترميم",
-    "photo": "/images/placeholder.png",
+    "photo": "/images/crafts/craft-5.jpg",
     "active": true,
     "illustration": "/images/trade-icons/carpentry.webp"
   },
@@ -17,7 +17,7 @@
     "label": "سباكة",
     "icon": "plumbing",
     "description": "تركيبات وصيانة",
-    "photo": "/images/placeholder.png",
+    "photo": "/images/crafts/craft-2.jpg",
     "active": true,
     "illustration": "/images/trade-icons/plumbing.webp"
   },
@@ -28,7 +28,7 @@
     "label": "كهرباء",
     "icon": "zap",
     "description": "تأسيس وإضاءة",
-    "photo": "/images/placeholder.png",
+    "photo": "/images/crafts/craft-3.jpg",
     "active": true,
     "illustration": "/images/trade-icons/electrical.webp"
   },
@@ -39,7 +39,7 @@
     "label": "دهان وديكور",
     "icon": "roller",
     "description": "ألوان وتشطيبات",
-    "photo": "/images/placeholder.png",
+    "photo": "/images/crafts/craft-4.jpg",
     "active": true,
     "illustration": "/images/trade-icons/painting.webp"
   },
@@ -50,7 +50,7 @@
     "label": "تكييف وتبريد",
     "icon": "snowflake",
     "description": "تركيب وتنظيف",
-    "photo": "/images/placeholder.png",
+    "photo": "/images/crafts/craft-1.jpg",
     "active": true,
     "illustration": "/images/trade-icons/air-conditioning.webp"
   },
@@ -61,7 +61,7 @@
     "label": "حدادة ولحام",
     "icon": "anvil",
     "description": "معادن وأعمال حديد",
-    "photo": "/images/placeholder.png",
+    "photo": "/images/crafts/craft-8.jpg",
     "active": true,
     "illustration": "/images/trade-icons/metalwork.webp"
   },
@@ -72,7 +72,7 @@
     "label": "خياطة وتفصيل",
     "icon": "scissors",
     "description": "ملابس وتعديلات",
-    "photo": "/images/placeholder.png",
+    "photo": "/images/crafts/craft-7.jpg",
     "active": true,
     "illustration": "/images/trade-icons/tailoring.webp"
   },
@@ -83,7 +83,7 @@
     "label": "أجهزة منزلية",
     "icon": "wrench",
     "description": "إصلاح وصيانة الأجهزة",
-    "photo": "/images/placeholder.png",
+    "photo": "/images/crafts/craft-6.jpg",
     "active": true,
     "illustration": "/images/trade-icons/appliances.webp"
   },
@@ -94,7 +94,7 @@
     "label": "سيراميك وبلاط",
     "icon": "tile",
     "description": "أرضيات وحوائط",
-    "photo": "/images/placeholder.png",
+    "photo": "/images/crafts/craft-9.jpg",
     "active": true,
     "illustration": "/images/trade-icons/tiling.webp"
   },
@@ -105,7 +105,7 @@
     "label": "تنظيف وصيانة",
     "icon": "sparkles",
     "description": "تنظيف وعناية بالبيت",
-    "photo": "/images/placeholder.png",
+    "photo": "/images/crafts/craft-10.jpg",
     "active": true,
     "illustration": "/images/trade-icons/cleaning.webp"
   }

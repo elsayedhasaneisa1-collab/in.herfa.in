@@ -30,7 +30,8 @@ export type PermissionKey =
   | "payments.manage"
   | "payment_methods.manage"
   | "security.view"
-  | "admins.manage";
+  | "admins.manage"
+  | "footer.manage";
 
 export const PERMISSION_GROUPS: Array<{
   group: string;
@@ -80,6 +81,7 @@ export const PERMISSION_GROUPS: Array<{
       { key: "payment_methods.manage", label: "وسائل الدفع", hint: "أرقام محافظ فودافون وإتصالات" },
       { key: "security.view", label: "السجل الأمني", hint: "محاولات الدخول والطلبات المرفوضة" },
       { key: "admins.manage", label: "إدارة المدراء", hint: "إنشاء المدراء ومنح صلاحياتهم (للمالك فقط)" },
+      { key: "footer.manage", label: "التحكم في الفوتر", hint: "محتوى وروابط تذييل الموقع (للمالك فقط)" },
     ],
   },
 ];
@@ -178,10 +180,11 @@ export const PLATFORM_ONLY_KEYS: PermissionKey[] = [
   "security.view",
   "admins.manage",
   "analytics.view",
+  "footer.manage",
 ];
 
 /** Keys the owner alone may ever hold. */
-export const OWNER_ONLY_KEYS: PermissionKey[] = ["admins.manage", "payment_methods.manage"];
+export const OWNER_ONLY_KEYS: PermissionKey[] = ["admins.manage", "payment_methods.manage", "footer.manage"];
 
 export const CRAFTSMAN_DEFAULT_PERMISSIONS: PermissionKey[] = [
   "profile.edit",

@@ -3,7 +3,7 @@ import Link from "next/link";
 import { CostCalculator } from "@/components/cost-calculator";
 import { ApartmentFinishingPlanner } from "@/components/finishing-planner";
 import { Icon, IconBadge } from "@/components/icons";
-import { getEstimateStats } from "@/lib/data";
+import { getEstimateStats } from "@/lib/safe-data";
 
 export const metadata: Metadata = {
   title: "حاسبة التكلفة ومخطط تشطيب الشقق",

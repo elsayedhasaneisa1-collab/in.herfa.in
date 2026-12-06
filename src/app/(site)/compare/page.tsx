@@ -4,7 +4,7 @@ import { CompareRedirectFromStorage } from "@/components/compare-client";
 import { CompareToggle } from "@/components/compare-bar";
 import { Icon, IconBadge } from "@/components/icons";
 import { cachedTopRated } from "@/lib/cache";
-import { getCraftsmenBySlugs } from "@/lib/data";
+import { getCraftsmenBySlugs } from "@/lib/safe-data";
 import { phoneLink, whatsappLink } from "@/lib/utils";
 
 export const metadata: Metadata = {

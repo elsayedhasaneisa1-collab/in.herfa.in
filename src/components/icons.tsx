@@ -489,8 +489,25 @@ export function Mark({ className = "", size = 40 }: { className?: string; size?:
   return <Image unoptimized src={brand.appIcon} width={size} height={size} className={`brand-app-mark ${className}`} alt="" draggable={false} />;
 }
 
+/** Brand lockup: our app icon + the "حِرفتي" Kufi wordmark (classic header style). */
 export function Logo({ className = "", label = "حِرفتي", variant = "light" }: { className?: string; label?: string; variant?: "light" | "dark" }) {
-  return <span className={`brand-lockup ${variant === "dark" ? "brand-inverse" : ""} ${className}`}>
-    <Mark size={54} /><span className="brand-word"><strong>{label}</strong><small>دليل الحرفيين في مصر</small></span>
-  </span>;
+  return (
+    <span className={`inline-flex items-center gap-2.5 ${className}`}>
+      <Image
+        unoptimized
+        src={brand.appIcon}
+        width={48}
+        height={48}
+        alt=""
+        draggable={false}
+        className="size-12 shrink-0 select-none rounded-2xl shadow-soft"
+      />
+      <span
+        className={`font-display text-[1.9rem] font-bold leading-none ${variant === "dark" ? "text-sand" : "text-ink"}`}
+        style={{ fontFamily: '"Reem Kufi", serif' }}
+      >
+        {label}
+      </span>
+    </span>
+  );
 }

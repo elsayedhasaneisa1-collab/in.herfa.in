@@ -13,7 +13,7 @@ export function LocationConsent() {
 
   useEffect(() => {
     if (window.localStorage.getItem(CHOICE_KEY)) return;
-    const t = setTimeout(() => setShow(true), 1200);
+    const t = setTimeout(() => setShow(true), 6000);
     return () => clearTimeout(t);
   }, []);
 
@@ -49,20 +49,30 @@ export function LocationConsent() {
   if (!show) return null;
 
   return (
-    <div className="fixed inset-x-0 bottom-4 z-[60] px-4">
-      <div className="mx-auto max-w-md rounded-3xl border-2 border-ink bg-[#fffdf8] p-5 shadow-pop">
-        <div className="flex items-start gap-3">
-          <span className="grid size-11 shrink-0 place-items-center rounded-2xl bg-clay/12 text-clay">
-            <Icon name="compass" className="size-6" />
+    <div
+      role="dialog"
+      aria-label="تحديد الموقع"
+      className="fixed inset-x-3 bottom-3 z-[60] sm:inset-x-auto sm:bottom-5 sm:left-5 sm:w-[380px]"
+    >
+      <div className="relative rounded-2xl border border-ink/15 bg-[#fffdf8]/95 p-4 shadow-pop backdrop-blur">
+        <button
+          type="button"
+          onClick={() => decide("dismissed")}
+          aria-label="إغلاق"
+          className="absolute left-2.5 top-2.5 grid size-8 place-items-center rounded-full text-ink-3 transition-colors hover:bg-ink/5 hover:text-ink"
+        >
+          <Icon name="close" className="size-4" />
+        </button>
+        <div className="flex items-center gap-3 pl-8">
+          <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-clay/12 text-clay">
+            <Icon name="compass" className="size-5" />
           </span>
-          <div>
-            <p className="font-display text-lg leading-tight">اعثر على الحرفيين الأقرب إليك</p>
-            <p className="mt-1 text-xs leading-6 text-ink-3">
-              اختياري تماماً: نحدد موقعك مرة واحدة لترتيب النتائج بالمسافة، ولا نتتبعك في الخلفية.
-            </p>
+          <div className="min-w-0">
+            <p className="font-display text-base leading-tight">شوف الحرفيين الأقرب ليك</p>
+            <p className="mt-0.5 text-[11px] leading-5 text-ink-3">اختياري — بنستخدم موقعك مرة واحدة لترتيب النتائج بالمسافة.</p>
           </div>
         </div>
-        <div className="mt-4 flex gap-2">
+        <div className="mt-3 flex gap-2">
           <button type="button" onClick={locate} disabled={busy} className="btn btn-clay flex-1 px-3 py-2 text-sm">
             <Icon name="pin" className="size-4" />
             {busy ? "جاري التحديد..." : "تحديد موقعي"}
@@ -71,13 +81,6 @@ export function LocationConsent() {
             البحث يدوياً
           </button>
         </div>
-        <button
-          type="button"
-          onClick={() => decide("dismissed")}
-          className="mt-2 w-full text-center text-[11px] text-ink-3 hover:text-ink"
-        >
-          ليس الآن
-        </button>
       </div>
     </div>
   );

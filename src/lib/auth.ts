@@ -115,6 +115,7 @@ export const getCurrentUser = cache(async () => {
   const token = jar.get(SESSION_COOKIE)?.value;
   if (!token) return null;
   const idleCutoff = new Date(Date.now() - SESSION_IDLE_DAYS * 86_400_000);
+  try {
   const rows = await db
     .select({ user: users, lastSeenAt: sessions.lastSeenAt })
     .from(sessions)
@@ -135,6 +136,10 @@ export const getCurrentUser = cache(async () => {
     return null;
   }
   return row.user;
+  } catch (error) {
+    console.error("[auth] session lookup failed:", (error as Error)?.message ?? error);
+    return null;
+  }
 });
 
 export async function requireUser() {

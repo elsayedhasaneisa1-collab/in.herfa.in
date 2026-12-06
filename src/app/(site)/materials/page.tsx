@@ -3,7 +3,7 @@ import Link from "next/link";
 import { AdBanner } from "@/components/ad-banner";
 import { Icon, IconBadge } from "@/components/icons";
 import { MaterialsSmartTools } from "@/components/materials-tools";
-import { getActiveAds } from "@/lib/data";
+import { getActiveAds } from "@/lib/safe-data";
 
 export const metadata: Metadata = {
   title: "سوق الخامات وحاسبة الكميات ومعاينة الألوان",
@@ -29,9 +29,9 @@ export default async function MaterialsPage() {
             الحائط والخشب، وتصفح عروض الموردين المعتمدين.
           </p>
         </div>
-        <Link href="/pricing" className="btn btn-clay">
-          <Icon name="megaphone" className="size-4" />
-          أعلن عن محلك هنا
+        <Link href="/craftsmen" className="btn btn-clay">
+          <Icon name="search" className="size-4" />
+          لاقي الحرفي المناسب
         </Link>
       </div>
 

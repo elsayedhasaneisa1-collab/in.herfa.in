@@ -12,7 +12,7 @@ import {
   DigitalWarrantyCertificate,
   OrderQuickActionsPanel,
 } from "@/components/warranty-certificate";
-import { getRequestByTracking } from "@/lib/data";
+import { getRequestByTracking } from "@/lib/safe-data";
 import { getCurrentUser } from "@/lib/auth";
 import { REQUEST_STATUS_MAP } from "@/lib/design";
 import { formatDate } from "@/lib/utils";

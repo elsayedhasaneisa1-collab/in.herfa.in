@@ -15,7 +15,7 @@ export default async function LoginPage({
         <div className="relative hidden overflow-hidden bg-ink p-10 text-sand lg:block">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
-            src="/images/placeholder.png"
+            src="/images/gallery/work-2.jpg"
             alt=""
             className="absolute inset-0 h-full w-full object-cover opacity-40"
           />
@@ -78,10 +78,10 @@ export default async function LoginPage({
             </Link>{" "}
             ·{" "}
             <Link
-              href="/craftsmen"
+              href="/join"
               className="font-semibold text-clay hover:underline"
             >
-              تصفح الحرفيين
+              انضم كحرفي
             </Link>
           </p>
         </div>

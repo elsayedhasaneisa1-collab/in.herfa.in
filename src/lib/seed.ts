@@ -1,9 +1,6 @@
-import { readFile } from "node:fs/promises";
-import { join } from "node:path";
 import { eq, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { locations, plans, siteSettings, users } from "@/db/schema";
-// Owner accounts are managed only in the database. No env-based owner bootstrap.
+import { locations, plans, siteSettings } from "@/db/schema";
 import { GOVERNORATES_SEED } from "@/lib/design";
 import { DEFAULT_SETTINGS } from "@/lib/settings";
 
@@ -159,9 +156,6 @@ const PLANS = [
   },
 ];
 
-// The same audited SQL is usable in the SQL Editor and here. It is atomic,
-// idempotent, and matches released fixture signatures regardless of old cleanup flags.
-const cleanupFile = join(process.cwd(), "supabase", "remove-demo.sql");
 
 /* ------------------------------------------------------------------ */
 /* Bootstrap: taxonomy, plans, settings, platform owner                 */
@@ -179,102 +173,61 @@ async function runSeed() {
     await db.transaction(async (tx) => {
       await tx.execute(sql`select pg_advisory_xact_lock(20260210)`);
 
-      // Best-effort legacy demo cleanup. If schema/file differs, don't block bootstrap.
-      try {
-        await tx.execute(sql.raw("savepoint seed_cleanup"));
-        const cleanupSql = await readFile(cleanupFile, "utf8");
-        await tx.execute(sql.raw(cleanupSql));
-        await tx.execute(sql.raw("release savepoint seed_cleanup"));
-      } catch (cleanupError) {
-        try {
-          await tx.execute(sql.raw("rollback to savepoint seed_cleanup"));
-          await tx.execute(sql.raw("release savepoint seed_cleanup"));
-        } catch {
-          // ignore savepoint rollback issues
-        }
-        console.warn("[seed] demo cleanup skipped", cleanupError);
-      }
+      // Demo cleanup is a one-time SQL step (supabase/full-setup.sql); never read files at request time.
 
-      // Taxonomy (governorates) — system data, idempotent.
-      try {
-        await tx.execute(sql.raw("savepoint seed_locations"));
-        const existingLocs = await tx
-          .select({ id: locations.id })
-          .from(locations)
-          .limit(1);
-        if (existingLocs.length === 0) {
-          await tx.insert(locations).values(
-            GOVERNORATES_SEED.map((g, idx) => ({
-              governorate: g.governorate,
-              areas: [...g.areas],
-              lat: g.lat,
-              lng: g.lng,
-              active: true,
-              sortOrder: idx + 1,
-            })),
-          );
-        }
-        await tx.execute(sql.raw("release savepoint seed_locations"));
-      } catch (e) {
-        try {
-          await tx.execute(sql.raw("rollback to savepoint seed_locations"));
-          await tx.execute(sql.raw("release savepoint seed_locations"));
-        } catch {}
-        console.warn("[seed] locations bootstrap skipped", e);
+      // Taxonomy (specialties + governorates) — system data, idempotent.
+      // Craft taxonomy is file-based; PostgreSQL stores accounts, regions and activity.
+      const existingLocs = await tx
+        .select({ id: locations.id })
+        .from(locations)
+        .limit(1);
+      if (existingLocs.length === 0) {
+        await tx.insert(locations).values(
+          GOVERNORATES_SEED.map((g, idx) => ({
+            governorate: g.governorate,
+            areas: [...g.areas],
+            lat: g.lat,
+            lng: g.lng,
+            active: true,
+            sortOrder: idx + 1,
+          })),
+        );
       }
 
       // Subscription plans — keep the catalogue in sync by slug.
-      try {
-        await tx.execute(sql.raw("savepoint seed_plans"));
-        for (const planData of PLANS) {
-          await tx
-            .insert(plans)
-            .values(planData)
-            .onConflictDoUpdate({
-              target: plans.slug,
-              set: {
-                category: planData.category,
-                searchBoost: planData.searchBoost,
-              },
-            });
-        }
-        await tx.execute(sql.raw("release savepoint seed_plans"));
-      } catch (e) {
-        try {
-          await tx.execute(sql.raw("rollback to savepoint seed_plans"));
-          await tx.execute(sql.raw("release savepoint seed_plans"));
-        } catch {}
-        console.warn("[seed] plans bootstrap skipped", e);
+      for (const planData of PLANS) {
+        await tx
+          .insert(plans)
+          .values(planData)
+          .onConflictDoUpdate({
+            target: plans.slug,
+            set: {
+              category: planData.category,
+              searchBoost: planData.searchBoost,
+            },
+          });
       }
 
       // Default site settings row.
-      try {
-        await tx.execute(sql.raw("savepoint seed_settings"));
-        const [settingsRow] = await tx
-          .select({ key: siteSettings.key })
-          .from(siteSettings)
-          .where(eq(siteSettings.key, "site"))
-          .limit(1);
-        if (!settingsRow) {
-          await tx
-            .insert(siteSettings)
-            .values({ key: "site", value: DEFAULT_SETTINGS });
-        }
-        await tx.execute(sql.raw("release savepoint seed_settings"));
-      } catch (e) {
-        try {
-          await tx.execute(sql.raw("rollback to savepoint seed_settings"));
-          await tx.execute(sql.raw("release savepoint seed_settings"));
-        } catch {}
-        console.warn("[seed] settings bootstrap skipped", e);
+      const [settingsRow] = await tx
+        .select({ key: siteSettings.key })
+        .from(siteSettings)
+        .where(eq(siteSettings.key, "site"))
+        .limit(1);
+      if (!settingsRow) {
+        await tx
+          .insert(siteSettings)
+          .values({ key: "site", value: DEFAULT_SETTINGS });
       }
 
-      // Owner accounts are managed only in the database (Supabase/PostgreSQL).
-      // No owner credentials are bootstrapped from environment variables.
+      // The platform owner lives ONLY in Supabase (public.users role='owner'),
+      // created once with supabase/create-owner.sql. No env variable can create one.
     });
   } catch (error) {
-    // Allow next request to retry, but don't crash the whole app if DB/schema isn't ready.
-    seedPromise = null;
+    // Never take the whole site down (e.g. a brief connection drop at peak). Retry after 30s.
     console.error("[seed] bootstrap failed", error);
+    setTimeout(() => {
+      seedPromise = null;
+    }, 30_000);
   }
 }

@@ -101,7 +101,7 @@ export function MobileMenu({
                 </Link>
                 <Link href="/craftsmen" onClick={() => setOpen(false)} className="btn btn-clay w-full">
                   <Icon name="search" className="size-4" />
-                  تصفح الحرفيين
+                  تصفّح الحرفيين
                 </Link>
               </>
             )}

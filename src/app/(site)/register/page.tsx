@@ -114,9 +114,9 @@ export default function CustomerRegisterPage() {
             <Link href="/login" className="font-semibold text-clay hover:underline">
               دخول
             </Link>{" "}
-            ·{" "}
-            <Link href="/craftsmen" className="font-semibold text-ink hover:underline">
-              تصفح الحرفيين
+            · صاحب حرفة؟{" "}
+            <Link href="/join" className="font-semibold text-ink hover:underline">
+              انضم كحرفي
             </Link>
           </p>
         </div>

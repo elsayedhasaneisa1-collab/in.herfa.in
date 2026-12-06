@@ -1,11 +1,30 @@
-# SQL حِرفتي
+# SQL حِرفتي — خطوات التشغيل
 
-بعد النسخ الاحتياطي، شغّل الملفات **كاملة** بحساب مدير قاعدة البيانات، داخل SQL Editor:
+## 1) إنشاء/ترقية قاعدة البيانات
+شغّل **[full-setup.sql](full-setup.sql)** كاملاً في Supabase › SQL Editor.
+ينشئ الجداول الـ٢٨، ويضيف أي عمود/جدول ناقص في قاعدة قديمة، والعلاقات والفهارس، ويحذف بيانات العرض، ويقفل الجداول عن anon/authenticated. آمن لإعادة التشغيل. آخر نتيجة لازم تكون **28**.
 
-1. [schema.sql](schema.sql): المخطط المطابق لـDrizzle؛ ٢٨ جدولاً مع العلاقات والفهارس وRLS، بدون بيانات أشخاص.
-2. [remove-demo.sql](remove-demo.sql): تنظيف السجلات التجريبية المحددة، مع حماية بيانات العملاء الفعلية. الاسم السابق [cleanup-demo.sql](cleanup-demo.sql) يحتوي على نفس السكربت.
-3. [create-owner.sql](create-owner.sql): غيّر بريد `YOUR-EMAIL@example.com` في آخر سطر. تُولّد كلمة مرور عشوائية وتظهر في النتيجة. لا تُكتب كلمة مرور في المستودع، ولا يُستبدل مالك موجود. الاسم السابق [add-owner.sql](add-owner.sql) يحتوي على نفس السكربت.
+## 2) إضافة المالك
+شغّل **[create-owner.sql](create-owner.sql)** بعد تعديل آخر سطر:
+- `'YOUR-EMAIL@example.com'` ← بريدك.
+- `NULL` ← اتركها لتتولد كلمة مرور قوية تظهر في النتيجة، أو اكتب كلمة مرورك بين علامتي اقتباس (10 أحرف على الأقل).
 
-لا تنفّذ الملفين ذوي الاسمين المختلفين لنفس الخطوة؛ يكفي واحد. إعدادات النظام والباقات تُهيّأ عند تشغيل التطبيق. لا تستورد seed من إصدار تاريخي. [الدليل الكامل](../LAUNCH.md).
+المالك موجود في Supabase فقط. السكربت يرفض إنشاء مالك ثانٍ ولا يرقّي حساباً موجوداً.
 
-ملفات التنزيل على الموقع نفسه: `/resources#database`. التنزيل لا يعدّل قاعدة البيانات.
+## 3) Vercel
+- `DATABASE_URL` = رابط **Transaction pooler** من Supabase (Project Settings › Database › Connection string › Transaction، المنفذ `6543`) مع كلمة مرور قاعدة البيانات.
+- `NEXT_PUBLIC_SITE_URL` = `https://herfatyspace.vercel.app`
+- ثم **Redeploy**.
+
+## 4) التشخيص
+افتح `https://herfatyspace.vercel.app/api/health`:
+
+| status | المعنى والحل |
+|---|---|
+| `ok` | كل شيء يعمل |
+| `owner_missing` | شغّل create-owner.sql |
+| `schema_missing` | شغّل full-setup.sql |
+| `connection_failed` | رابط DATABASE_URL خطأ — استخدم Transaction pooler (6543) وتأكد من كلمة المرور |
+| `missing_database_url` | أضف DATABASE_URL في Vercel ثم Redeploy |
+
+إعادة توليد الملف بعد تعديل المخطط: `node scripts/build-full-setup.mjs`.

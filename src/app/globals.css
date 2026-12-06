@@ -2,16 +2,16 @@
 
 @theme {
   --font-sans: "IBM Plex Sans Arabic", "Tajawal", ui-sans-serif, system-ui, sans-serif;
-  --font-display: "Tajawal", "IBM Plex Sans Arabic", sans-serif;
+  --font-display: "Reem Kufi", "IBM Plex Sans Arabic", serif;
 
-  --color-ink: #242426;
-  --color-ink-2: #49494c;
-  --color-ink-3: #706e6c;
-  --color-sand: #faf9f6;
-  --color-sand-2: #f2f0eb;
+  --color-ink: #17140f;
+  --color-ink-2: #2a241c;
+  --color-ink-3: #57503f;
+  --color-sand: #f7f2e8;
+  --color-sand-2: #efe7d8;
   --color-sand-3: #e2d6c0;
-  --color-clay: #d52531;
-  --color-clay-2: #e83f49;
+  --color-clay: #c8553d;
+  --color-clay-2: #e0714c;
   --color-olive: #4f6b52;
   --color-teal: #1f6f6b;
   --color-gold: #d99b3f;
@@ -28,8 +28,8 @@
 }
 
 :root {
-  --surface-card: #ffffff;
-  --surface-input: #ffffff;
+  --surface-card: #fffdf8;
+  --surface-input: #fffdf8;
   --border-subtle: rgba(23, 20, 15, 0.11);
 }
 

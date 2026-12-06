@@ -4,7 +4,7 @@ import Link from "next/link";
 import { CraftsmanCard } from "@/components/craftsman-card";
 import { Icon } from "@/components/icons";
 import { getCurrentUser } from "@/lib/auth";
-import { getSavedCraftsmen } from "@/lib/data";
+import { getSavedCraftsmen } from "@/lib/safe-data";
 
 export const metadata: Metadata = {
   title: "المفضلة",

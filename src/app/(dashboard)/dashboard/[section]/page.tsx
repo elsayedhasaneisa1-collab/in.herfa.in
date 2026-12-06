@@ -79,6 +79,7 @@ import { AD_PLACEMENTS, PLAN_CATEGORIES, REQUEST_STATUS_MAP, WEEK_DAYS } from "@
 import {DELEGABLE_WORKSPACE_KEYS,PERMISSION_GROUPS, ROLES, normalizeRole, type PermissionKey } from "@/lib/permissions";
 import { getAccess,workspaceUserIdFor,canAccess } from "@/lib/guard";
 import { AdminsSection } from "@/components/dashboard/admins-section";
+import { FooterSection } from "@/components/dashboard/footer-section";
 import { PaymentMethodsSection } from "@/components/dashboard/payment-methods-section";
 import { PaymentsSection } from "@/components/dashboard/payments-section";
 import { SecuritySection } from "@/components/dashboard/security-section";
@@ -119,6 +120,7 @@ export default async function DashboardSectionPage({
     "payment-methods": "payment_methods.manage",
     security: "security.view",
     admins: "admins.manage",
+    footer: "footer.manage",
   };
   const requiredPermission = section === "reviews" && (await canAccess("reviews.moderate")).allowed ? "reviews.moderate" : SECTION_PERMISSION[section];
   const allowed = await canAccess(requiredPermission);
@@ -164,11 +166,8 @@ export default async function DashboardSectionPage({
       return <AdsSection />;
     case "reports":
       return <ReportsSection />;
-    case "settings": {
-      const owner = await canAccess("admins.manage");
-      if (!owner.allowed) redirect("/dashboard?denied=1");
+    case "settings":
       return <SettingsSection />;
-    }
     case "payments":
       return (
         <PaymentsSection
@@ -182,6 +181,8 @@ export default async function DashboardSectionPage({
       return <SecuritySection />;
     case "admins":
       return <AdminsSection />;
+    case "footer":
+      return <FooterSection saved={sp.saved === "1"} />;
     default:
       redirect("/dashboard");
   }
@@ -1810,7 +1811,7 @@ async function AdsSection() {
               </option>
             ))}
           </select>
-          <input name="imageUrl" placeholder="رابط الصورة" className="input" defaultValue="/images/placeholder.png" dir="ltr" />
+          <input name="imageUrl" placeholder="رابط الصورة" className="input" defaultValue="/images/crafts/craft-1.jpg" dir="ltr" />
           <input name="linkUrl" placeholder="رابط الوجهة" className="input" defaultValue="/craftsmen" dir="ltr" />
           <input name="ctaLabel" placeholder="نص الزر" className="input" defaultValue="تصفح العرض" />
           <input name="city" placeholder="المحافظة (اختياري)" className="input" />
@@ -2054,49 +2055,6 @@ async function SettingsSection() {
             <p className="mt-1 text-xs text-ink-3">
               بعد المدة دي بتتمسح مراجع الصور من قاعدة البيانات تلقائياً (وبيتمسح الملفات من
               Supabase Storage عبر cron).
-            </p>
-          </div>
-          <div>
-            <label className="label" htmlFor="s-dev">
-              رابط المطور الإلزامي في الفوتر
-            </label>
-            <input
-              id="s-dev"
-              name="developerUrl"
-              value="https://sayed-hasan-iesa.vercel.app/"
-              readOnly
-              className="input bg-sand-2"
-              dir="ltr"
-            />
-            <p className="mt-1 text-xs text-ink-3">
-              رابط المطور ثابت ومطلوب ويظهر في الفوتر بالشكل المحدد.
-            </p>
-          </div>
-          <div className="sm:col-span-2">
-            <label className="label" htmlFor="s-footer-brand">
-              نص تعريف المنصة في الفوتر (يتحكم فيه المالك فقط)
-            </label>
-            <textarea
-              id="s-footer-brand"
-              name="footerBrandText"
-              defaultValue={settings.footerBrandText}
-              className="input min-h-24"
-            />
-          </div>
-          <div className="sm:col-span-2">
-            <label className="label" htmlFor="s-footer-groups">
-              أقسام وروابط الفوتر بصيغة JSON (يتحكم فيه المالك فقط)
-            </label>
-            <textarea
-              id="s-footer-groups"
-              name="footerGroupsJson"
-              defaultValue={JSON.stringify(settings.footerGroups, null, 2)}
-              className="input min-h-64 font-mono text-xs"
-              dir="ltr"
-              spellCheck={false}
-            />
-            <p className="mt-1 text-xs text-ink-3">
-              الصيغة: [{"{"}"title":"عنوان القسم","links":[["النص","/الرابط"]]{ "}"}]. اتركها صحيحة لتحديث روابط الفوتر.
             </p>
           </div>
         </div>

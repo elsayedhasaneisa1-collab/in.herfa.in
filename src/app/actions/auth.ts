@@ -304,7 +304,7 @@ export async function joinAction(
         avatarUrl: "",
         coverUrl:
           CRAFTS.find((c) => c.key === craft)?.photo ??
-          "/images/placeholder.png",
+          "/images/crafts/craft-1.jpg",
         ratingTenths: 0,
         reviewsCount: 0,
         jobsDone: 0,

@@ -1,4 +1,13 @@
 import type { NextConfig } from "next";
+import { existsSync } from "node:fs";
+
+// Guard: the real homepage is src/app/(site)/page.tsx. A stray starter-template
+// src/app/page.tsx would silently replace it in production — fail the build instead.
+if (existsSync("src/app/page.tsx") || existsSync("src/app/page.jsx")) {
+  throw new Error(
+    "src/app/page.tsx must not exist: it overrides the real homepage in src/app/(site)/page.tsx. Delete it.",
+  );
+}
 
 const securityHeaders = [
   { key: "X-Content-Type-Options", value: "nosniff" },
@@ -6,6 +15,7 @@ const securityHeaders = [
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
   { key: "Permissions-Policy", value: "geolocation=(self), camera=(self), microphone=(self)" },
   { key: "X-DNS-Prefetch-Control", value: "on" },
+  { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains; preload" },
   {
     key: "Content-Security-Policy",
     value: [
@@ -27,11 +37,26 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  compress: true,
+  experimental: {
+    serverActions: {
+      allowedOrigins: ["herfatyspace.vercel.app"],
+      bodySizeLimit: "4mb",
+    },
+  },
   // `canvas` ships a native binary; keep it external to the server bundle.
   serverExternalPackages: ["canvas"],
   async headers() {
     return [
       { source: "/:path*", headers: securityHeaders },
+      {
+        source: "/brand/identity-:version/:file*",
+        headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
+      },
+      {
+        source: "/images/:path*",
+        headers: [{ key: "Cache-Control", value: "public, max-age=604800, stale-while-revalidate=86400" }],
+      },
       {
         // no admin UI or private endpoint should ever be indexed
         source: "/dashboard/:path*",
@@ -47,8 +72,7 @@ const nextConfig: NextConfig = {
     ];
   },
   outputFileTracingIncludes: {
-    "/api/resources/**": ["./supabase/schema.sql","./supabase/remove-demo.sql","./supabase/create-owner.sql"],
-    "/*": ["./supabase/remove-demo.sql"],
+    "/api/resources/**": ["./supabase/full-setup.sql","./supabase/schema.sql","./supabase/remove-demo.sql","./supabase/create-owner.sql"],
     "/api/og/**": ["./public/fonts/**", "./public/brand/**", "./public/images/**"],
     "/api/upload": ["./public/fonts/**"],
   },

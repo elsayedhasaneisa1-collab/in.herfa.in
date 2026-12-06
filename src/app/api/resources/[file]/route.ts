@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 
 // Public release templates ONLY; no arbitrary names, no SQL execution and no credentials.
-const files = new Set(["schema.sql", "remove-demo.sql", "create-owner.sql"]);
+const files = new Set(["full-setup.sql", "schema.sql", "remove-demo.sql", "create-owner.sql"]);
 export const runtime = "nodejs";
 export async function GET(
   _request: Request,
