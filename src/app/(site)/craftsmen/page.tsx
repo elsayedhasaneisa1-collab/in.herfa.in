@@ -98,20 +98,37 @@ export default async function CraftsmenPage({ searchParams }: { searchParams: Se
 
   return (
     <>
-      <section className="border-b border-ink/10 bg-sand-2">
-        <div className="shell py-12">
-          <div className="flex flex-wrap items-end justify-between gap-4">
-            <div>
-              <span className="eyebrow">البحث الذكي</span>
-              <h1 className="mt-3 text-4xl sm:text-5xl">دليل الحرفيين</h1>
-              <p className="mt-3 max-w-2xl leading-8 text-ink-2">
-                ابحث بالتخصص والمحافظة والمنطقة، اعرف الأقرب لموقعك، أو أضف الحرفيين للمقارنة قبل
-                ما تختار.
-              </p>
+      <section className="classic-hero classic-hero-directory border-b border-ink/10">
+        <div className="classic-hero-bg" aria-hidden="true">
+          <svg viewBox="0 0 900 520" className="classic-hero-arch" preserveAspectRatio="xMidYMid meet">
+            <path d="M220 500 V250 A230 230 0 0 1 680 250 V500" />
+            <path d="M290 500 V265 A160 160 0 0 1 610 265 V500" />
+            <line x1="450" y1="105" x2="450" y2="500" />
+            <line x1="220" y1="500" x2="680" y2="500" />
+            <path d="M120 500 Q170 380 220 360" />
+            <path d="M780 500 Q730 380 680 360" />
+          </svg>
+        </div>
+        <div className="shell relative z-[2] py-12 sm:py-16">
+          <div className="classic-hero-content !max-w-3xl !px-0">
+            <div className="classic-kicker">
+              <span aria-hidden="true" />
+              البحث الذكي والأقرب لك
             </div>
-            <Suspense fallback={null}>
-              <NearestButton />
-            </Suspense>
+            <h1 className="mt-4 text-5xl sm:text-6xl lg:text-7xl">دليل الحرفيين</h1>
+            <p className="classic-hero-sub !max-w-2xl">
+              فلتر بالتخصص والمحافظة والمنطقة، اعرض أقرب الحرفيين لموقعك، وقارن
+              بينهم حسب السعر والتقييم والخبرة قبل التواصل.
+            </p>
+            <div className="mt-6 flex flex-wrap items-center gap-3">
+              <Link href="/requests" className="classic-cta !mt-0">
+                <span className="classic-cta-plus">+</span>
+                اطلب عروض أسعار من السوق
+              </Link>
+              <Suspense fallback={null}>
+                <NearestButton />
+              </Suspense>
+            </div>
           </div>
 
           <form method="get" className="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-[1.4fr_1fr_1fr_1fr_auto]">
@@ -123,12 +140,12 @@ export default async function CraftsmenPage({ searchParams }: { searchParams: Se
               <input
                 name="q"
                 defaultValue={q}
-                className="input pr-12"
-                placeholder="اسم الحرفي، الخدمة، أو المشكلة…"
+                className="input pr-12 !bg-white/95"
+                placeholder="بحث ذكي: نجار، تسريب مياه، فريون تكييف، مدخل..."
               />
             </div>
 
-            <select name="craft" defaultValue={craft} className="input">
+            <select name="craft" defaultValue={craft} className="input !bg-white/95">
               <option value="">كل التخصصات</option>
               {specialties.map((s) => (
                 <option key={s.id} value={s.name}>
@@ -137,7 +154,7 @@ export default async function CraftsmenPage({ searchParams }: { searchParams: Se
               ))}
             </select>
 
-            <select name="city" defaultValue={city} className="input">
+            <select name="city" defaultValue={city} className="input !bg-white/95">
               <option value="">كل المحافظات</option>
               {locations.map((loc) => (
                 <option key={loc.id} value={loc.governorate}>
@@ -147,7 +164,7 @@ export default async function CraftsmenPage({ searchParams }: { searchParams: Se
             </select>
 
             {availableAreas.length ? (
-              <select name="area" defaultValue={area} className="input">
+              <select name="area" defaultValue={area} className="input !bg-white/95">
                 <option value="">كل المناطق</option>
                 {availableAreas.map((a) => (
                   <option key={a} value={a}>
@@ -156,11 +173,11 @@ export default async function CraftsmenPage({ searchParams }: { searchParams: Se
                 ))}
               </select>
             ) : (
-              <input name="area" defaultValue={area} className="input" placeholder="المنطقة (مثلاً مدينة نصر)" />
+              <input name="area" defaultValue={area} className="input !bg-white/95" placeholder="المنطقة (مثلاً مدينة نصر)" />
             )}
 
             <div className="flex gap-2">
-              <select name="sort" defaultValue={sort} className="input sm:w-44">
+              <select name="sort" defaultValue={sort} className="input !bg-white/95 sm:w-44">
                 <option value="top">الترشيحات الذكية</option>
                 <option value="nearest">الأقرب لموقعي</option>
                 <option value="price_asc">الأقل سعراً</option>
@@ -168,7 +185,7 @@ export default async function CraftsmenPage({ searchParams }: { searchParams: Se
                 <option value="experience">الأكثر خبرة</option>
                 <option value="new">الأحدث</option>
               </select>
-              <button type="submit" className="btn btn-primary shrink-0">
+              <button type="submit" className="btn btn-primary shrink-0 !bg-[#d52531] hover:!bg-[#bf202b]">
                 <Icon name="search" className="size-4" />
                 ابحث
               </button>
