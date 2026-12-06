@@ -731,8 +731,18 @@ export async function getAdminReports() {
     .orderBy(desc(reports.createdAt));
 }
 
-export async function getAdminRequests() {
-  const reqs = await db.select().from(serviceRequests).orderBy(desc(serviceRequests.createdAt));
+/**
+ * Requests board (لوحة الطلبات). Bounded on purpose: the table grows forever and an
+ * unlimited select + in-memory join is what made the board slow/broken. Newest first,
+ * index-backed, quotes attached in one batched query.
+ */
+export async function getAdminRequests(limit = 200) {
+  const size = Math.min(500, Math.max(20, limit));
+  const reqs = await db
+    .select()
+    .from(serviceRequests)
+    .orderBy(desc(serviceRequests.createdAt), desc(serviceRequests.id))
+    .limit(size);
   return attachQuotesToRequests(reqs);
 }
 

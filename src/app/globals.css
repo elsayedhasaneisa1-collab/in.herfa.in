@@ -218,7 +218,10 @@ html[data-theme="dark"] .grain::after {
     color: var(--color-ink);
     font-family: var(--font-sans);
     font-feature-settings: "ss01";
-    overflow-x: hidden;
+    /* `clip` (not `hidden`) stops sideways page drift WITHOUT creating a scroll
+       container, so the sticky header and every inner scroller keep working. */
+    overflow-x: clip;
+    overflow-wrap: break-word;
     transition: background-color 0.25s ease, color 0.25s ease;
   }
 
@@ -577,4 +580,39 @@ html { scroll-padding-top: 88px; }
   .workspace-nav.nav-strip > a {
     white-space: normal;
   }
+}
+
+/* ── No page may drift sideways ─────────────────────────────────────────────── */
+html {
+  overflow-x: clip;
+}
+main,
+section,
+article,
+aside,
+header,
+footer,
+form,
+fieldset {
+  max-width: 100%;
+  min-width: 0;
+}
+img,
+svg,
+video,
+canvas,
+iframe {
+  max-width: 100%;
+}
+/* Wide tables scroll inside their card instead of stretching the page. */
+.table-scroll {
+  -webkit-overflow-scrolling: touch;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  max-width: 100%;
+}
+pre,
+code,
+.font-mono {
+  overflow-wrap: anywhere;
 }

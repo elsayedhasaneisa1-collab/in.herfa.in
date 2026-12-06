@@ -31,7 +31,7 @@ import {
   revokeAllSessions,
   verifyPassword,
 } from "@/lib/auth";
-import { loginLocked, rateLimit, recordLoginAttempt } from "@/lib/rate-limit";
+import { clearLoginFailures, loginLocked, rateLimit, recordLoginAttempt } from "@/lib/rate-limit";
 import { clientIpFromHeaders, sanitizeText } from "@/lib/security";
 import { logSecurityEvent } from "@/lib/audit";
 import { headers } from "next/headers";
@@ -66,7 +66,8 @@ export async function loginAction(
     !rateLimit(`login:${ip}:${email}`, 8, 300_000) ||
     (await loginLocked(email, ip))
   ) {
-    await recordLoginAttempt({ email, ip, success: false, userAgent });
+    // No attempt row here: recording another failure would keep sliding the lock
+    // window and lock a legitimate user out forever while they retry.
     await logSecurityEvent({
       type: "auth.locked",
       severity: "warning",
@@ -124,6 +125,7 @@ export async function loginAction(
         and(eq(users.id, user.id), eq(users.passwordHash, user.passwordHash)),
       );
   }
+  await clearLoginFailures(email);
   await createSession(user.id);
   await logSecurityEvent({
     type: "auth.success",
@@ -165,7 +167,9 @@ export async function customerRegisterAction(
   if (weak) return { error: weak };
 
   const ip = clientIpFromHeaders(await headers());
-  if (!rateLimit(`signup:${ip}`, 4, 60 * 60_000)) {
+  // Separate budget from the craftsman join flow, and generous enough for a shared
+  // mobile/NAT IP (a whole family or office registering must not be blocked).
+  if (!rateLimit(`signup:customer:${ip}`, 12, 60 * 60_000)) {
     return { error: "تم إنشاء حسابات كتير من نفس الجهاز. حاول بعد شوية." };
   }
 
@@ -237,7 +241,7 @@ export async function joinAction(
   if (!CRAFTS.some((c) => c.key === craft))
     return { error: "اختار تخصص متاح من الدليل." };
   const ip = clientIpFromHeaders(await headers());
-  if (!rateLimit(`signup:${ip}`, 4, 60 * 60_000)) {
+  if (!rateLimit(`signup:craftsman:${ip}`, 12, 60 * 60_000)) {
     return { error: "تم إنشاء حسابات كتير من نفس الجهاز. حاول بعد شوية." };
   }
   if (!city) return { error: "اختار المحافظة." };

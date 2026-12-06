@@ -131,7 +131,8 @@ export default async function NearbyPage({
           <div className="mt-8 grid gap-8 lg:grid-cols-[1.05fr_0.95fr]">
             <div>
               <div className="card overflow-hidden">
-                <table className="w-full text-right text-sm">
+                <div className="table-scroll no-scrollbar">
+                <table className="w-full min-w-[520px] text-right text-sm">
                   <thead>
                     <tr className="border-b border-ink/10 bg-sand-2 text-xs text-ink-3">
                       <th className="p-3">الحرفي</th>
@@ -171,6 +172,7 @@ export default async function NearbyPage({
                     ) : null}
                   </tbody>
                 </table>
+                </div>
               </div>
               <div className="mt-4 flex flex-wrap gap-2">
                 {SEARCH_RADII.map((r) => (

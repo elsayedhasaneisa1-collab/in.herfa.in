@@ -70,25 +70,51 @@ export async function pruneLoginAttempts() {
 }
 
 const LOCK_WINDOW_MINUTES = 15;
-const LOCK_THRESHOLD = 8;
+/** Failed attempts against ONE account before that account is briefly locked. */
+const EMAIL_LOCK_THRESHOLD = 8;
+/**
+ * A shared IP (mobile carrier NAT, office, family Wi-Fi) must NEVER be locked because
+ * somebody else mistyped a password — that used to sign out whole networks. The IP is
+ * only locked on a real credential-storm: many failures AND many different target emails.
+ */
+const IP_LOCK_THRESHOLD = 40;
+const IP_LOCK_MIN_EMAILS = 6;
 
-/** Durable lockout: survives restarts and multi-instance deployments. */
+/**
+ * Durable lockout: survives restarts and multi-instance deployments.
+ * One bounded aggregate query over the (100-row capped) attempts window.
+ */
 export async function loginLocked(email: string, ip: string): Promise<boolean> {
   const since = new Date(Date.now() - LOCK_WINDOW_MINUTES * 60_000);
   try {
-    const rows = await db
-      .select({ count: sql<number>`count(*)::int` })
+    const [row] = await db
+      .select({
+        emailFails: sql<number>`count(*) filter (where ${loginAttempts.email} = ${email})::int`,
+        ipFails: sql<number>`count(*) filter (where ${loginAttempts.ip} = ${ip})::int`,
+        ipEmails: sql<number>`count(distinct ${loginAttempts.email}) filter (where ${loginAttempts.ip} = ${ip})::int`,
+      })
       .from(loginAttempts)
-      .where(
-        and(
-          eq(loginAttempts.success, false),
-          gte(loginAttempts.createdAt, since),
-          sql`(${loginAttempts.email} = ${email} OR ${loginAttempts.ip} = ${ip})`,
-        ),
-      );
-    return (rows[0]?.count ?? 0) >= LOCK_THRESHOLD;
+      .where(and(eq(loginAttempts.success, false), gte(loginAttempts.createdAt, since)));
+    const byEmail = (row?.emailFails ?? 0) >= EMAIL_LOCK_THRESHOLD;
+    const byIp =
+      (row?.ipFails ?? 0) >= IP_LOCK_THRESHOLD && (row?.ipEmails ?? 0) >= IP_LOCK_MIN_EMAILS;
+    return byEmail || byIp;
   } catch {
     return false;
+  }
+}
+
+/**
+ * Forget an account's failed attempts right after a successful login, so yesterday's
+ * typos can never lock somebody out today (and a lock always expires on its own).
+ */
+export async function clearLoginFailures(email: string) {
+  try {
+    await db
+      .delete(loginAttempts)
+      .where(and(eq(loginAttempts.email, email), eq(loginAttempts.success, false)));
+  } catch {
+    /* bookkeeping must never block a successful login */
   }
 }
 

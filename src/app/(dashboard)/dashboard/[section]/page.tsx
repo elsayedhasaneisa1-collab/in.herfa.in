@@ -2174,7 +2174,8 @@ async function AnalyticsSection() {
       <div className="grid gap-6 lg:grid-cols-2">
         <div className="card p-6">
           <h2 className="text-xl">تقارير الإيرادات والاشتراكات</h2>
-          <table className="mt-4 w-full text-right text-sm">
+          <div className="table-scroll no-scrollbar mt-4">
+          <table className="w-full min-w-[560px] text-right text-sm">
             <thead>
               <tr className="border-b border-ink/10 text-xs text-ink-3">
                 <th className="p-2">فئة الباقة</th>
@@ -2192,6 +2193,7 @@ async function AnalyticsSection() {
               ))}
             </tbody>
           </table>
+          </div>
         </div>
 
         <div className="card p-6">

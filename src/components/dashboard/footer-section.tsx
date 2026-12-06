@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { getAccess } from "@/lib/guard";
-import { getFooterSettings, groupsToText } from "@/lib/footer";
+import { DEVELOPER_NAME, DEVELOPER_URL, getFooterSettings, groupsToText } from "@/lib/footer";
 import { resetFooterAction, updateContactAction, updateDrawerAction, updateFooterAction } from "@/app/actions/footer";
 import { getSettings } from "@/lib/settings";
 import { Icon } from "@/components/icons";
@@ -109,6 +109,16 @@ export async function FooterSection({ saved }: { saved: boolean }) {
               {label}
             </label>
           ))}
+        </div>
+        <div className="rounded-2xl border border-ink/10 bg-sand-2 p-4 text-sm">
+          <p className="font-semibold">حقوق المطوّر (ثابتة ولا يمكن تعديلها)</p>
+          <p className="mt-2 font-mono text-xs" dir="ltr">
+            &lt;Developed by =&quot;
+            <a href={DEVELOPER_URL} target="_blank" rel="noopener noreferrer" className="font-bold text-clay underline">
+              {DEVELOPER_NAME}
+            </a>
+            ™&quot; andPowerd=true/&gt;
+          </p>
         </div>
         <div className="flex flex-wrap gap-3">
           <button type="submit" className="btn btn-primary">
