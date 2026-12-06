@@ -1,5 +1,5 @@
 import { headers } from "next/headers";
-import { desc, gte, sql } from "drizzle-orm";
+import { and, desc, eq, gte, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { auditLogs, notifications, securityEvents, users } from "@/db/schema";
 import { clientIpFromHeaders } from "@/lib/security";
@@ -16,6 +16,7 @@ export type SecurityEventType =
   | "admin.action"
   | "payment.submitted"
   | "payment.review"
+  | "account.pending"
   | "password.reset";
 
 type Severity = "info" | "warning" | "critical";
@@ -93,27 +94,24 @@ export async function logAdminAction(input: {
 /** In-app alert to the platform owner (no email provider required). */
 async function alertOwner(type: string, message: string) {
   try {
-    let ownerId: number | undefined;
-    if (OWNER_EMAIL) {
-      const rows = await db
-        .select({ id: users.id })
-        .from(users)
-        .where(sql`lower(${users.email}) = ${OWNER_EMAIL.toLowerCase()}`)
-        .limit(1);
-      ownerId = rows[0]?.id;
-    }
-    if (!ownerId) {
-      const rows = await db.select({ id: users.id }).from(users).orderBy(users.id).limit(1);
-      ownerId = rows[0]?.id;
-    }
-    if (!ownerId) return;
-    await db.insert(notifications).values({
-      userId: ownerId,
-      title: "تنبيه أمني",
-      body: message || type,
-      link: "/dashboard/security",
-      type: "system",
-    });
+    const ownerFilter = and(eq(users.role, "owner"), eq(users.status, "active"));
+    const owners = OWNER_EMAIL
+      ? await db
+          .select({ id: users.id })
+          .from(users)
+          .where(and(ownerFilter, sql`lower(${users.email}) = ${OWNER_EMAIL.toLowerCase()}`))
+          .limit(20)
+      : await db.select({ id: users.id }).from(users).where(ownerFilter).limit(20);
+    if (!owners.length) return;
+    await db.insert(notifications).values(
+      owners.map(({ id }) => ({
+        userId: id,
+        title: "تنبيه أمني",
+        body: message || type,
+        link: "/dashboard/security",
+        type: "system",
+      })),
+    );
   } catch {
     /* ignore */
   }

@@ -10,8 +10,8 @@
   --color-sand: #f7f2e8;
   --color-sand-2: #efe7d8;
   --color-sand-3: #e2d6c0;
-  --color-clay: #c8553d;
-  --color-clay-2: #e0714c;
+  --color-clay: #d3121b;
+  --color-clay-2: #f0434a;
   --color-olive: #4f6b52;
   --color-teal: #1f6f6b;
   --color-gold: #d99b3f;
@@ -43,8 +43,8 @@ html[data-theme="dark"] {
   --color-ink: #f7f2e8;
   --color-ink-2: #d8cfc0;
   --color-ink-3: #9e9382;
-  --color-clay: #e56b4e;
-  --color-clay-2: #f2876b;
+  --color-clay: #f0434a;
+  --color-clay-2: #ff6b70;
   --color-olive: #6ea173;
   --color-teal: #34a09a;
   --color-gold: #f0b34b;
@@ -491,4 +491,15 @@ html[data-theme="dark"] .grain::after {
     opacity: 1;
     transform: none;
   }
+}
+
+/* Mobile safety: long unbroken content (emails, slugs, user agents) must never widen a grid track
+   or the page. Zero specificity so any explicit min-w-* utility still wins. */
+:where(.grid > *) {
+  min-width: 0;
+}
+
+/* Header items keep their labels on one line instead of breaking into two rows. */
+header :is(a, button) {
+  white-space: nowrap;
 }

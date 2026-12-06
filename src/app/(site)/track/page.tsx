@@ -10,6 +10,7 @@ import {
   OrderQuickActionsPanel,
 } from "@/components/warranty-certificate";
 import { getRequestByTracking } from "@/lib/data";
+import { getCurrentUser } from "@/lib/auth";
 import { REQUEST_STATUS_MAP } from "@/lib/design";
 import { formatDate } from "@/lib/utils";
 
@@ -28,7 +29,10 @@ export default async function TrackRequestPage({
   const code = typeof sp.code === "string" ? sp.code.trim() : "";
   const phone = typeof sp.phone === "string" ? sp.phone.trim() : "";
 
-  const request = code && phone ? await getRequestByTracking(code, phone) : null;
+  const [request, user] = await Promise.all([
+    code && phone ? getRequestByTracking(code, phone) : Promise.resolve(null),
+    getCurrentUser(),
+  ]);
   const statusInfo = request ? REQUEST_STATUS_MAP[request.status] ?? REQUEST_STATUS_MAP.open : null;
   const acceptedQuote = request?.quotes.find((q) => q.quote.id === request.acceptedQuoteId);
   const topQuote = acceptedQuote ?? request?.quotes[0];
@@ -176,7 +180,9 @@ export default async function TrackRequestPage({
                   requestId={request.id}
                   craftsmanId={acceptedQuote.quote.craftsmanId}
                   craftsmanName={acceptedQuote.craftsmanName}
-                  defaultName={request.customerName}
+                  defaultName={user?.role === "customer" ? user.name : request.customerName}
+                  canReview={user?.role === "customer"}
+                  returnTo={`/track?code=${encodeURIComponent(request.trackingCode)}&phone=${encodeURIComponent(request.customerPhone)}#review-${request.id}`}
                 />
               ) : null}
             </div>

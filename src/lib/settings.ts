@@ -36,9 +36,9 @@ export const DEFAULT_SETTINGS: SiteSettings = {
   siteName: "حِرفتي",
   tagline: "سوق ودليل الحرفيين في مصر",
   announcement:
-    "دليل وسوق الحرفيين الموثّقين في مصر — اطلب خدمة واستقبل عروض أسعار وقارن قبل ما تختار",
+    "دليل وسوق الحرفيين في مصر — اطلب خدمة واستقبل عروض أسعار وقارن قبل ما تختار",
   announcementOn: true,
-  primary: "#c8553d",
+  primary: "#d3121b",
   secondary: "#1f6f6b",
   ink: "#17140f",
   sand: "#f7f2e8",
@@ -54,7 +54,7 @@ export const DEFAULT_SETTINGS: SiteSettings = {
   instagram: "https://instagram.com",
   heroTitle: "لاقي حرفي شاطر؟ لقيناهولك",
   heroSubtitle:
-    "كل أصحاب الحرف الموثّقين في مصر في مكان واحد. ابحث بالتخصص والمحافظة والمنطقة، قارن الأسعار والتقييمات، أو اطلب عرض سعر بضغطة.",
+    "كل أصحاب الحرف في مصر في مكان واحد. ابحث بالتخصص والمحافظة والمنطقة، قارن الأسعار والتقييمات، أو اطلب عرض سعر بضغطة.",
   termsUpdatedAt: "2026-01-05",
   privacyUpdatedAt: "2026-01-05",
   googleVerification: "",

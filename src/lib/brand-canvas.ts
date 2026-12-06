@@ -13,8 +13,8 @@ export function registerBrandFonts() {
 export const BRAND = {
   ink: "#17140f",
   sand: "#f7f2e8",
-  clay: "#c8553d",
-  clay2: "#e0714c",
+  clay: "#d3121b",
+  clay2: "#f0434a",
   gold: "#d99b3f",
   word: "حِرفتي",
 };

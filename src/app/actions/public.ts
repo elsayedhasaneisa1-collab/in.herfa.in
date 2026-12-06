@@ -1,8 +1,8 @@
 "use server";
 
-import { and, count, eq, sql } from "drizzle-orm";
+import { and, count, eq, isNull, sql } from "drizzle-orm";
 import { headers } from "next/headers";
-import { revalidatePath, revalidateTag } from "next/cache";
+import { revalidatePath, revalidateTag, updateTag } from "next/cache";
 import { db } from "@/db";
 import {
   ads,
@@ -20,6 +20,7 @@ import { normalizeRole } from "@/lib/permissions";
 import { currentAttachmentExpiry, purgeExpiredAttachments } from "@/lib/maintenance";
 import { rateLimit } from "@/lib/rate-limit";
 import { sanitizeText } from "@/lib/security";
+import { notifyCraftsman, notifyPlatform, notifyUser } from "@/lib/notifications";
 
 async function visitorKeyIp(prefix: string) {
   const h = await headers();
@@ -68,41 +69,47 @@ export async function submitLead(_prev: PublicState, formData: FormData): Promis
   }
   void purgeExpiredAttachments();
 
+  const [target] = await db
+    .select({ userId: craftsmen.userId, name: craftsmen.name, status: craftsmen.status })
+    .from(craftsmen)
+    .where(eq(craftsmen.id, craftsmanId))
+    .limit(1);
+  if (!target || target.status !== "active") return { error: "ملف الحرفي غير متاح حاليًا." };
+
   const user = await getCurrentUser();
   const trackingCode = `DIR-${Math.floor(1000 + Math.random() * 9000)}`;
-
+  const cleanName = sanitizeText(name, 80);
+  const cleanMessage = sanitizeText(message, 1500);
   await db.insert(leads).values({
     craftsmanId,
     customerUserId: user?.id ?? null,
     trackingCode,
-    name: sanitizeText(name, 80),
+    name: cleanName,
     phone: sanitizeText(phone, 20),
     area: sanitizeText(area, 80),
     preferredDate: sanitizeText(preferredDate, 60),
-    message: sanitizeText(message, 1500),
+    message: cleanMessage,
     attachments,
     attachmentsExpireAt: attachments.length ? await currentAttachmentExpiry() : null,
     serviceId: serviceId || null,
-    source: String(formData.get("source") ?? "profile"),
+    source: String(formData.get("source") ?? "profile").slice(0, 40),
     status: "new",
   });
 
-  const [target] = await db
-    .select({ userId: craftsmen.userId, name: craftsmen.name })
-    .from(craftsmen)
-    .where(eq(craftsmen.id, craftsmanId))
-    .limit(1);
-
-  if (target?.userId) {
-    await db.insert(notifications).values({
-      userId: target.userId,
-      title: `طلب خدمة مباشر جديد من ${name}`,
-      body: message ? message.slice(0, 80) : `تواصل مع العميل على ${phone}`,
+  if (target.userId) {
+    await notifyUser(target.userId, {
+      title: `عميل جديد طلب خدمتك: ${cleanName}`,
+      body: cleanMessage ? cleanMessage.slice(0, 120) : "افتح الطلب للتواصل مع العميل.",
       link: "/dashboard/leads",
-      type: "request",
-      isRead: false,
-    });
+      type: "lead",
+    }).catch(() => undefined);
   }
+  await notifyPlatform({
+    title: "طلب عميل جديد لحرفي",
+    body: `${cleanName} طلب خدمة من ${target.name} — ${trackingCode}`,
+    link: "/dashboard/requests",
+    type: "lead",
+  }).catch(() => undefined);
 
   revalidatePath("/dashboard/leads");
   revalidatePath("/account");
@@ -159,6 +166,13 @@ export async function submitServiceRequest(
     attachmentsExpireAt: attachments.length ? await currentAttachmentExpiry() : null,
     status: "open",
   });
+
+  await notifyPlatform({
+    title: isUrgent ? "طلب خدمة عاجل جديد" : "طلب خدمة جديد في السوق",
+    body: `${title} — ${craft}، ${city} — ${trackingCode}`,
+    link: "/dashboard/requests",
+    type: "request",
+  }).catch(() => undefined);
 
   // Notify matching active craftsmen; urgent requests reach available-now craftsmen first
   const matchingRows = await db
@@ -308,108 +322,164 @@ export async function updateCustomerRequestStatusAction(formData: FormData) {
   revalidatePath("/track");
   revalidatePath("/dashboard/market");
   revalidateTag("requests", "max");
-  revalidateTag("directory", "max");
+  updateTag("directory");
 }
 
 export async function submitJobReviewAction(
   _prev: PublicState,
   formData: FormData,
 ): Promise<PublicState> {
-  const requestId = Number(formData.get("requestId"));
-  const craftsmanId = Number(formData.get("craftsmanId"));
-  const authorName = String(formData.get("authorName") ?? "").trim();
-  const rating = Math.min(5, Math.max(1, Number(formData.get("rating") || 5)));
-  const comment = String(formData.get("comment") ?? "").trim();
-
-  if (!requestId || !craftsmanId || !authorName || comment.length < 6) {
-    return { error: "اكتب تقييمك في جملة واضحة." };
+  const user = await getCurrentUser();
+  if (!user || normalizeRole(user.role) !== "customer") {
+    return { error: "سجّل الدخول بحساب عميل لتقييم الخدمة." };
   }
 
-  const [req] = await db
+  const requestId = Number(formData.get("requestId"));
+  const craftsmanId = Number(formData.get("craftsmanId"));
+  const rating = Number(formData.get("rating"));
+  const comment = sanitizeText(String(formData.get("comment") ?? ""), 1200);
+  if (!requestId || !craftsmanId || !Number.isInteger(rating) || rating < 1 || rating > 5 || comment.length < 8) {
+    return { error: "اكتب تقييمًا واضحًا واختر عدد النجوم." };
+  }
+
+  const [request] = await db
     .select()
     .from(serviceRequests)
     .where(eq(serviceRequests.id, requestId))
     .limit(1);
-  if (!req || req.reviewed || req.status !== "completed") {
-    return { error: "تم تقييم هذه الخدمة بالفعل أو لم تكتمل بعد." };
+  if (!request || request.customerUserId !== user.id) {
+    return { error: "لا يمكن تقييم طلب لا يخص حسابك." };
   }
+  if (request.reviewed || request.status !== "completed" || request.assignedCraftsmanId !== craftsmanId) {
+    return { error: "لا يمكن تقييم هذه الخدمة قبل اكتمالها أو بعد تقييمها." };
+  }
+  const [existingReview] = await db
+    .select({ id: reviews.id })
+    .from(reviews)
+    .where(eq(reviews.requestId, requestId))
+    .limit(1);
+  if (existingReview) return { error: "تم تقييم هذه الخدمة بالفعل." };
 
-  await db.insert(reviews).values({
-    craftsmanId,
-    requestId,
-    verifiedJob: true,
-    authorName,
-    rating,
-    comment,
-    status: "published",
+  await db.transaction(async (tx) => {
+    await tx.insert(reviews).values({
+      craftsmanId: request.assignedCraftsmanId!,
+      requestId,
+      authorUserId: user.id,
+      verifiedJob: true,
+      authorName: user.name,
+      rating,
+      comment,
+      status: "published",
+    });
+    await tx.update(serviceRequests).set({ reviewed: true }).where(eq(serviceRequests.id, requestId));
+    const [stats] = await tx
+      .select({ average: sql<number>`coalesce(avg(${reviews.rating}), 0)`, total: count() })
+      .from(reviews)
+      .where(and(eq(reviews.craftsmanId, craftsmanId), eq(reviews.status, "published")));
+    await tx
+      .update(craftsmen)
+      .set({
+        ratingTenths: Math.round(Number(stats?.average ?? 0) * 10),
+        reviewsCount: Number(stats?.total ?? 0),
+      })
+      .where(eq(craftsmen.id, craftsmanId));
   });
 
-  await db.update(serviceRequests).set({ reviewed: true }).where(eq(serviceRequests.id, requestId));
-
-  const stats = await db
-    .select({
-      avg: sql<number>`coalesce(avg(${reviews.rating}), 0)`,
-      total: count(),
-    })
-    .from(reviews)
-    .where(and(eq(reviews.craftsmanId, craftsmanId), eq(reviews.status, "published")));
-
-  await db
-    .update(craftsmen)
-    .set({
-      ratingTenths: Math.round(Number(stats[0]?.avg ?? 0) * 10),
-      reviewsCount: Number(stats[0]?.total ?? 0),
-    })
-    .where(eq(craftsmen.id, craftsmanId));
+  await notifyCraftsman(craftsmanId, {
+    title: "تقييم جديد على ملفك",
+    body: `${user.name} قيّم الخدمة بـ ${rating} من 5 نجوم.`,
+    link: "/dashboard/reviews",
+    type: "review",
+  }).catch(() => undefined);
+  await notifyPlatform({
+    title: "تقييم جديد على المنصة",
+    body: `${user.name} قيّم خدمة ${request.trackingCode} بـ ${rating} من 5 نجوم.`,
+    link: "/dashboard/reviews",
+    type: "review",
+  }).catch(() => undefined);
 
   revalidatePath("/account");
   revalidatePath("/track");
   revalidatePath("/craftsmen");
-  revalidateTag("reviews", "max");
-  revalidateTag("directory", "max");
+  updateTag("reviews");
+  updateTag("directory");
   return { ok: true };
 }
 
 export async function submitReview(_prev: PublicState, formData: FormData): Promise<PublicState> {
-  const craftsmanId = Number(formData.get("craftsmanId"));
-  const authorName = String(formData.get("authorName") ?? "").trim();
-  const rating = Math.min(5, Math.max(1, Number(formData.get("rating") || 5)));
-  const comment = String(formData.get("comment") ?? "").trim();
+  const user = await getCurrentUser();
+  if (!user || normalizeRole(user.role) !== "customer") {
+    return { error: "سجّل الدخول بحساب عميل لتقييم الحرفي." };
+  }
 
+  const craftsmanId = Number(formData.get("craftsmanId"));
+  const rating = Number(formData.get("rating"));
+  const comment = sanitizeText(String(formData.get("comment") ?? ""), 1200);
   if (!craftsmanId) return { error: "الطلب غير صحيح." };
-  if (!authorName) return { error: "اكتب اسمك." };
+  if (!Number.isInteger(rating) || rating < 1 || rating > 5) return { error: "اختار تقييمًا من نجمة إلى خمس نجوم." };
   if (comment.length < 8) return { error: "اكتب رأيك في سطرين على الأقل." };
-  if (!rateLimit(await visitorKeyIp("review"), 3, 60_000)) {
+  if (!rateLimit(await visitorKeyIp(`review:${user.id}`), 3, 60_000)) {
     return { error: "حاول تاني بعد دقيقة." };
   }
 
+  const [craftsman] = await db
+    .select({ id: craftsmen.id, status: craftsmen.status, name: craftsmen.name })
+    .from(craftsmen)
+    .where(eq(craftsmen.id, craftsmanId))
+    .limit(1);
+  if (!craftsman || craftsman.status !== "active") return { error: "ملف الحرفي غير متاح للتقييم." };
+
+  const [existingReview] = await db
+    .select({ id: reviews.id })
+    .from(reviews)
+    .where(
+      and(
+        eq(reviews.craftsmanId, craftsmanId),
+        eq(reviews.authorUserId, user.id),
+        isNull(reviews.requestId),
+      ),
+    )
+    .limit(1);
+  if (existingReview) return { error: "سبق وأضفت تقييمًا لهذا الحرفي من حسابك." };
+
   await db.insert(reviews).values({
     craftsmanId,
-    authorName,
+    authorUserId: user.id,
+    authorName: user.name,
     rating,
     comment,
     status: "published",
   });
 
-  const stats = await db
-    .select({
-      avg: sql<number>`coalesce(avg(${reviews.rating}), 0)`,
-      total: count(),
-    })
+  const [stats] = await db
+    .select({ average: sql<number>`coalesce(avg(${reviews.rating}), 0)`, total: count() })
     .from(reviews)
     .where(and(eq(reviews.craftsmanId, craftsmanId), eq(reviews.status, "published")));
-
   await db
     .update(craftsmen)
     .set({
-      ratingTenths: Math.round(Number(stats[0]?.avg ?? 0) * 10),
-      reviewsCount: Number(stats[0]?.total ?? 0),
+      ratingTenths: Math.round(Number(stats?.average ?? 0) * 10),
+      reviewsCount: Number(stats?.total ?? 0),
     })
     .where(eq(craftsmen.id, craftsmanId));
 
+  await notifyCraftsman(craftsmanId, {
+    title: "تقييم جديد على ملفك",
+    body: `${user.name} قيّمك بـ ${rating} من 5 نجوم.`,
+    link: "/dashboard/reviews",
+    type: "review",
+  }).catch(() => undefined);
+  await notifyPlatform({
+    title: "تقييم جديد على المنصة",
+    body: `${user.name} قيّم ${craftsman.name} بـ ${rating} من 5 نجوم.`,
+    link: "/dashboard/reviews",
+    type: "review",
+  }).catch(() => undefined);
+
   revalidatePath("/craftsmen");
-  revalidateTag("reviews", "max");
-  revalidateTag("directory", "max");
+  revalidatePath(`/craftsmen/${craftsmanId}`);
+  updateTag("reviews");
+  updateTag("directory");
   return { ok: true };
 }
 
@@ -444,6 +514,12 @@ export async function submitReportAction(
     details,
     status: "open",
   });
+  await notifyPlatform({
+    title: "بلاغ جديد يحتاج مراجعة",
+    body: `${sanitizeText(reporterName, 80)}: ${sanitizeText(reason, 120)}`,
+    link: "/dashboard/reports",
+    type: "report",
+  }).catch(() => undefined);
 
   revalidatePath("/dashboard/reports");
   return { ok: true };

@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { logoutAction } from "@/app/actions/auth";
+import { resubmitCraftsmanReviewAction } from "@/app/actions/dashboard";
 import { CopyProfileLink } from "@/components/copy-link";
 import { Icon, Logo } from "@/components/icons";
 import { NotificationBell } from "@/components/notification-bell";
@@ -168,7 +169,41 @@ export default async function DashboardLayout({ children }: { children: ReactNod
             </div>
           </div>
 
-          <div className="p-5 lg:p-8">{children}</div>
+          <div className="p-5 lg:p-8">
+            {craftsman && craftsman.status !== "active" ? (
+              <div className="mb-6 flex flex-wrap items-start justify-between gap-4 rounded-2xl border border-gold/40 bg-gold/10 p-4 sm:p-5">
+                <div className="flex min-w-0 items-start gap-3">
+                  <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-white/70 text-clay">
+                    <Icon name={craftsman.status === "rejected" ? "alert" : "clock"} className="size-5" />
+                  </span>
+                  <div>
+                    <p className="font-semibold">
+                      {craftsman.status === "pending"
+                        ? "طلب تفعيل حسابك قيد المراجعة"
+                        : craftsman.status === "rejected"
+                          ? "طلب تفعيل الحساب يحتاج إلى تعديل"
+                          : "ملفك غير ظاهر للعملاء حاليًا"}
+                    </p>
+                    <p className="mt-1 max-w-3xl text-sm leading-6 text-ink-2">
+                      {craftsman.status === "pending"
+                        ? "هذه مراجعة لبيانات إنشاء الحساب قبل عرض ملفك، وليست توثيقًا للهوية. سيظهر ملفك في الدليل بعد موافقة المالك."
+                        : craftsman.status === "rejected"
+                          ? "راجع بيانات الملف، ثم أعد إرساله للمراجعة. تفعيل الحساب منفصل عن طلب توثيق الهوية."
+                          : "يمكنك مراجعة بياناتك، لكن ملفك لن يظهر في الدليل حتى يعاد تفعيله."}
+                    </p>
+                  </div>
+                </div>
+                {craftsman.status === "rejected" ? (
+                  <form action={resubmitCraftsmanReviewAction}>
+                    <button type="submit" className="btn btn-clay px-4 py-2 text-xs">
+                      إعادة إرسال طلب التفعيل
+                    </button>
+                  </form>
+                ) : null}
+              </div>
+            ) : null}
+            {children}
+          </div>
         </div>
       </div>
     </div>

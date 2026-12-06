@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { staff } from "@/db/schema";
 import { getCurrentUser } from "@/lib/auth";
@@ -16,7 +16,11 @@ import { logSecurityEvent } from "@/lib/audit";
 export const PLATFORM_KEYS: PermissionKey[] = PLATFORM_ONLY_KEYS;
 
 export async function getStaffForUser(userId: number) {
-  const rows = await db.select().from(staff).where(eq(staff.userId, userId)).limit(1);
+  const rows = await db
+    .select()
+    .from(staff)
+    .where(and(eq(staff.userId, userId), eq(staff.status, "active")))
+    .limit(1);
   return rows[0] ?? null;
 }
 

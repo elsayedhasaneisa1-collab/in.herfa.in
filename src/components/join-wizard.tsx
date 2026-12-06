@@ -88,7 +88,7 @@ export function JoinWizard({
   };
 
   const canContinue = (() => {
-    if (step === 0) return name && email && phone && password.length >= 6;
+    if (step === 0) return name && email && phone && password.length >= 8;
     if (step === 1) return craft && city;
     return true;
   })();
@@ -331,7 +331,7 @@ export function JoinWizard({
         <section className={`card mt-6 space-y-4 p-6 sm:p-8 ${step === 2 ? "block" : "hidden"}`}>
           <h2 className="text-2xl">اختار اشتراكك</h2>
           <p className="text-sm text-ink-3">
-            تقدر تغيّره في أي وقت من لوحة التحكم، والخطط دي بيديرها مالك المنصة.
+            حسابك يبدأ على الباقة المجانية، والباقات المدفوعة تتفعّل من لوحة التحكم بعد الدفع ومراجعة الإيصال.
           </p>
           <input type="hidden" name="plan" value={plan} />
           <div className="space-y-3">
@@ -530,11 +530,11 @@ export function JoinWizard({
           ) : (
             <button type="submit" disabled={pending} className="btn btn-clay disabled:opacity-70">
               <Icon name="check" className="size-4" strokeWidth={2.4} />
-              {pending ? "جاري إنشاء حسابك..." : "ابدأ على حِرفة"}
+              {pending ? "جاري إرسال الحساب..." : "إرسال الحساب للمراجعة"}
             </button>
           )}
 
-          <span className="text-xs text-ink-3">بتسجيلك أنت توافق على شروط الاستخدام وسياسة الخصوصية.</span>
+          <span className="text-xs text-ink-3">بتسجيلك أنت توافق على شروط الاستخدام وسياسة الخصوصية. بعد التسجيل يراجع فريق المنصة الحساب ويفعّله قبل ظهوره للعملاء (التفعيل ليس توثيقًا).</span>
         </div>
 
         <p className="mt-4 text-sm text-ink-3">

@@ -223,7 +223,7 @@ export const craftsmen = pgTable(
         sql`'{"days":["السبت","الأحد","الإثنين","الثلاثاء","الأربعاء","الخميس"],"from":"09:00","to":"21:00","availableNow":true,"emergency24h":false,"note":""}'::jsonb`,
       ),
     planId: integer("plan_id").references(() => plans.id, { onDelete: "set null" }),
-    /** active | pending | suspended | banned */
+    /** active | pending | rejected | suspended | banned — account activation is separate from identity verification */
     status: text("status").notNull().default("active"),
     verified: boolean("verified").notNull().default(false),
     featured: boolean("featured").notNull().default(false),
@@ -300,6 +300,7 @@ export const reviews = pgTable(
       .notNull()
       .references(() => craftsmen.id, { onDelete: "cascade" }),
     requestId: integer("request_id"),
+    authorUserId: integer("author_user_id").references(() => users.id, { onDelete: "set null" }),
     verifiedJob: boolean("verified_job").notNull().default(false),
     authorName: text("author_name").notNull(),
     rating: integer("rating").notNull().default(5),
@@ -310,6 +311,7 @@ export const reviews = pgTable(
   },
   (table) => [
     index("reviews_craftsman_idx").on(table.craftsmanId),
+    index("reviews_author_user_idx").on(table.authorUserId),
     index("reviews_status_idx").on(table.status, table.createdAt),
   ],
 );
@@ -496,7 +498,7 @@ export const notifications = pgTable(
     title: text("title").notNull(),
     body: text("body").notNull().default(""),
     link: text("link").notNull().default(""),
-    /** request | quote | status | verification | system */
+    /** request | quote | status | verification | registration | review | lead | report | system */
     type: text("type").notNull().default("system"),
     isRead: boolean("is_read").notNull().default(false),
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),

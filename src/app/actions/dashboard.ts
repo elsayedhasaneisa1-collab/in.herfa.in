@@ -1,7 +1,7 @@
 "use server";
 
-import { and, eq, sql } from "drizzle-orm";
-import { revalidatePath, revalidateTag } from "next/cache";
+import { and, count, eq, sql } from "drizzle-orm";
+import { revalidatePath, revalidateTag, updateTag } from "next/cache";
 import { db } from "@/db";
 import {
   ads,
@@ -26,11 +26,12 @@ import {
   users,
   verificationRequests,
 } from "@/db/schema";
-import { hashPassword, isValidEmail, normalizeEmail } from "@/lib/auth";
+import { isValidEmail, normalizeEmail } from "@/lib/auth";
 import { cityCoords } from "@/lib/design";
 import { requirePermission } from "@/lib/guard";
-import { roleDefaults } from "@/lib/permissions";
+import { roleDefaults, sanitizeGrantedPermissions } from "@/lib/permissions";
 import { logAdminAction } from "@/lib/audit";
+import { notifyPlatform, notifyUser } from "@/lib/notifications";
 import { rateLimit } from "@/lib/rate-limit";
 import { isSafeMediaUrl, isSafeYoutubeUrl, sanitizeText } from "@/lib/security";
 import { DEFAULT_SETTINGS, type SiteSettings } from "@/lib/settings";
@@ -45,6 +46,27 @@ const bool = (formData: FormData, key: string) =>
   formData.get(key) === "on" || formData.get(key) === "true";
 
 /* ----------------------------- profile & availability -------------- */
+
+export async function resubmitCraftsmanReviewAction() {
+  const { user } = await requirePermission("profile.edit");
+  const [craftsman] = await db
+    .select({ id: craftsmen.id, name: craftsmen.name, status: craftsmen.status, craft: craftsmen.craft, city: craftsmen.city })
+    .from(craftsmen)
+    .where(eq(craftsmen.userId, user.id))
+    .limit(1);
+  if (!craftsman || craftsman.status !== "rejected") return;
+
+  await db.update(craftsmen).set({ status: "pending" }).where(eq(craftsmen.id, craftsman.id));
+  await notifyPlatform({
+    title: "طلب تفعيل حرفي أُعيد للمراجعة",
+    body: `${craftsman.name} — ${craftsman.craft}، ${craftsman.city}`,
+    link: "/dashboard/craftsmen?status=pending",
+    type: "registration",
+  }).catch(() => undefined);
+  revalidatePath("/dashboard");
+  revalidatePath("/dashboard/craftsmen");
+  updateTag("directory");
+}
 
 export async function updateProfileAction(formData: FormData) {
   const { user } = await requirePermission("profile.edit");
@@ -102,7 +124,7 @@ export async function updateProfileAction(formData: FormData) {
   revalidatePath("/dashboard/profile");
   revalidatePath("/dashboard");
   revalidatePath("/craftsmen");
-  revalidateTag("directory", "max");
+  updateTag("directory");
 }
 
 /* ----------------------------- gallery (photos + videos) ----------- */
@@ -154,7 +176,7 @@ export async function addGalleryItemAction(formData: FormData) {
 
   revalidatePath("/dashboard/profile");
   revalidatePath("/craftsmen");
-  revalidateTag("directory", "max");
+  updateTag("directory");
 }
 
 export async function deleteGalleryItemAction(formData: FormData) {
@@ -162,7 +184,7 @@ export async function deleteGalleryItemAction(formData: FormData) {
   await db.delete(gallery).where(eq(gallery.id, num(formData, "id")));
   revalidatePath("/dashboard/profile");
   revalidatePath("/craftsmen");
-  revalidateTag("directory", "max");
+  updateTag("directory");
 }
 
 /* ----------------------------- verification request ---------------- */
@@ -193,6 +215,12 @@ export async function submitVerificationAction(formData: FormData) {
     status: "pending",
   });
 
+  await notifyPlatform({
+    title: "طلب توثيق هوية جديد",
+    body: `${craftsman.name} أرسل مستندات التوثيق للمراجعة.`,
+    link: "/dashboard/verifications",
+    type: "verification",
+  }).catch(() => undefined);
   revalidatePath("/dashboard/profile");
   revalidatePath("/dashboard/verifications");
 }
@@ -237,7 +265,7 @@ export async function saveCardAction(formData: FormData) {
   }
 
   revalidatePath("/dashboard/card");
-  revalidateTag("directory", "max");
+  updateTag("directory");
 }
 
 /* ----------------------------- services --------------------------- */
@@ -275,14 +303,14 @@ export async function addServiceAction(formData: FormData) {
   });
 
   revalidatePath("/dashboard/profile");
-  revalidateTag("directory", "max");
+  updateTag("directory");
 }
 
 export async function deleteServiceAction(formData: FormData) {
   await requirePermission("services.edit");
   await db.delete(services).where(eq(services.id, num(formData, "id")));
   revalidatePath("/dashboard/profile");
-  revalidateTag("directory", "max");
+  updateTag("directory");
 }
 
 /* ----------------------------- leads & marketplace quotes --------- */
@@ -319,6 +347,13 @@ export async function submitQuoteAction(formData: FormData) {
     .where(eq(craftsmen.userId, user.id))
     .limit(1);
   if (!craftsman) return;
+
+  const [activeProfile] = await db
+    .select({ id: craftsmen.id })
+    .from(craftsmen)
+    .where(and(eq(craftsmen.id, craftsman.id), eq(craftsmen.status, "active")))
+    .limit(1);
+  if (!activeProfile) return;
 
   const requestId = num(formData, "requestId");
   const price = num(formData, "price", 0);
@@ -377,64 +412,146 @@ export async function addStaffAction(formData: FormData) {
   const email = normalizeEmail(str(formData, "email"));
   const phone = str(formData, "phone");
   const role = str(formData, "role") || "viewer";
-  const permissions = formData.getAll("permissions").map(String);
-  const granted = permissions.length ? permissions : roleDefaults(role);
+  const submittedPermissions = formData.getAll("permissions").map(String);
+  const allowedRoles = ["editor", "sales", "viewer"];
+  if (!name || name.length > 80 || !isValidEmail(email) || !allowedRoles.includes(role)) return;
 
-  if (!name || !isValidEmail(email)) return;
+  const actor = await requirePermission("team.manage");
+  const actorRole = actor.role;
+  const actorPermissions = actor.permissions;
+  const granted = sanitizeGrantedPermissions(
+    role,
+    submittedPermissions.length ? submittedPermissions : roleDefaults(role),
+  ).filter((key) => actorRole === "owner" || actorPermissions.includes(key));
 
-  const existing = await db.select({ id: users.id }).from(users).where(eq(users.email, email)).limit(1);
-  let userId = existing[0]?.id ?? null;
+  const [existingMember] = await db
+    .select()
+    .from(staff)
+    .where(and(eq(staff.ownerId, user.id), eq(staff.email, email)))
+    .limit(1);
+  const [existingUser] = await db.select().from(users).where(eq(users.email, email)).limit(1);
 
-  if (!userId) {
-    const [created] = await db
-      .insert(users)
-      .values({
-        name,
-        email,
-        phone,
-        passwordHash: hashPassword("hirfa1234"),
-        role: "staff",
-      })
-      .returning();
-    userId = created.id;
+  if (existingUser && !["customer", "staff"].includes(existingUser.role)) return;
+  if (existingUser?.role === "staff") {
+    const [otherMembership] = await db
+      .select({ ownerId: staff.ownerId })
+      .from(staff)
+      .where(and(eq(staff.userId, existingUser.id), eq(staff.status, "active")))
+      .limit(1);
+    if (otherMembership && otherMembership.ownerId !== user.id) return;
   }
 
-  await db.insert(staff).values({
-    ownerId: user.id,
+  const userId = existingUser?.id ?? null;
+  if (existingUser?.role === "customer") {
+    await db.update(users).set({ role: "staff", name, phone }).where(eq(users.id, existingUser.id));
+  }
+
+  const values = {
     userId,
     name,
     email,
     phone,
     role,
     permissions: granted,
-    status: "active",
-  });
+    status: userId ? "active" : "invited",
+  };
+  if (existingMember) {
+    await db.update(staff).set(values).where(and(eq(staff.id, existingMember.id), eq(staff.ownerId, user.id)));
+  } else {
+    await db.insert(staff).values({ ownerId: user.id, ...values });
+  }
 
+  if (userId) {
+    await notifyUser(userId, {
+      title: "تمت إضافتك إلى طاقم العمل",
+      body: "يمكنك تسجيل الدخول ببريدك وكلمة المرور الخاصة بك. صلاحياتك يحددها مالك الفريق.",
+      link: "/dashboard",
+      type: "team",
+    }).catch(() => undefined);
+  }
+  await logAdminAction({
+    actorId: user.id,
+    actorRole: user.role,
+    action: existingMember ? "team.invitation.update" : "team.invitation.create",
+    targetType: "staff",
+    targetId: existingMember?.id ?? email,
+    meta: { role, permissionCount: granted.length, linkedAccount: Boolean(userId) },
+  });
   revalidatePath("/dashboard/team");
 }
 
 export async function updateStaffAction(formData: FormData) {
-  await requirePermission("team.manage");
+  const { user } = await requirePermission("team.manage");
   const id = num(formData, "id");
+  const [member] = await db
+    .select()
+    .from(staff)
+    .where(and(eq(staff.id, id), eq(staff.ownerId, user.id)))
+    .limit(1);
+  if (!member) return;
+
   const role = str(formData, "role") || "viewer";
-  const permissions = formData.getAll("permissions").map(String);
-  const status = str(formData, "status") || "active";
+  if (!["editor", "sales", "viewer"].includes(role)) return;
+  const submittedPermissions = formData.getAll("permissions").map(String);
+  const actor = await requirePermission("team.manage");
+  const actorRole = actor.role;
+  const actorPermissions = actor.permissions;
+  const permissions = sanitizeGrantedPermissions(
+    role,
+    submittedPermissions.length ? submittedPermissions : roleDefaults(role),
+  ).filter((key) => actorRole === "owner" || actorPermissions.includes(key));
+  const status = str(formData, "status") === "suspended" ? "suspended" : member.userId ? "active" : "invited";
 
   await db
     .update(staff)
-    .set({
-      role,
-      permissions: permissions.length ? permissions : roleDefaults(role),
-      status,
-    })
-    .where(eq(staff.id, id));
-
+    .set({ role, permissions, status })
+    .where(and(eq(staff.id, id), eq(staff.ownerId, user.id)));
+  if (status === "suspended" && member.userId) {
+    await db.delete(sessions).where(eq(sessions.userId, member.userId));
+  }
+  await logAdminAction({
+    actorId: user.id,
+    actorRole: user.role,
+    action: "team.permissions.update",
+    targetType: "staff",
+    targetId: id,
+    meta: { role, status, permissionCount: permissions.length },
+  });
   revalidatePath("/dashboard/team");
 }
 
 export async function removeStaffAction(formData: FormData) {
-  await requirePermission("team.manage");
-  await db.delete(staff).where(eq(staff.id, num(formData, "id")));
+  const { user } = await requirePermission("team.manage");
+  const id = num(formData, "id");
+  const [member] = await db
+    .select()
+    .from(staff)
+    .where(and(eq(staff.id, id), eq(staff.ownerId, user.id)))
+    .limit(1);
+  if (!member) return;
+
+  await db.delete(staff).where(and(eq(staff.id, id), eq(staff.ownerId, user.id)));
+  if (member.userId) {
+    const [otherMembership] = await db
+      .select({ id: staff.id })
+      .from(staff)
+      .where(and(eq(staff.userId, member.userId), eq(staff.status, "active")))
+      .limit(1);
+    if (!otherMembership) {
+      await db
+        .update(users)
+        .set({ role: "customer" })
+        .where(and(eq(users.id, member.userId), eq(users.role, "staff")));
+      await db.delete(sessions).where(eq(sessions.userId, member.userId));
+    }
+  }
+  await logAdminAction({
+    actorId: user.id,
+    actorRole: user.role,
+    action: "team.member.remove",
+    targetType: "staff",
+    targetId: id,
+  });
   revalidatePath("/dashboard/team");
 }
 
@@ -475,7 +592,7 @@ export async function createPlanAction(formData: FormData) {
   revalidatePath("/dashboard/plans");
   revalidatePath("/pricing");
   revalidateTag("plans", "max");
-  revalidateTag("directory", "max");
+  updateTag("directory");
 }
 
 export async function updatePlanAction(formData: FormData) {
@@ -511,7 +628,7 @@ export async function updatePlanAction(formData: FormData) {
   revalidatePath("/dashboard/plans");
   revalidatePath("/pricing");
   revalidateTag("plans", "max");
-  revalidateTag("directory", "max");
+  updateTag("directory");
 }
 
 export async function togglePlanAction(formData: FormData) {
@@ -522,7 +639,7 @@ export async function togglePlanAction(formData: FormData) {
   revalidatePath("/dashboard/plans");
   revalidatePath("/pricing");
   revalidateTag("plans", "max");
-  revalidateTag("directory", "max");
+  updateTag("directory");
 }
 
 export async function deletePlanAction(formData: FormData) {
@@ -591,15 +708,61 @@ export async function purgeAttachmentsNowAction() {
 
 /* ----------------------------- reviews ---------------------------- */
 
+async function refreshCraftsmanRating(craftsmanId: number) {
+  const [stats] = await db
+    .select({ average: sql<number>`coalesce(avg(${reviews.rating}), 0)`, total: count() })
+    .from(reviews)
+    .where(and(eq(reviews.craftsmanId, craftsmanId), eq(reviews.status, "published")));
+  await db
+    .update(craftsmen)
+    .set({
+      ratingTenths: Math.round(Number(stats?.average ?? 0) * 10),
+      reviewsCount: Number(stats?.total ?? 0),
+    })
+    .where(eq(craftsmen.id, craftsmanId));
+}
+
 export async function moderateReviewAction(formData: FormData) {
-  await requirePermission("reviews.moderate");
-  const status = str(formData, "status") || "published";
+  const { user, role } = await requirePermission("reviews.moderate");
+  const id = num(formData, "id");
+  const status = str(formData, "status");
+  if (!id || !["published", "hidden"].includes(status)) return;
+  const [review] = await db.select().from(reviews).where(eq(reviews.id, id)).limit(1);
+  if (!review) return;
+
   await db
     .update(reviews)
     .set({ status, reply: str(formData, "reply") })
-    .where(eq(reviews.id, num(formData, "id")));
+    .where(eq(reviews.id, id));
+  await refreshCraftsmanRating(review.craftsmanId);
+  await logAdminAction({ actorId: user.id, actorRole: role, action: `review.${status}`, targetType: "review", targetId: id });
   revalidatePath("/dashboard/reviews");
-  revalidateTag("reviews", "max");
+  revalidatePath("/craftsmen");
+  updateTag("reviews");
+  updateTag("directory");
+}
+
+export async function deleteReviewAction(formData: FormData) {
+  const { user, role } = await requirePermission("reviews.moderate");
+  const id = num(formData, "id");
+  if (!id) return;
+  const [review] = await db.select().from(reviews).where(eq(reviews.id, id)).limit(1);
+  if (!review) return;
+
+  await db.delete(reviews).where(eq(reviews.id, id));
+  await refreshCraftsmanRating(review.craftsmanId);
+  await logAdminAction({
+    actorId: user.id,
+    actorRole: role,
+    action: "review.delete",
+    targetType: "review",
+    targetId: id,
+    meta: { craftsmanId: review.craftsmanId },
+  });
+  revalidatePath("/dashboard/reviews");
+  revalidatePath("/craftsmen");
+  updateTag("reviews");
+  updateTag("directory");
 }
 
 export async function replyReviewAction(formData: FormData) {
@@ -609,33 +772,85 @@ export async function replyReviewAction(formData: FormData) {
     .set({ reply: str(formData, "reply") })
     .where(eq(reviews.id, num(formData, "id")));
   revalidatePath("/dashboard/reviews");
-  revalidateTag("reviews", "max");
+  updateTag("reviews");
 }
 
 /* --------------------------- admin: craftsmen & users ------------- */
 
 export async function adminCraftsmanAction(formData: FormData) {
-  await requirePermission("craftsmen.manage");
+  const { user, role: actorRole } = await requirePermission("craftsmen.manage");
   const id = num(formData, "id");
   const action = str(formData, "action");
-  const craftsman = await db.select().from(craftsmen).where(eq(craftsmen.id, id)).limit(1);
-  if (!craftsman[0]) return;
+  const [craftsman] = await db.select().from(craftsmen).where(eq(craftsmen.id, id)).limit(1);
+  if (!craftsman) return;
 
   if (action === "verify") {
-    await db.update(craftsmen).set({ verified: !craftsman[0].verified }).where(eq(craftsmen.id, id));
+    await db.update(craftsmen).set({ verified: !craftsman.verified }).where(eq(craftsmen.id, id));
+    await logAdminAction({ actorId: user.id, actorRole, action: "craftsman.verification.toggle", targetType: "craftsman", targetId: id });
   } else if (action === "feature") {
     await db
       .update(craftsmen)
-      .set({ featured: !craftsman[0].featured, featuredOrder: craftsman[0].featured ? 0 : 60 })
+      .set({ featured: !craftsman.featured, featuredOrder: craftsman.featured ? 0 : 60 })
       .where(eq(craftsmen.id, id));
+    await logAdminAction({ actorId: user.id, actorRole, action: "craftsman.feature.toggle", targetType: "craftsman", targetId: id });
   } else if (action === "status") {
-    const status = str(formData, "status") || "active";
+    const status = str(formData, "status");
+    if (!["active", "pending", "rejected", "suspended", "banned"].includes(status)) return;
     await db.update(craftsmen).set({ status }).where(eq(craftsmen.id, id));
-    if (craftsman[0].userId && (status === "banned" || status === "active")) {
-      await db.update(users).set({ status }).where(eq(users.id, craftsman[0].userId));
-      if (status === "banned") {
-        await db.delete(sessions).where(eq(sessions.userId, craftsman[0].userId));
+    if (craftsman.userId && status === "banned") {
+      await db.update(users).set({ status: "banned" }).where(eq(users.id, craftsman.userId));
+      await db.delete(sessions).where(eq(sessions.userId, craftsman.userId));
+    } else if (craftsman.userId && status === "active" && craftsman.status === "banned") {
+      await db.update(users).set({ status: "active" }).where(eq(users.id, craftsman.userId));
+    }
+
+    if (craftsman.status !== status && craftsman.userId) {
+      const messages: Record<string, { title: string; body: string }> = {
+        active: {
+          title: "تم تفعيل حسابك الحرفي",
+          body: "راجع المالك بيانات إنشاء الحساب وأصبح ملفك ظاهرًا للعملاء. هذا التفعيل ليس توثيقًا للهوية.",
+        },
+        pending: {
+          title: "عاد حسابك إلى قائمة المراجعة",
+          body: "ملفك غير ظاهر للعملاء حتى يكتمل فحص طلب التفعيل.",
+        },
+        rejected: {
+          title: "طلب تفعيل الحساب يحتاج إلى تعديل",
+          body: "لم يُعتمد الملف بعد. راجع بياناتك وتواصل مع الدعم لإعادة إرساله للمراجعة.",
+        },
+        suspended: {
+          title: "تم إيقاف ظهور ملفك مؤقتًا",
+          body: "يمكنك تسجيل الدخول ومراجعة ملفك، لكن لن يظهر للعملاء أثناء الإيقاف.",
+        },
+        banned: {
+          title: "تم إيقاف حسابك",
+          body: "تواصل مع إدارة المنصة إذا كنت تعتقد أن هذا القرار صدر بالخطأ.",
+        },
+      };
+      const notification = messages[status];
+      if (notification) {
+        await notifyUser(craftsman.userId, {
+          ...notification,
+          link: "/dashboard",
+          type: "status",
+        }).catch(() => undefined);
       }
+    }
+    await logAdminAction({
+      actorId: user.id,
+      actorRole,
+      action: status === "active" && craftsman.status === "pending" ? "craftsman.account.activate" : "craftsman.status.update",
+      targetType: "craftsman",
+      targetId: id,
+      meta: { previousStatus: craftsman.status, status },
+    });
+    if (actorRole !== "owner") {
+      await notifyPlatform({
+        title: "تم تحديث حالة حساب حرفي",
+        body: `${craftsman.name}: ${craftsman.status} → ${status}`,
+        link: "/dashboard/craftsmen",
+        type: "registration",
+      }).catch(() => undefined);
     }
   } else if (action === "plan") {
     const planId = num(formData, "planId", 0);
@@ -646,11 +861,13 @@ export async function adminCraftsmanAction(formData: FormData) {
         .set({ planId, status: "active", endsAt: new Date(Date.now() + 30 * 86_400_000) })
         .where(eq(subscriptions.craftsmanId, id));
     }
+    await logAdminAction({ actorId: user.id, actorRole, action: "craftsman.plan.update", targetType: "craftsman", targetId: id, meta: { planId } });
   }
 
   revalidatePath("/dashboard/craftsmen");
   revalidatePath("/dashboard/users");
-  revalidateTag("directory", "max");
+  revalidatePath("/dashboard");
+  updateTag("directory");
 }
 
 export async function adminUserAction(formData: FormData) {
@@ -669,7 +886,7 @@ export async function adminUserAction(formData: FormData) {
 
   revalidatePath("/dashboard/users");
   revalidatePath("/dashboard/craftsmen");
-  revalidateTag("directory", "max");
+  updateTag("directory");
 }
 
 /* --------------------------- admin: verifications ----------------- */
@@ -719,7 +936,7 @@ export async function reviewVerificationAction(formData: FormData) {
 
   revalidatePath("/dashboard/verifications");
   revalidatePath("/dashboard/craftsmen");
-  revalidateTag("directory", "max");
+  updateTag("directory");
 }
 
 /* --------------------------- admin: reports ----------------------- */
@@ -750,7 +967,7 @@ export async function adminReportAction(formData: FormData) {
       .update(reports)
       .set({ status: "resolved", adminNote: adminNote || "تم حظر الحساب المخالف." })
       .where(eq(reports.id, id));
-    revalidateTag("directory", "max");
+    updateTag("directory");
   } else {
     const status = str(formData, "status") || "resolved";
     await db.update(reports).set({ status, adminNote }).where(eq(reports.id, id));
@@ -947,5 +1164,5 @@ export async function changeSubscriptionAction(formData: FormData) {
 
   revalidatePath("/dashboard/subscription");
   revalidatePath("/dashboard");
-  revalidateTag("directory", "max");
+  updateTag("directory");
 }

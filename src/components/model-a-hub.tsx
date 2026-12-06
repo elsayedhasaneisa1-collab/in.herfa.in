@@ -150,7 +150,7 @@ const MODEL_A_24_FEATURES: FeatureItem[] = [
     icon: "image",
     tone: "clay",
     category: "trust",
-    href: "/craftsmen/amir-fathy",
+    href: "/craftsmen",
     badge: "سلايدر تفاعلي",
   },
   {
@@ -160,7 +160,7 @@ const MODEL_A_24_FEATURES: FeatureItem[] = [
     icon: "shield",
     tone: "gold",
     category: "trust",
-    href: "/track?code=HRF-1042&phone=01022334455",
+    href: "/track",
     badge: "وثيقة PNG",
   },
   {
@@ -170,7 +170,7 @@ const MODEL_A_24_FEATURES: FeatureItem[] = [
     icon: "idcard",
     tone: "teal",
     category: "trust",
-    href: "/craftsmen/amir-fathy",
+    href: "/craftsmen",
     badge: "QR + PNG",
   },
   {
@@ -180,7 +180,7 @@ const MODEL_A_24_FEATURES: FeatureItem[] = [
     icon: "check",
     tone: "olive",
     category: "trust",
-    href: "/craftsmen/amir-fathy",
+    href: "/craftsmen",
     badge: "4 مستويات ثقة",
   },
   {
@@ -190,7 +190,7 @@ const MODEL_A_24_FEATURES: FeatureItem[] = [
     icon: "phone",
     tone: "clay",
     category: "trust",
-    href: "/craftsmen/amir-fathy",
+    href: "/craftsmen",
     badge: "تحويل فوري",
   },
   {
@@ -242,7 +242,7 @@ const MODEL_A_24_FEATURES: FeatureItem[] = [
     icon: "chat",
     tone: "teal",
     category: "market",
-    href: "/track?code=HRF-1042&phone=01022334455",
+    href: "/track",
     badge: "تتبع تفاعلي",
   },
   {

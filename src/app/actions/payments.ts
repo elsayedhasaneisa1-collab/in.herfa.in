@@ -30,7 +30,7 @@ import {
   savePaymentMethod,
   submitPayment,
 } from "@/lib/payments";
-import { sanitizeGrantedPermissions } from "@/lib/permissions";
+import { MODERATOR_DEFAULT_PERMISSIONS, sanitizeGrantedPermissions } from "@/lib/permissions";
 
 export type ActionState = { error?: string; success?: string; pendingId?: number };
 
@@ -301,10 +301,12 @@ export async function saveAdminAction(formData: FormData) {
   const name = str(formData, "name");
   const role = str(formData, "role") === "moderator" ? "moderator" : "admin";
   const password = String(formData.get("password") ?? "");
-  const permissions = sanitizeGrantedPermissions(
+  const submittedPermissions = sanitizeGrantedPermissions(
     role,
     formData.getAll("permissions").map((p) => String(p)),
   );
+  const permissions =
+    submittedPermissions.length || role !== "moderator" ? submittedPermissions : MODERATOR_DEFAULT_PERMISSIONS;
 
   if (!name || !isValidEmail(email)) return;
 

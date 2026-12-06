@@ -15,6 +15,7 @@ import {
   deleteGalleryItemAction,
   deleteLocationAction,
   deletePlanAction,
+  deleteReviewAction,
   deleteServiceAction,
   deleteSpecialtyAction,
   moderateReviewAction,
@@ -70,7 +71,7 @@ import {
   getStaff,
 } from "@/lib/data";
 import { AD_PLACEMENTS, PLAN_CATEGORIES, REQUEST_STATUS_MAP, WEEK_DAYS } from "@/lib/design";
-import { PERMISSION_GROUPS, ROLES, normalizeRole, type PermissionKey } from "@/lib/permissions";
+import { OWNER_ONLY_KEYS, PERMISSION_GROUPS, ROLES, normalizeRole, type PermissionKey } from "@/lib/permissions";
 import { canAccess } from "@/lib/guard";
 import { AdminsSection } from "@/components/dashboard/admins-section";
 import { PaymentMethodsSection } from "@/components/dashboard/payment-methods-section";
@@ -78,6 +79,14 @@ import { PaymentsSection } from "@/components/dashboard/payments-section";
 import { SecuritySection } from "@/components/dashboard/security-section";
 import { getSettings } from "@/lib/settings";
 import { formatDate, timeAgo } from "@/lib/utils";
+
+const TEAM_ROLES = ROLES.filter((role) => ["editor", "sales", "viewer"].includes(role.key));
+const CRAFTSMAN_STATUS_LABELS: Record<string, string> = {
+  pending: "بانتظار التفعيل",
+  rejected: "مرفوض",
+  suspended: "موقوف",
+  banned: "محظور",
+};
 
 export default async function DashboardSectionPage({
   params,
@@ -858,7 +867,7 @@ async function LeadsSection() {
 async function ReviewsSection() {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
-  const isAdmin = normalizeRole(user.role) === "owner" || normalizeRole(user.role) === "admin";
+  const isAdmin = (await canAccess("reviews.moderate")).allowed;
 
   if (isAdmin) {
     const rows = await getPendingReviews();
@@ -866,7 +875,7 @@ async function ReviewsSection() {
       <div className="space-y-6">
         <div>
           <h1 className="text-3xl">مراجعة التقييمات</h1>
-          <p className="mt-2 text-ink-2">انشر أو أخفي التقييمات على المنصة كلها.</p>
+          <p className="mt-2 text-ink-2">انشر أو أخفِ أي تقييم، واحذف نهائيًا التقييمات المسيئة — المتوسط يُعاد حسابه تلقائيًا.</p>
         </div>
         <div className="space-y-4">
           {rows.map((row) => (
@@ -883,7 +892,7 @@ async function ReviewsSection() {
                     على {row.craftsmanName} • {row.review.status === "published" ? "منشور" : "مخفي"}
                   </p>
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <span className="flex items-center gap-0.5">
                     {Array.from({ length: row.review.rating }).map((_, i) => (
                       <Icon key={i} name="star" className="size-4 text-gold" filled />
@@ -907,6 +916,16 @@ async function ReviewsSection() {
                       className="rounded-lg border border-clay/40 bg-clay/10 px-3 py-1.5 text-[11px] font-semibold text-clay"
                     >
                       إخفاء
+                    </button>
+                  </form>
+                  <form action={deleteReviewAction}>
+                    <input type="hidden" name="id" value={row.review.id} />
+                    <button
+                      type="submit"
+                      className="inline-flex items-center gap-1 rounded-lg border border-clay bg-clay px-3 py-1.5 text-[11px] font-semibold text-white"
+                    >
+                      <Icon name="trash" className="size-3.5" />
+                      حذف نهائي
                     </button>
                   </form>
                 </div>
@@ -971,6 +990,15 @@ async function TeamSection() {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
   const members = await getStaff(user.id);
+  const teamAccess = await canAccess("team.view");
+  const myPermissions = teamAccess.access?.permissions ?? new Set<PermissionKey>();
+  const isPlatformOwner = teamAccess.access?.role === "owner";
+  const teamGroups = PERMISSION_GROUPS.map((group) => ({
+    ...group,
+    items: group.items.filter(
+      (item) => !OWNER_ONLY_KEYS.includes(item.key) && (isPlatformOwner || myPermissions.has(item.key)),
+    ),
+  })).filter((group) => group.items.length > 0);
 
   return (
     <div className="space-y-6">
@@ -1001,7 +1029,7 @@ async function TeamSection() {
                     member.status === "active" ? "border-olive/40 text-olive" : "border-clay/40 text-clay"
                   }`}
                 >
-                  {member.status === "active" ? "نشط" : "موقوف"}
+                  {member.status === "active" ? "نشط" : member.status === "invited" ? "دعوة بانتظار تسجيل العضو" : "موقوف"}
                 </span>
               </div>
             </div>
@@ -1020,7 +1048,7 @@ async function TeamSection() {
                 <input type="hidden" name="id" value={member.id} />
                 <div className="flex flex-wrap gap-3">
                   <select name="role" defaultValue={member.role} className="input sm:w-48">
-                    {ROLES.map((role) => (
+                    {TEAM_ROLES.map((role) => (
                       <option key={role.key} value={role.key}>
                         {role.label}
                       </option>
@@ -1032,7 +1060,7 @@ async function TeamSection() {
                   </select>
                 </div>
 
-                {PERMISSION_GROUPS.map((group) => (
+                {teamGroups.map((group) => (
                   <div key={group.group}>
                     <p className="mb-2 text-xs font-bold text-ink-3">{group.group}</p>
                     <div className="grid gap-2 sm:grid-cols-2">
@@ -1087,7 +1115,7 @@ async function TeamSection() {
           </div>
           <div>
             <label className="label" htmlFor="s-email">
-              الإيميل (هيكون حسابه)
+              الإيميل (يسجّل به العضو حسابه وكلمة سره من صفحة «حساب جديد»)
             </label>
             <input id="s-email" name="email" type="email" className="input" dir="ltr" required />
           </div>
@@ -1102,7 +1130,7 @@ async function TeamSection() {
               الدور
             </label>
             <select id="s-role" name="role" defaultValue="viewer" className="input">
-              {ROLES.map((role) => (
+              {TEAM_ROLES.map((role) => (
                 <option key={role.key} value={role.key}>
                   {role.label} — {role.hint}
                 </option>
@@ -1114,7 +1142,7 @@ async function TeamSection() {
         <div>
           <p className="label">الصلاحيات (لو ما اخترتش، هتاخد صلاحيات الدور)</p>
           <div className="grid gap-2 sm:grid-cols-2">
-            {PERMISSION_GROUPS.flatMap((group) => group.items).map((item) => (
+            {teamGroups.flatMap((group) => group.items).map((item) => (
               <label key={item.key} className="flex items-start gap-2 text-sm">
                 <input type="checkbox" name="permissions" value={item.key} className="mt-1 size-4 accent-clay" />
                 <span>
@@ -1381,14 +1409,17 @@ async function PlansSection() {
 /* ----------------------------- craftsmen (admin) ----------------------------- */
 
 async function CraftsmenSection() {
-  const rows = await getAdminCraftsmen();
+  const rows = (await getAdminCraftsmen()).sort(
+    (a, b) => Number(b.status === "pending") - Number(a.status === "pending"),
+  );
+  const pendingTotal = rows.filter((row) => row.status === "pending").length;
   const plans = await getPlans(false);
 
   return (
     <div className="space-y-6">
       <div>
         <h1 className="text-3xl">إدارة الحرفيين والشركات</h1>
-        <p className="mt-2 text-ink-2">وثّق الحسابات، ميّز الظهور في النتائج، حظر المخالفين، وحدد باقة كل حساب.</p>
+        <p className="mt-2 text-ink-2">{pendingTotal} حساب بانتظار التفعيل. تفعيل الحساب يُظهر الملف للعملاء فقط وليس توثيقًا للهوية — التوثيق له قسم مستقل.</p>
       </div>
 
       <div className="card overflow-hidden">
@@ -1417,17 +1448,32 @@ async function CraftsmenSection() {
                       <span className="chip text-[10px]">شركة</span>
                     ) : null}
                     {craftsman.status !== "active" ? (
-                      <span className="chip border-clay/40 bg-clay/10 text-[10px] text-clay">{craftsman.status}</span>
+                      <span className="chip border-clay/40 bg-clay/10 text-[10px] text-clay">{CRAFTSMAN_STATUS_LABELS[craftsman.status] ?? craftsman.status}</span>
                     ) : null}
                   </p>
                   <p className="text-xs text-ink-3">
-                    {craftsman.craft} • {craftsman.city} • {craftsman.planName} •{" "}
+                    {craftsman.craft} • {craftsman.city} • <span dir="ltr">{craftsman.phone}</span> • {craftsman.planName} •{" "}
                     {(craftsman.ratingTenths / 10).toFixed(1)} ★
                   </p>
                 </div>
               </div>
 
               <div className="flex flex-wrap items-center gap-2">
+                {craftsman.status === "pending" || craftsman.status === "rejected" ? (
+                  <form action={adminCraftsmanAction} className="flex flex-wrap gap-2">
+                    <input type="hidden" name="id" value={craftsman.id} />
+                    <input type="hidden" name="action" value="status" />
+                    <button type="submit" name="status" value="active" className="btn btn-primary px-3 py-2 text-xs">
+                      <Icon name="check" className="size-4" strokeWidth={2.4} />
+                      تفعيل الحساب
+                    </button>
+                    {craftsman.status === "pending" ? (
+                      <button type="submit" name="status" value="rejected" className="btn btn-ghost px-3 py-2 text-xs text-clay">
+                        رفض الطلب
+                      </button>
+                    ) : null}
+                  </form>
+                ) : null}
                 <form action={adminCraftsmanAction}>
                   <input type="hidden" name="id" value={craftsman.id} />
                   <input type="hidden" name="action" value="verify" />
@@ -1456,6 +1502,7 @@ async function CraftsmenSection() {
                   options={[
                     { value: "active", label: "نشط" },
                     { value: "pending", label: "بانتظار" },
+                    { value: "rejected", label: "مرفوض" },
                     { value: "suspended", label: "موقوف" },
                     { value: "banned", label: "محظور" },
                   ]}

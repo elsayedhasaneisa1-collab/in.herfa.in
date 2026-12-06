@@ -371,14 +371,14 @@ export function Logo({
   }
 
   return (
-    <span className={`inline-flex items-center ${className ?? ""}`}>
+    <span className={`inline-flex shrink-0 items-center ${className ?? ""}`}>
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
         src="/brand/logo.png"
         alt={label}
         width={465}
         height={164}
-        className="logo-light-only h-10 w-auto select-none"
+        className="logo-light-only h-8 w-auto max-w-none select-none sm:h-10"
         draggable={false}
       />
       {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -387,7 +387,7 @@ export function Logo({
         alt={label}
         width={465}
         height={164}
-        className="logo-dark-only h-10 w-auto select-none"
+        className="logo-dark-only h-8 w-auto max-w-none select-none sm:h-10"
         draggable={false}
       />
     </span>

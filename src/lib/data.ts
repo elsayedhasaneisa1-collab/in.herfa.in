@@ -264,7 +264,7 @@ export async function getCraftsmanBySlug(slug: string) {
     .where(eq(craftsmen.slug, slug))
     .limit(1);
   const row = rows[0];
-  if (!row || row.craftsman.status === "banned" || row.craftsman.status === "suspended") return null;
+  if (!row || row.craftsman.status !== "active") return null;
   return publicize(withPlan({ ...row.craftsman, plan: row.plan }));
 }
 
@@ -679,6 +679,10 @@ export async function getAdminRequests() {
 
 export async function getAdminOverviewStats() {
   const [cCount] = await db.select({ value: count() }).from(craftsmen);
+  const [pendingCount] = await db
+    .select({ value: count() })
+    .from(craftsmen)
+    .where(eq(craftsmen.status, "pending"));
   const [uCount] = await db.select({ value: count() }).from(users).where(eq(users.role, "customer"));
   const [reqCount] = await db.select({ value: count() }).from(serviceRequests);
   const [leadCount] = await db.select({ value: count() }).from(leads);
@@ -696,6 +700,7 @@ export async function getAdminOverviewStats() {
 
   return {
     craftsmen: Number(cCount?.value ?? 0),
+    pendingCraftsmen: Number(pendingCount?.value ?? 0),
     customers: Number(uCount?.value ?? 0),
     requests: Number(reqCount?.value ?? 0),
     leads: Number(leadCount?.value ?? 0),

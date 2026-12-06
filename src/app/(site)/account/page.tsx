@@ -89,7 +89,7 @@ export default async function CustomerAccountPage() {
             const acceptedQuote = req.quotes.find((q) => q.quote.id === req.acceptedQuoteId);
 
             return (
-              <div key={req.id} className="card p-6">
+              <div id={`request-${req.id}`} key={req.id} className="card p-6">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="chip font-bold" dir="ltr">
                     {req.trackingCode}
@@ -206,6 +206,8 @@ export default async function CustomerAccountPage() {
                     craftsmanId={acceptedQuote.quote.craftsmanId}
                     craftsmanName={acceptedQuote.craftsmanName}
                     defaultName={user.name}
+                    canReview={user.role === "customer"}
+                    returnTo={`/account#request-${req.id}`}
                   />
                 ) : null}
               </div>

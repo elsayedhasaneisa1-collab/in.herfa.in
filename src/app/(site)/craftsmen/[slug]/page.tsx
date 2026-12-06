@@ -25,8 +25,18 @@ import { achievementsFor } from "@/lib/data";
 import { contrastText } from "@/lib/security";
 import { getSiteUrl } from "@/lib/site-url";
 import { formatDate, phoneLink, whatsappLink } from "@/lib/utils";
+import { getCurrentUser } from "@/lib/auth";
 
 type Params = Promise<{ slug: string }>;
+
+/** Arabic slugs can arrive percent-encoded. */
+function decodeSlug(value: string) {
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    return value;
+  }
+}
 
 function extractYoutubeEmbed(url: string): string | null {
   try {
@@ -46,13 +56,17 @@ function extractYoutubeEmbed(url: string): string | null {
 }
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
-  const { slug } = await params;
+  const slug = decodeSlug((await params).slug);
   const craftsman = await cachedCraftsman(slug);
   if (!craftsman) return { title: "الحرفي غير موجود" };
   return {
     title: `${craftsman.name} — ${craftsman.craft} في ${craftsman.city}`,
     description: craftsman.bio,
+    alternates: { canonical: `/craftsmen/${slug}` },
     openGraph: {
+      type: "profile",
+      locale: "ar_EG",
+      url: `/craftsmen/${slug}`,
       title: `${craftsman.name} — ${craftsman.craft} في ${craftsman.city}`,
       description: craftsman.bio,
       images: [{ url: `/api/og/${slug}`, width: 1200, height: 630, alt: craftsman.name }],
@@ -67,17 +81,18 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 }
 
 export default async function CraftsmanPage({ params }: { params: Params }) {
-  const { slug } = await params;
+  const slug = decodeSlug((await params).slug);
   const craftsman = await cachedCraftsman(slug);
   if (!craftsman) notFound();
 
-  const [services, gallery, reviews, design, sameCraft, siteUrl] = await Promise.all([
+  const [services, gallery, reviews, design, sameCraft, siteUrl, user] = await Promise.all([
     cachedServices(craftsman.id),
     cachedGallery(craftsman.id),
     cachedReviews(craftsman.id),
     cachedCardDesign(craftsman.id),
     cachedDirectory({ craft: craftsman.craft, limit: 4, sort: "top" }),
     getSiteUrl(),
+    getCurrentUser(),
   ]);
   const others = sameCraft.filter((c) => c.id !== craftsman.id).slice(0, 3);
 
@@ -568,7 +583,7 @@ export default async function CraftsmanPage({ params }: { params: Params }) {
           ) : null}
 
           {/* Reviews */}
-          <div>
+          <div id="reviews" className="scroll-mt-24">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <h2 className="text-2xl">آراء وتقييمات العملاء</h2>
               <span className="text-sm text-ink-3">{reviews.length} تقييم</span>
@@ -617,7 +632,13 @@ export default async function CraftsmanPage({ params }: { params: Params }) {
             <div className="card mt-6 p-6">
               <h3 className="text-xl">اشتغلت مع {craftsman.name}؟ أضف تقييمك</h3>
               <div className="mt-4">
-                <ReviewForm craftsmanId={craftsman.id} />
+                <ReviewForm
+                  craftsmanId={craftsman.id}
+                  canReview={user?.role === "customer"}
+                  loggedIn={Boolean(user)}
+                  authorName={user?.name ?? ""}
+                  returnTo={`/craftsmen/${craftsman.slug}#reviews`}
+                />
               </div>
             </div>
 

@@ -58,6 +58,7 @@ export default async function DashboardPage({
   if (isAdmin) {
     const stats = await getAdminOverviewStats();
     const cards = [
+      { icon: "clock", label: "حسابات بانتظار التفعيل", value: stats.pendingCraftsmen, href: "/dashboard/craftsmen" },
       { icon: "tools", label: "حرفيون وشركات", value: stats.craftsmen, href: "/dashboard/craftsmen" },
       { icon: "users", label: "عملاء مسجّلون", value: stats.customers, href: "/dashboard/users" },
       { icon: "briefcase", label: "طلبات السوق", value: stats.requests, href: "/dashboard/requests" },

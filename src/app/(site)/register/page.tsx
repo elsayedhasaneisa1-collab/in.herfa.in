@@ -91,7 +91,7 @@ export default function CustomerRegisterPage() {
                 name="password"
                 type="password"
                 className="input"
-                placeholder="6 حروف على الأقل"
+                placeholder="8 أحرف على الأقل (حروف وأرقام)"
                 dir="ltr"
                 required
               />

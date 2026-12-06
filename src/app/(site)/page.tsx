@@ -4,7 +4,7 @@ import { AdBanner } from "@/components/ad-banner";
 import { LocateButton } from "@/components/locate-button";
 import { BusinessCard, DEFAULT_CARD_STYLE } from "@/components/business-card";
 import { CardDownload } from "@/components/card-download";
-import { CraftsmanCard, Stars } from "@/components/craftsman-card";
+import { CraftsmanCard } from "@/components/craftsman-card";
 import { Icon, IconBadge } from "@/components/icons";
 import { ModelAFeaturesHub } from "@/components/model-a-hub";
 import { PlanCard } from "@/components/plan-card";
@@ -72,7 +72,9 @@ export default async function HomePage() {
           <div>
             <span className="sticker" style={{ transform: "rotate(-2deg)" }}>
               <Icon name="shield" className="size-4 text-clay" />
-              {stats.craftsmen}+ حرفي وشركة صيانة موثّقين في {stats.cities} محافظة
+              {stats.craftsmen > 0
+                ? `${stats.craftsmen} حرفي وشركة صيانة في ${stats.cities} محافظة`
+                : "دليل وسوق الحرفيين في مصر"}
             </span>
 
             <h1 className="mt-6 text-[2.6rem] leading-[1.15] sm:text-6xl lg:text-[4.1rem]">
@@ -104,9 +106,9 @@ export default async function HomePage() {
 
             <div className="mt-10 grid max-w-lg grid-cols-3 gap-4 border-t border-ink/10 pt-6">
               {[
-                { value: `${stats.craftsmen}+`, label: "حرفي ومؤسسة" },
-                { value: `${stats.services}+`, label: "خدمة بأسعار واضحة" },
-                { value: `${stats.rating || 4.8}★`, label: "متوسط التقييم" },
+                { value: `${stats.craftsmen}`, label: "حرفي ومؤسسة" },
+                { value: `${stats.services}`, label: "خدمة بأسعار واضحة" },
+                { value: stats.rating ? `${stats.rating}★` : "—", label: "متوسط التقييم" },
               ].map((stat) => (
                 <div key={stat.label}>
                   <p className="stat-num text-3xl">{stat.value}</p>
@@ -162,18 +164,6 @@ export default async function HomePage() {
                   />
                 </div>
               ) : null}
-
-              <div className="absolute -top-5 -right-3 rotate-6 rounded-2xl border-2 border-ink bg-sand px-4 py-3 shadow-soft">
-                <div className="flex items-center gap-2">
-                  <Icon name="shield" className="size-5 text-clay" />
-                  <span className="text-sm font-bold">موثّق</span>
-                </div>
-              </div>
-
-              <div className="absolute -top-2 left-2 hidden animate-float rounded-full border border-ink/15 bg-[#fffdf8] px-3 py-2 text-xs font-semibold shadow-soft sm:block">
-                <Stars tenths={48} />
-                <span className="ms-2 text-ink-3">تقييمات موثّقة</span>
-              </div>
             </div>
           </div>
         </div>

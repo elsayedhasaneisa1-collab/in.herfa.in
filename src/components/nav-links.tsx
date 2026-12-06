@@ -16,7 +16,7 @@ const NAV = [
 export function NavLinks() {
   const pathname = usePathname();
   return (
-    <nav className="hidden items-center gap-5 lg:flex" aria-label="التنقل الرئيسي">
+    <nav className="hidden items-center gap-4 xl:flex 2xl:gap-5" aria-label="التنقل الرئيسي">
       {NAV.map((item) => {
         const active = item.href === "/" ? pathname === "/" : pathname.startsWith(item.href);
         return (

@@ -1,21 +1,62 @@
-/* Generates the full PNG brand identity for حِرفتي using node-canvas (Pango
-   shapes Arabic correctly). Run: node scripts/generate-brand.mjs */
-import { createCanvas, registerFont, loadImage } from "canvas";
+/* يولّد كل أصول الهوية (الأيقونات + اللوجو + صورة Open Graph) من ملفّي الشعار.
+ *
+ * 1) ضع ملفاتك الأصلية هنا بنفس الأسماء (PNG مربع، يفضّل 1024px أو أكبر):
+ *      public/brand/source/app-icon.png   ← أيقونة التطبيق (البيت والمفتاح والشاكوش)
+ *      public/brand/source/emblem.png     ← شعار الحرفيين والمصافحة
+ * 2) شغّل:  node scripts/generate-brand.mjs
+ *
+ * الناتج في public/brand: favicon-32, icon-192, icon-512, icon-maskable-512,
+ * apple-touch-icon, logo, logo-light, emblem, og-image.
+ */
+import sharp from "sharp";
+import { createCanvas, loadImage, registerFont } from "canvas";
 import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
-registerFont(path.resolve("scripts/fonts/ReemKufi.ttf"), { family: "ReemKufi" });
-registerFont(path.resolve("scripts/fonts/Tajawal-Bold.ttf"), { family: "TajawalBold" });
-
+const SRC = "public/brand/source";
+const OUT = "public/brand";
+const RED = "#d3121b";
+const RED_DARK = "#8f0408";
 const INK = "#17140f";
 const SAND = "#f7f2e8";
-const CLAY = "#c8553d";
-const CLAY2 = "#e0714c";
-const GOLD = "#d99b3f";
-const OUT = "public/brand";
-mkdirSync(OUT, { recursive: true });
-
 const WORD = "حِرفتي";
+
+mkdirSync(OUT, { recursive: true });
+registerFont(path.resolve("public/fonts/ReemKufi.ttf"), { family: "ReemKufi" });
+registerFont(path.resolve("public/fonts/Tajawal-Bold.ttf"), { family: "TajawalBold" });
+
+/** Flatten on white and remove the empty margin/shadow around the artwork. */
+async function trimmed(file) {
+  const flat = sharp(path.join(SRC, file)).flatten({ background: "#ffffff" });
+  try {
+    return await flat.clone().trim({ threshold: 28 }).png().toBuffer();
+  } catch {
+    return flat.png().toBuffer();
+  }
+}
+
+const iconArt = await trimmed("app-icon.png");
+const emblemArt = await trimmed("emblem.png");
+
+async function square(size) {
+  return sharp(iconArt)
+    .resize(size, size, { fit: "contain", background: "#ffffff" })
+    .png()
+    .toBuffer();
+}
+
+/** White rounded tile — used for favicons, PWA icons and the header logo. */
+async function tile(size) {
+  const radius = Math.round(size * 0.22);
+  const mask = Buffer.from(
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}"><rect width="${size}" height="${size}" rx="${radius}" ry="${radius}"/></svg>`,
+  );
+  return sharp(await square(size))
+    .ensureAlpha()
+    .composite([{ input: mask, blend: "dest-in" }])
+    .png()
+    .toBuffer();
+}
 
 function roundRect(ctx, x, y, w, h, r) {
   ctx.beginPath();
@@ -27,242 +68,163 @@ function roundRect(ctx, x, y, w, h, r) {
   ctx.closePath();
 }
 
-/* Crossed hammer + wrench mark on the 24-unit grid (mirrors brand-canvas.ts). */
-function drawTools(ctx, x, y, size, stroke, lineWidth) {
-  const u = size / 24;
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.strokeStyle = stroke;
-  ctx.fillStyle = stroke;
-  ctx.lineWidth = lineWidth * u;
-  ctx.lineCap = "round";
-  ctx.lineJoin = "round";
-
-  // wrench: open jaw (top-left), shaft, box end (bottom-right)
-  ctx.beginPath();
-  ctx.arc(6.6 * u, 6.6 * u, 2.7 * u, Math.PI * 0.78, Math.PI * 2.22);
-  ctx.stroke();
-  ctx.beginPath();
-  ctx.moveTo(8.6 * u, 8.6 * u);
-  ctx.lineTo(15.6 * u, 15.6 * u);
-  ctx.stroke();
-  ctx.beginPath();
-  ctx.arc(16.8 * u, 16.8 * u, 2.1 * u, 0, Math.PI * 2);
-  ctx.stroke();
-
-  // hammer: shaft + solid head
-  ctx.beginPath();
-  ctx.moveTo(6.2 * u, 18.6 * u);
-  ctx.lineTo(12.4 * u, 12.4 * u);
-  ctx.stroke();
-  ctx.save();
-  ctx.translate(15.1 * u, 8.6 * u);
-  ctx.rotate(-Math.PI / 4);
-  const hw = 4.15 * u;
-  const hh = 2.15 * u;
-  ctx.beginPath();
-  ctx.moveTo(-hw + 1.1 * u, -hh);
-  ctx.arcTo(-hw, -hh, -hw, -hh + 1.1 * u, 1.1 * u);
-  ctx.lineTo(-hw, hh - 1.1 * u);
-  ctx.arcTo(-hw, hh, -hw + 1.1 * u, hh, 1.1 * u);
-  ctx.lineTo(hw - 1.1 * u, hh);
-  ctx.arcTo(hw, hh, hw, hh - 1.1 * u, 1.1 * u);
-  ctx.lineTo(hw, -hh + 1.1 * u);
-  ctx.arcTo(hw, -hh, hw - 1.1 * u, -hh, 1.1 * u);
-  ctx.closePath();
-  ctx.fill();
-  ctx.restore();
-  ctx.restore();
+function fitFont(ctx, text, family, startPx, minPx, maxWidth) {
+  let px = startPx;
+  ctx.font = `700 ${px}px "${family}"`;
+  while (px > minPx && ctx.measureText(text).width > maxWidth) {
+    px -= 2;
+    ctx.font = `700 ${px}px "${family}"`;
+  }
+  return px;
 }
 
-function mixHex(a, b, t) {
-  const parse = (h) => {
-    const c = h.replace("#", "");
-    return [0, 2, 4].map((i) => parseInt(c.slice(i, i + 2), 16));
-  };
-  const [r1, g1, b1] = parse(a);
-  const [r2, g2, b2] = parse(b);
-  const mix = (x, y) => Math.round(x + (y - x) * t).toString(16).padStart(2, "0");
-  return `#${mix(r1, r2)}${mix(g1, g2)}${mix(b1, b2)}`;
-}
-
-function drawMark(ctx, x, y, size, { bg = CLAY, glyph = SAND, dot = GOLD } = {}) {
-  const grad = ctx.createLinearGradient(x, y, x + size, y + size);
-  grad.addColorStop(0, bg);
-  grad.addColorStop(1, mixHex(bg, "#000000", 0.22));
-  roundRect(ctx, x, y, size, size, size * 0.24);
-  ctx.fillStyle = grad;
-  ctx.fill();
-  ctx.strokeStyle = "rgba(255,255,255,0.16)";
-  ctx.lineWidth = Math.max(1, size * 0.012);
-  roundRect(ctx, x + size * 0.03, y + size * 0.03, size * 0.94, size * 0.94, size * 0.21);
-  ctx.stroke();
-  drawTools(ctx, x + size * 0.18, y + size * 0.18, size * 0.64, glyph, 2.15);
-  ctx.beginPath();
-  ctx.arc(x + size * 0.845, y + size * 0.845, size * 0.042, 0, Math.PI * 2);
-  ctx.fillStyle = dot;
-  ctx.fill();
-}
-
-function measureWord(px, family = "ReemKufi", weight = 700) {
-  const c = createCanvas(10, 10);
-  const ctx = c.getContext("2d");
-  ctx.font = `${weight} ${px}px "${family}"`;
-  return ctx.measureText(WORD).width;
-}
-
-/* One single PNG containing mark + wordmark (RTL: mark on the right). */
-function makeLogo(file, { height = 132, wordColor = INK, markBg = CLAY, markGlyph = SAND, dotColor = GOLD } = {}) {
-  const mark = height;
-  const px = Math.round(height * 0.82);
-  const gap = Math.round(height * 0.22);
-  const wordW = Math.ceil(measureWord(px)) + Math.round(height * 0.1);
-  const pad = Math.round(height * 0.12);
-  const width = mark + gap + wordW + pad * 2;
-  const canvas = createCanvas(width, height + pad * 2);
-  const ctx = canvas.getContext("2d");
-  const y = pad;
-  drawMark(ctx, width - pad - mark, y, mark, { bg: markBg, glyph: markGlyph, dot: dotColor });
-  ctx.font = `700 ${px}px "ReemKufi"`;
-  ctx.fillStyle = wordColor;
-  ctx.textAlign = "right";
-  ctx.textBaseline = "middle";
-  ctx.direction = "rtl";
-  ctx.fillText(WORD, width - pad - mark - gap, y + mark * 0.54);
-  writeFileSync(path.join(OUT, file), canvas.toBuffer("image/png"));
-  console.log(file, width, height + pad * 2);
-}
-
-function makeIcon(file, size, { maskable = false } = {}) {
-  const canvas = createCanvas(size, size);
-  const ctx = canvas.getContext("2d");
-
-  // full-bleed clay gradient (works with iOS/Android masking)
-  const bg = ctx.createLinearGradient(0, 0, size, size);
-  bg.addColorStop(0, "#d9644a");
-  bg.addColorStop(0.55, CLAY);
-  bg.addColorStop(1, "#9c3b29");
-  ctx.fillStyle = bg;
-  ctx.fillRect(0, 0, size, size);
-
-  // soft top glow + bottom shade for depth
-  const glow = ctx.createRadialGradient(size * 0.26, size * 0.18, 0, size * 0.26, size * 0.18, size * 0.85);
-  glow.addColorStop(0, "rgba(255,241,230,0.30)");
-  glow.addColorStop(1, "rgba(255,241,230,0)");
-  ctx.fillStyle = glow;
-  ctx.fillRect(0, 0, size, size);
-
-  const glyph = maskable ? size * 0.52 : size * 0.66;
-  const off = (size - glyph) / 2;
-  drawTools(ctx, off, off, glyph, SAND, 2.35);
-
-  // gold rivet keeps the family consistent with the in-app mark
-  ctx.beginPath();
-  ctx.arc(size * 0.8, size * 0.8, size * 0.034, 0, Math.PI * 2);
-  ctx.fillStyle = GOLD;
-  ctx.fill();
-
-  writeFileSync(path.join(OUT, file), canvas.toBuffer("image/png"));
-  console.log(file, size);
-}
-
-async function makeOg() {
-  const W = 1200, H = 630;
+async function logo(file, color) {
+  const W = 930;
+  const H = 328;
   const canvas = createCanvas(W, H);
   const ctx = canvas.getContext("2d");
-  ctx.fillStyle = SAND;
-  ctx.fillRect(0, 0, W, H);
-  // dotted texture
-  ctx.fillStyle = "rgba(23,20,15,0.10)";
-  for (let y = 20; y < H; y += 26)
-    for (let x = 20; x < W; x += 26) {
-      ctx.beginPath();
-      ctx.arc(x, y, 1.6, 0, Math.PI * 2);
-      ctx.fill();
-    }
-  // photo panel (left)
-  const img = await loadImage(path.resolve("public/images/gallery/work-6.jpg"));
-  const pw = 470, ph = H - 120, px0 = 60, py0 = 60;
-  ctx.save();
-  roundRect(ctx, px0, py0, pw, ph, 36);
-  ctx.clip();
-  const scale = Math.max(pw / img.width, ph / img.height);
-  ctx.drawImage(img, px0 + (pw - img.width * scale) / 2, py0 + (ph - img.height * scale) / 2, img.width * scale, img.height * scale);
-  const grad = ctx.createLinearGradient(0, py0 + ph * 0.45, 0, py0 + ph);
-  grad.addColorStop(0, "rgba(23,20,15,0)");
-  grad.addColorStop(1, "rgba(23,20,15,0.85)");
-  ctx.fillStyle = grad;
-  ctx.fillRect(px0, py0, pw, ph);
-  ctx.restore();
-  ctx.strokeStyle = INK;
-  ctx.lineWidth = 4;
-  roundRect(ctx, px0, py0, pw, ph, 36);
+  const size = 272;
+  const x = W - size - 10;
+  const y = (H - size) / 2;
+  ctx.drawImage(await loadImage(await tile(size)), x, y, size, size);
+  ctx.strokeStyle = "rgba(23,20,15,0.12)";
+  ctx.lineWidth = 3;
+  roundRect(ctx, x, y, size, size, size * 0.22);
   ctx.stroke();
-  ctx.direction = "rtl";
+
+  const right = x - 40;
+  fitFont(ctx, WORD, "ReemKufi", 200, 90, right - 12);
+  ctx.fillStyle = color;
   ctx.textAlign = "right";
-  ctx.fillStyle = SAND;
-  ctx.font = `700 26px "ReemKufi"`;
-  ctx.fillText("موثّقون • تقييمات حقيقية", px0 + pw - 26, py0 + ph - 28);
-
-  // right text block
-  const rx = W - 70;
-  const markSize = 120;
-  const px = 108;
-  const wordW = measureWord(px);
-  drawMark(ctx, rx - markSize, 78, markSize);
-  ctx.font = `700 ${px}px "ReemKufi"`;
-  ctx.fillStyle = INK;
   ctx.textBaseline = "middle";
-  ctx.fillText(WORD, rx - markSize - 26, 78 + markSize * 0.55);
-  void wordW;
-
-  ctx.textBaseline = "alphabetic";
-  ctx.font = `700 52px "ReemKufi"`;
-  ctx.fillStyle = INK;
-  ctx.fillText("سوق ودليل الحرفيين في مصر", rx, 300);
-  ctx.font = `500 26px "TajawalBold"`;
-  ctx.fillStyle = "#57503f";
-  ctx.fillText("حرفيين بالقرب منك • عروض أسعار • مقارنة • توثيق", rx, 356);
-
-  // chips
-  const chips = ["نجارة", "سباكة", "كهرباء", "تكييف", "دهان"];
-  let cx = rx;
-  ctx.font = `700 26px "TajawalBold"`;
-  for (const chip of chips) {
-    const w = ctx.measureText(chip).width + 44;
-    cx -= w;
-    roundRect(ctx, cx, 400, w, 52, 26);
-    ctx.fillStyle = "#fffdf8";
-    ctx.fill();
-    ctx.strokeStyle = "rgba(23,20,15,0.2)";
-    ctx.lineWidth = 2;
-    ctx.stroke();
-    ctx.fillStyle = INK;
-    ctx.textAlign = "center";
-    ctx.fillText(chip, cx + w / 2, 435);
-    ctx.textAlign = "right";
-    cx -= 14;
-  }
-  // clay bar sized to its text
-  ctx.font = `700 27px "TajawalBold"`;
-  const barText = "اطلب خدمة واستقبل عروض أسعار خلال دقائق";
-  const barW = Math.min(Math.ceil(ctx.measureText(barText).width) + 72, rx - (px0 + pw) - 36);
-  roundRect(ctx, rx - barW, 500, barW, 62, 31);
-  ctx.fillStyle = CLAY;
-  ctx.fill();
-  ctx.fillStyle = "#fff6f0";
-  ctx.textAlign = "center";
-  ctx.fillText(barText, rx - barW / 2, 540);
-  writeFileSync(path.join(OUT, "og-image.png"), canvas.toBuffer("image/png"));
-  console.log("og-image.png", W, H);
+  ctx.direction = "rtl";
+  ctx.fillText(WORD, right, H / 2 + 8);
+  writeFileSync(path.join(OUT, file), canvas.toBuffer("image/png"));
 }
 
-makeLogo("logo.png", { wordColor: INK, markBg: CLAY, markGlyph: SAND });
-makeLogo("logo-light.png", { wordColor: SAND, markBg: SAND, markGlyph: INK, dotColor: CLAY });
-makeIcon("icon-512.png", 512);
-makeIcon("icon-192.png", 192);
-makeIcon("icon-maskable-512.png", 512, { maskable: true });
-makeIcon("apple-touch-icon.png", 180);
-makeIcon("favicon-32.png", 32);
-await makeOg();
-console.log("brand done");
+async function ogImage() {
+  const W = 1200;
+  const H = 630;
+  const canvas = createCanvas(W, H);
+  const ctx = canvas.getContext("2d");
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(0, 0, W, H);
+
+  const glow = ctx.createRadialGradient(290, 280, 40, 290, 280, 480);
+  glow.addColorStop(0, "rgba(211,18,27,0.13)");
+  glow.addColorStop(1, "rgba(211,18,27,0)");
+  ctx.fillStyle = glow;
+  ctx.fillRect(0, 0, W, H);
+
+  ctx.fillStyle = "rgba(23,20,15,0.07)";
+  for (let py = 24; py < 520; py += 28)
+    for (let px = 600; px < W; px += 28) {
+      ctx.beginPath();
+      ctx.arc(px, py, 1.5, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+  // emblem (multiply keeps the red artwork and drops its white background)
+  const emblemSize = 462;
+  const emblem = await loadImage(
+    await sharp(emblemArt)
+      .resize(emblemSize, emblemSize, { fit: "contain", background: "#ffffff" })
+      .png()
+      .toBuffer(),
+  );
+  ctx.globalCompositeOperation = "multiply";
+  ctx.drawImage(emblem, 56, 40, emblemSize, emblemSize);
+  ctx.globalCompositeOperation = "source-over";
+
+  const rx = W - 64;
+  const colWidth = rx - 560;
+  ctx.direction = "rtl";
+  ctx.textAlign = "right";
+
+  // brand row
+  const mark = 84;
+  ctx.drawImage(await loadImage(await tile(mark * 2)), rx - mark, 52, mark, mark);
+  ctx.strokeStyle = "rgba(23,20,15,0.12)";
+  ctx.lineWidth = 2;
+  roundRect(ctx, rx - mark, 52, mark, mark, mark * 0.22);
+  ctx.stroke();
+  ctx.textBaseline = "middle";
+  ctx.fillStyle = INK;
+  ctx.font = `700 62px "ReemKufi"`;
+  ctx.fillText(WORD, rx - mark - 20, 52 + mark / 2 + 4);
+
+  // headline
+  ctx.textBaseline = "alphabetic";
+  const line1 = "أقرب حرفي شاطر";
+  const line2 = "بضغطة واحدة";
+  fitFont(ctx, line1, "ReemKufi", 74, 48, colWidth);
+  ctx.fillStyle = INK;
+  ctx.fillText(line1, rx, 244);
+  fitFont(ctx, line2, "ReemKufi", 74, 48, colWidth);
+  ctx.fillStyle = RED;
+  ctx.fillText(line2, rx, 332);
+
+  const sub = "قارن الأسعار والتقييمات واطلب الخدمة من حرفيين قريبين منك";
+  fitFont(ctx, sub, "TajawalBold", 28, 20, colWidth);
+  ctx.fillStyle = "#57503f";
+  ctx.fillText(sub, rx, 388);
+
+  // chips
+  ctx.font = `700 24px "TajawalBold"`;
+  let cx = rx;
+  for (const chip of ["حرفيين بالقرب منك", "عروض أسعار", "تقييمات حقيقية"]) {
+    const w = ctx.measureText(chip).width + 40;
+    if (cx - w < 560) break;
+    cx -= w;
+    roundRect(ctx, cx, 420, w, 52, 26);
+    ctx.fillStyle = "#fff5f5";
+    ctx.fill();
+    ctx.strokeStyle = "rgba(211,18,27,0.35)";
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.fillStyle = RED_DARK;
+    ctx.textAlign = "center";
+    ctx.fillText(chip, cx + w / 2, 455);
+    ctx.textAlign = "right";
+    cx -= 12;
+  }
+
+  // call-to-action band
+  const band = ctx.createLinearGradient(0, 0, W, 0);
+  band.addColorStop(0, RED_DARK);
+  band.addColorStop(1, RED);
+  ctx.fillStyle = band;
+  ctx.fillRect(0, 536, W, H - 536);
+  ctx.textBaseline = "middle";
+  const cta = "اطلب خدمة واستقبل عروض الأسعار خلال دقائق";
+  fitFont(ctx, cta, "TajawalBold", 34, 22, 640);
+  ctx.fillStyle = "#ffffff";
+  ctx.fillText(cta, rx, 585);
+  const crafts = "سباكة • كهرباء • نجارة • تكييف • دهانات";
+  fitFont(ctx, crafts, "TajawalBold", 24, 16, 380);
+  ctx.fillStyle = "rgba(255,255,255,0.82)";
+  ctx.textAlign = "left";
+  ctx.fillText(crafts, 64, 585);
+
+  writeFileSync(path.join(OUT, "og-image.png"), canvas.toBuffer("image/png"));
+}
+
+writeFileSync(path.join(OUT, "favicon-32.png"), await tile(32));
+writeFileSync(path.join(OUT, "icon-192.png"), await tile(192));
+writeFileSync(path.join(OUT, "icon-512.png"), await tile(512));
+writeFileSync(path.join(OUT, "apple-touch-icon.png"), await square(180));
+writeFileSync(
+  path.join(OUT, "icon-maskable-512.png"),
+  await sharp({ create: { width: 512, height: 512, channels: 3, background: "#ffffff" } })
+    .composite([{ input: await square(400), gravity: "centre" }])
+    .png()
+    .toBuffer(),
+);
+writeFileSync(
+  path.join(OUT, "emblem.png"),
+  await sharp(emblemArt).resize(640, 640, { fit: "contain", background: "#ffffff" }).png().toBuffer(),
+);
+await logo("logo.png", INK);
+await logo("logo-light.png", SAND);
+await ogImage();
+console.log("brand assets written to", OUT);

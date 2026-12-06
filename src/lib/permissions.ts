@@ -180,7 +180,7 @@ export const PLATFORM_ONLY_KEYS: PermissionKey[] = [
 /** Keys the owner alone may ever hold. */
 export const OWNER_ONLY_KEYS: PermissionKey[] = ["admins.manage", "payment_methods.manage"];
 
-export const CRAFTSMAN_DEFAULT_PERMISSIONS: PermissionKey[] = [
+export const WORKSPACE_PERMISSION_KEYS: PermissionKey[] = [
   "profile.edit",
   "card.edit",
   "services.edit",
@@ -193,6 +193,8 @@ export const CRAFTSMAN_DEFAULT_PERMISSIONS: PermissionKey[] = [
   "subscription.manage",
   "analytics.view",
 ];
+
+export const CRAFTSMAN_DEFAULT_PERMISSIONS: PermissionKey[] = [...WORKSPACE_PERMISSION_KEYS];
 
 export const MODERATOR_DEFAULT_PERMISSIONS: PermissionKey[] = [
   "craftsmen.manage",
@@ -218,11 +220,9 @@ export function resolvePermissions(params: {
 
   if (role === "owner") return ALL_PERMISSIONS;
   if (role === "admin" || role === "moderator") {
-    const filtered = granted.filter((p) => ALL_PERMISSIONS.includes(p));
-    if (filtered.length) {
-      return role === "admin" ? filtered : filtered.filter((p) => !OWNER_ONLY_KEYS.includes(p));
-    }
-    return role === "moderator" ? MODERATOR_DEFAULT_PERMISSIONS : [];
+    return granted
+      .filter((p): p is PermissionKey => (ALL_PERMISSIONS as string[]).includes(p))
+      .filter((p) => !OWNER_ONLY_KEYS.includes(p));
   }
   if (role === "craftsman") {
     return Array.from(new Set([...CRAFTSMAN_DEFAULT_PERMISSIONS, ...granted]));
@@ -230,11 +230,9 @@ export function resolvePermissions(params: {
   return [];
 }
 
-/** Owner grants may never include owner-only keys for somebody else. */
-export function sanitizeGrantedPermissions(role: string, keys: string[]): PermissionKey[] {
-  const clean = keys.filter((k): k is PermissionKey =>
-    (ALL_PERMISSIONS as string[]).includes(k),
-  );
-  if (role === "admin") return clean;
-  return clean.filter((k) => !OWNER_ONLY_KEYS.includes(k));
+/** Owner-only permissions are never assignable through a team invite or edit. */
+export function sanitizeGrantedPermissions(_role: string, keys: string[]): PermissionKey[] {
+  return keys
+    .filter((key): key is PermissionKey => (ALL_PERMISSIONS as string[]).includes(key))
+    .filter((key) => !OWNER_ONLY_KEYS.includes(key));
 }

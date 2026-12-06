@@ -21,17 +21,14 @@ npx drizzle-kit push
 npm run dev
 ```
 
-## الإطلاق على Supabase
-راجع **[`LAUNCH.md`](./LAUNCH.md)**:
-- `supabase/schema.sql` ثم `supabase/seed.sql` (ينشئ المالك `admin@hirfa.eg / hirfa1234`).
-- متغيرات البيئة، cron تنظيف صور المشاكل، رابط المطور، والفهرسة.
+## الإطلاق
+راجع **[`LAUNCH.md`](./LAUNCH.md)**. لا توجد بيانات أو حسابات تجريبية: الموقع يبدأ فارغًا.
 
-## حسابات تجريبية
-| الدور | البريد | كلمة السر |
-|---|---|---|
-| إدارة | admin@hirfa.eg | hirfa1234 |
-| حرفي | amir-fathy@hirfa.eg | hirfa1234 |
-| عميل | sara@hirfa.eg | hirfa1234 |
+- **حساب المالك:** يُنشأ مرة واحدة من متغيرات البيئة `BOOTSTRAP_OWNER_EMAIL` و`BOOTSTRAP_OWNER_PASSWORD` (8 أحرف على الأقل، حروف وأرقام) إذا لم يوجد مالك.
+- **الحِرف:** تُضاف وتُعدَّل من ملف واحد `src/config/crafts.ts` وتُنسخ لقاعدة البيانات تلقائيًا عند التشغيل.
+- **الشعار:** ضع ملفاتك في `public/brand/source/` ثم شغّل `node scripts/generate-brand.mjs`.
+- **تسجيل الحرفي:** الحساب يبقى «بانتظار التفعيل» حتى يراجعه المالك أو عضو لديه صلاحية «إدارة الحرفيين» — وهذا غير توثيق الهوية.
+- **ترقية قاعدة بيانات قائمة:** شغّل `npx drizzle-kit push` أو `supabase/activation-reviews-migration.sql`.
 
 ## الهوية والأيقونات
 - **نظام أيقونات واحد** على شبكة 24×24 بخطوط هندسية موحّدة: `src/components/icons.tsx`

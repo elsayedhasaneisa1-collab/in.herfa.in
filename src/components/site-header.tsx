@@ -64,14 +64,14 @@ export async function SiteHeader() {
 
           <NavLinks />
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 sm:gap-2">
             <CommandPalette />
             <ThemeToggle />
-            <InstallAppButton className="hidden xl:inline-flex" />
+            <InstallAppButton className="hidden 2xl:inline-flex" />
             <Link
               href="/emergency"
               title="طلب حرفي طوارئ 24 ساعة"
-              className="hidden items-center gap-1.5 rounded-full border border-clay/30 bg-clay/10 px-3 py-2 text-xs font-bold text-clay transition-all hover:bg-clay hover:text-white md:inline-flex"
+              className="hidden items-center gap-1.5 rounded-full border border-clay/30 bg-clay/10 px-3 py-2 text-xs font-bold text-clay transition-all hover:bg-clay hover:text-white md:inline-flex xl:hidden"
             >
               <Icon name="zap" className="size-3.5" />
               طوارئ
@@ -80,7 +80,7 @@ export async function SiteHeader() {
               href="/favorites"
               aria-label="المفضلة"
               title="الحرفيون المحفوظون"
-              className="grid size-10 place-items-center rounded-full border border-ink/15 bg-[#fffdf8] text-ink-2 shadow-2xs transition-all hover:-translate-y-0.5 hover:border-clay hover:text-clay"
+              className={`${user ? "hidden sm:grid" : "grid"} size-10 place-items-center rounded-full border border-ink/15 bg-[#fffdf8] text-ink-2 shadow-2xs transition-all hover:-translate-y-0.5 hover:border-clay hover:text-clay`}
             >
               <Icon name="heart" className="size-4.5" />
             </Link>
@@ -101,7 +101,7 @@ export async function SiteHeader() {
                 <Link href="/login" className="btn btn-ghost hidden sm:inline-flex">
                   دخول
                 </Link>
-                <Link href="/register" className="btn btn-outline hidden xl:inline-flex">
+                <Link href="/register" className="btn btn-outline hidden">
                   حساب عميل
                 </Link>
                 <Link href="/join" className="btn btn-clay hidden sm:inline-flex">

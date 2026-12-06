@@ -1,12 +1,24 @@
-"use client";
-
+import type { Metadata } from "next";
 import Link from "next/link";
-import { useActionState } from "react";
-import { loginAction, type AuthState } from "@/app/actions/auth";
 import { Icon } from "@/components/icons";
+import { LoginForm } from "@/components/login-form";
 
-export default function LoginPage() {
-  const [state, formAction, pending] = useActionState<AuthState, FormData>(loginAction, {});
+export const metadata: Metadata = {
+  title: "تسجيل الدخول",
+  robots: { index: false, follow: true },
+};
+
+export default async function LoginPage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const params = await searchParams;
+  const requestedNext = typeof params.next === "string" ? params.next : "";
+  const safeNext =
+    requestedNext.startsWith("/") && !requestedNext.startsWith("//") && !requestedNext.includes("\\")
+      ? requestedNext
+      : "";
 
   return (
     <section className="shell py-16">
@@ -27,8 +39,8 @@ export default function LoginPage() {
               {[
                 "بوابة العميل: الطلبات، العروض، المفضلة",
                 "لوحة الحرفي: عروض الأسعار، التوفر، البطاقة PNG",
-                "فريق العمل بصلاحيات مرنة",
-                "نظام إشعارات وتقييمات موثّقة",
+                "فريق العمل بصلاحيات يحددها المالك",
+                "إشعارات فورية وتقييمات من حسابات مسجّلة",
               ].map((item) => (
                 <li key={item} className="flex items-center gap-2">
                   <Icon name="check" className="size-4 text-clay-2" strokeWidth={2.4} />
@@ -39,63 +51,20 @@ export default function LoginPage() {
           </div>
         </div>
 
-        <div className="p-8 sm:p-10">
+        <div className="p-6 sm:p-10">
           <span className="eyebrow">تسجيل الدخول</span>
           <h1 className="mt-3 text-3xl">ادخل على حسابك</h1>
-          <p className="mt-2 text-sm text-ink-3">عميل، حرفي، أو إدارة المنصة.</p>
+          <p className="mt-2 text-sm text-ink-3">
+            {safeNext ? "سجّل الدخول وسنعيدك للصفحة التي كنت فيها." : "عميل، حرفي، أو إدارة المنصة."}
+          </p>
 
-          <form action={formAction} className="mt-7 space-y-4">
-            <div>
-              <label className="label" htmlFor="email">
-                الإيميل
-              </label>
-              <input
-                id="email"
-                name="email"
-                type="email"
-                className="input"
-                placeholder="you@example.com"
-                dir="ltr"
-                required
-              />
-            </div>
-            <div>
-              <label className="label" htmlFor="password">
-                كلمة السر
-              </label>
-              <input
-                id="password"
-                name="password"
-                type="password"
-                className="input"
-                placeholder="••••••••"
-                dir="ltr"
-                required
-              />
-            </div>
-
-            {state.error ? (
-              <p className="rounded-xl bg-clay/10 px-3 py-2 text-sm font-medium text-clay">
-                {state.error}
-              </p>
-            ) : null}
-
-            <button
-              type="submit"
-              disabled={pending}
-              className="btn btn-primary w-full disabled:opacity-70"
-            >
-              <Icon name="lock" className="size-4" />
-              {pending ? "جاري الدخول..." : "دخول"}
-            </button>
-          </form>
+          <LoginForm next={safeNext} />
 
           <p className="mt-4 text-center text-sm">
             <Link href="/forgot-password" className="font-semibold text-ink-2 hover:text-clay hover:underline">
               نسيت كلمة السر؟
             </Link>
           </p>
-
 
           <p className="mt-6 text-center text-sm text-ink-3">
             حساب جديد؟{" "}
