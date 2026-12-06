@@ -64,7 +64,6 @@ export default async function NearbyPage({
     <section className="shell py-12">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <span className="eyebrow">حرفيين بالقرب منك</span>
           <h1 className="mt-3 text-4xl sm:text-5xl">أقرب حرفي ليك… بالمسافة التقريبية</h1>
           <p className="mt-3 max-w-2xl leading-8 text-ink-2">
             تحديد موقعك اختياري تماماً وبيتم مرة واحدة بموافقتك، ولا نتتبعك في الخلفية. مواقع
@@ -72,7 +71,7 @@ export default async function NearbyPage({
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          <LocateButton label={hasCoords ? "تحديث موقعي" : "📍 تحديد موقعي"} />
+          <LocateButton label={hasCoords ? "تحديث موقعي" : "تحديد موقعي"} />
           <Link href="/craftsmen" className="btn btn-outline">
             البحث يدوياً بالمحافظة
           </Link>
@@ -181,7 +180,7 @@ export default async function NearbyPage({
                   </Link>
                 ))}
                 <Link href={`/requests?urgent=1${craft ? `&craft=${encodeURIComponent(craft)}` : ""}`} className="btn btn-clay px-4 py-2 text-xs">
-                  ⚡ اطلب حرفي الآن (عاجل)
+                  اطلب حرفي الآن (عاجل)
                 </Link>
               </div>
             </div>

@@ -2,7 +2,10 @@
 
 @theme {
   --font-sans: "IBM Plex Sans Arabic", "Tajawal", ui-sans-serif, system-ui, sans-serif;
-  --font-display: "Reem Kufi", "IBM Plex Sans Arabic", serif;
+  /* Type roles (impeccable typeset): Reem Kufi is the brand's display voice — page titles
+     and the wordmark only. Section headings, card titles and UI use IBM Plex Sans Arabic. */
+  --font-brand: "Reem Kufi", "IBM Plex Sans Arabic", serif;
+  --font-display: "IBM Plex Sans Arabic", "Tajawal", ui-sans-serif, system-ui, sans-serif;
 
   --color-ink: #17140f;
   --color-ink-2: #2a241c;
@@ -10,7 +13,7 @@
   --color-sand: #f7f2e8;
   --color-sand-2: #efe7d8;
   --color-sand-3: #e2d6c0;
-  --color-clay: #c8553d;
+  --color-clay: #b84a32;
   --color-clay-2: #e0714c;
   --color-olive: #4f6b52;
   --color-teal: #1f6f6b;
@@ -233,12 +236,21 @@ html[data-theme="dark"] .grain::after {
     transition: background-color 0.25s ease, color 0.25s ease;
   }
 
-  h1,
+  /* Arabic is a connected script: never track it (tracking breaks the joins). */
+  h1 {
+    font-family: var(--font-brand);
+    font-weight: 700;
+    line-height: 1.2;
+    letter-spacing: 0;
+    text-wrap: balance;
+  }
+
   h2,
-  h3 {
+  h3,
+  h4 {
     font-family: var(--font-display);
     font-weight: 700;
-    line-height: 1.3;
+    line-height: 1.4;
     /* Never track Arabic: the letters are connected and tracking tears the word apart. */
     letter-spacing: normal;
     text-wrap: balance;
@@ -254,7 +266,8 @@ html[data-theme="dark"] .grain::after {
     letter-spacing: -0.015em;
   }
 
-  p {
+  p,
+  li {
     text-wrap: pretty;
   }
 
@@ -296,28 +309,6 @@ html[data-theme="dark"] .grain::after {
     padding-inline: clamp(1.1rem, 4vw, 2.25rem);
   }
 
-  .eyebrow {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.55rem;
-    font-size: 0.8rem;
-    font-weight: 700;
-    line-height: 1.6;
-    /* Arabic label — tracking off; the rule before it carries the emphasis. */
-    letter-spacing: normal;
-    color: var(--color-ink-3);
-  }
-
-  .eyebrow[dir="ltr"] {
-    letter-spacing: 0.08em;
-  }
-
-  .eyebrow::before {
-    content: "";
-    width: 1.35rem;
-    height: 1.5px;
-    background: var(--color-clay);
-  }
 
   .btn {
     display: inline-flex;
@@ -361,7 +352,7 @@ html[data-theme="dark"] .grain::after {
   }
 
   .btn-clay:hover {
-    background: var(--color-clay-2);
+    background: #9f3e29;
   }
 
   .btn-outline {
@@ -423,7 +414,8 @@ html[data-theme="dark"] .grain::after {
   }
 
   .input::placeholder {
-    color: color-mix(in oklab, var(--color-ink) 40%, transparent);
+    color: #756e62; /* 4.9:1 on the input surface (was 2.6:1) */
+    opacity: 1;
   }
 
   .input:focus {
@@ -473,17 +465,12 @@ html[data-theme="dark"] .grain::after {
   }
 
   .sticker {
-    display: inline-flex;
+    display: flex;
     align-items: center;
-    gap: 0.4rem;
-    border-radius: 999px;
-    border: 1.5px solid var(--color-ink);
-    background: var(--surface-card);
-    color: var(--color-ink);
-    padding: 0.35rem 0.85rem;
-    font-weight: 700;
-    font-size: 0.8rem;
-    box-shadow: 3px 3px 0 var(--color-clay);
+    gap: 0.45rem;
+    color: var(--color-ink-2);
+    font-weight: 600;
+    font-size: 0.9rem;
   }
 
   .marquee-track {
@@ -701,4 +688,20 @@ p, h1, h2, h3, h4, li, dd, td, blockquote {
 }
 body {
   overflow-x: clip;
+}
+
+/* ── Browser surfaces carry the palette too (impeccable craft-floor) ───────── */
+:root {
+  accent-color: var(--color-clay);
+  caret-color: var(--color-clay);
+  scrollbar-color: var(--color-sand-3) transparent;
+}
+input::placeholder,
+textarea::placeholder {
+  color: #756e62;
+  opacity: 1;
+}
+/* Tracking utilities never apply to Arabic runs (Latin snippets marked dir="ltr" keep theirs). */
+:is(.tracking-tight, .tracking-tighter, .tracking-wide, .tracking-wider, .tracking-widest):not([dir="ltr"]) {
+  letter-spacing: 0;
 }

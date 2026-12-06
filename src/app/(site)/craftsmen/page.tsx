@@ -102,7 +102,6 @@ export default async function CraftsmenPage({ searchParams }: { searchParams: Se
         <div className="shell py-12">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
-              <span className="eyebrow">البحث الذكي والأقرب لك</span>
               <h1 className="mt-3 text-4xl sm:text-5xl">دليل الحرفيين</h1>
               <p className="mt-3 max-w-2xl leading-8 text-ink-2">
                 فلتر بالتخصص والمحافظة والمنطقة، اعرض أقرب الحرفيين لموقعك، وقارن بينهم حسب السعر

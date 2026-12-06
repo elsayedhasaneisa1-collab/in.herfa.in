@@ -16,7 +16,6 @@ export default function CustomerRegisterPage() {
     <section className="shell py-14">
       <div className="mx-auto max-w-xl">
         <div className="card p-8 sm:p-10">
-          <span className="eyebrow">حساب عميل</span>
           <h1 className="mt-3 text-3xl">افتح حساب عميل مجاناً</h1>
           <p className="mt-2 text-sm text-ink-3">
             تابع طلباتك، استقبل إشعارات عروض الأسعار، احفظ الحرفيين المفضلين، وقيّم بعد انتهاء

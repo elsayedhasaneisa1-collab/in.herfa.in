@@ -38,7 +38,6 @@ export default async function PricingPage() {
       <section className="relative overflow-hidden border-b border-ink/10 bg-sand-2">
         <div className="pointer-events-none absolute -top-32 left-[-5%] size-[30rem] rounded-full bg-clay/12 blur-[120px]" />
         <div className="shell relative py-16 text-center">
-          <span className="eyebrow">الباقات والاشتراكات</span>
           <h1 className="mx-auto mt-3 max-w-3xl text-4xl sm:text-5xl">
             باقات مرنة للحرفيين، الظهور المميز، وشركات الصيانة
           </h1>
@@ -104,7 +103,6 @@ export default async function PricingPage() {
       <section className="shell pb-16">
         <div className="grid gap-8 lg:grid-cols-[1fr_1.2fr]">
           <div>
-            <span className="eyebrow">أسئلة متكررة</span>
             <h2 className="mt-3 text-3xl">كل حاجة تسأل عنها</h2>
             <p className="mt-3 text-ink-2">
               الباقات قابلة للتعديل والتخصيص بالكامل من إدارة المنصة.

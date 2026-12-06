@@ -20,7 +20,6 @@ export default async function ChallengePage() {
   return (
     <section className="shell py-14">
       <div className="text-center">
-        <span className="eyebrow justify-center">تحدي أفضل حرفي</span>
         <h1 className="mt-3 text-4xl sm:text-5xl">لوحة شرف {month}</h1>
         <p className="mx-auto mt-3 max-w-2xl leading-8 text-ink-2">
           الترتيب بيتحسب تلقائياً من تقييمات العملاء الموثّقة × عدد الأعمال المكتملة وسرعة

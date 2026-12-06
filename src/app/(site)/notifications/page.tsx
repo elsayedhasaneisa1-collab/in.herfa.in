@@ -39,7 +39,6 @@ export default async function Inbox({
     <section className="shell max-w-4xl py-10">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <span className="eyebrow">مساحتك الشخصية</span>
           <h1 className="mt-3 text-4xl">إشعاراتي</h1>
         </div>
         <form action={markNotificationsReadAction}>

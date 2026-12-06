@@ -48,7 +48,6 @@ export default async function RequestsMarketplacePage({
         <div className="shell py-12">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
-              <span className="eyebrow">سوق الخدمات</span>
               <h1 className="mt-3 text-4xl sm:text-5xl">اطلب خدمة… واستقبل عروض أسعار</h1>
               <p className="mt-3 max-w-2xl leading-8 text-ink-2">
                 اوصف مشكلتك وأرفق صورها مرة واحدة، والحرفيون الموثّقون في منطقتك هيبعتولك عروض
@@ -85,7 +84,7 @@ export default async function RequestsMarketplacePage({
                 <Icon name="megaphone" className="size-5" />
               </span>
               <div>
-                <h2 className="text-2xl">{urgent ? "⚡ طلب عاجل — اطلب حرفي الآن" : "انشر طلب خدمة جديد"}</h2>
+                <h2 className="text-2xl">{urgent ? "طلب عاجل — اطلب حرفي الآن" : "انشر طلب خدمة جديد"}</h2>
                 <p className="text-xs text-ink-3">مجاني بالكامل — بدون أي التزام قبل اختيار العرض</p>
               </div>
             </div>
@@ -176,7 +175,6 @@ export default async function RequestsMarketplacePage({
         <div className="shell">
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
-              <span className="eyebrow">كتالوج الخدمات</span>
               <h2 className="mt-3 text-3xl">خدمات حرفية بأسعار محددة</h2>
             </div>
             <form method="get" className="flex flex-wrap gap-2">

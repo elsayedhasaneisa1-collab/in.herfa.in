@@ -467,12 +467,13 @@ export function IconBadge({
   }
 
   const toneClasses: Record<string, string> = {
-    clay: "border-clay/25 bg-gradient-to-br from-clay/20 to-clay/5 text-clay",
-    ink: "border-ink/15 bg-ink text-sand shadow-soft",
-    teal: "border-teal/25 bg-gradient-to-br from-teal/20 to-teal/5 text-teal",
-    gold: "border-gold/30 bg-gradient-to-br from-gold/25 to-gold/5 text-[#9a6715]",
-    olive: "border-olive/25 bg-gradient-to-br from-olive/20 to-olive/5 text-olive",
-    sand: "border-sand/25 bg-sand/12 text-sand backdrop-blur-sm",
+    // flat tints (no gradient fills / decorative glass) — the icon carries the meaning
+    clay: "border-clay/20 bg-clay/10 text-clay",
+    ink: "border-ink/15 bg-ink text-sand",
+    teal: "border-teal/20 bg-teal/10 text-teal",
+    gold: "border-gold/30 bg-gold/15 text-[#8a5c12]",
+    olive: "border-olive/20 bg-olive/10 text-olive",
+    sand: "border-sand/25 bg-sand/12 text-sand",
   };
 
   return (

@@ -46,10 +46,6 @@ const files = [
 export default function Resources() {
   return (
     <section className="resource-shell editorial-shell">
-      <div className="section-kicker">
-        <i />
-        مكتبة المنصة
-      </div>
       <h1>ملفات حِرفتي</h1>
       <p className="resource-intro">
         الهوية الرسمية وملفات إعداد الموقع، جاهزة للتحميل.
@@ -128,10 +124,6 @@ export default function Resources() {
         </article>
       </div>
       <section id="database" className="sql-library">
-        <div className="section-kicker">
-          <i />
-          لإدارة الموقع
-        </div>
         <h2>ملفات SQL</h2>
         <p className="resource-intro">
           خد نسخة احتياطية لو القاعدة فيها بيانات، ثم نفّذ الملفات بالترتيب في

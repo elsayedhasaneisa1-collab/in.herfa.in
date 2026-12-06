@@ -45,7 +45,6 @@ export default async function PrivacyPage() {
   return (
     <section className="shell py-14">
       <div className="mx-auto max-w-3xl">
-        <span className="eyebrow">قانوني</span>
         <h1 className="mt-3 text-4xl sm:text-5xl">سياسة الخصوصية</h1>
         <p className="mt-3 text-ink-3">
           آخر تحديث: {settings.privacyUpdatedAt} • منصة {settings.siteName}

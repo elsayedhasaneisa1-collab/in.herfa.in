@@ -338,7 +338,7 @@ export function JoinWizard({
                     <span className="font-display text-lg">{item.name}</span>
                     {item.badge ? (
                       <span
-                        className="rounded-full px-2 py-0.5 text-[10px] font-bold"
+                        className="rounded-full px-2 py-0.5 text-[11px] font-bold"
                         style={{ background: item.accent, color: "#fff" }}
                       >
                         {item.badge}
@@ -530,7 +530,7 @@ export function JoinWizard({
       </div>
 
       <aside className="lg:sticky lg:top-24 lg:self-start">
-        <div className="card p-6">
+        <div className="px-1 sm:px-2">
           <div className="flex items-center justify-between">
             <h2 className="text-xl">معاينة البطاقة</h2>
             <span className="chip text-[11px]">تتحدث مع كل اختيار</span>

@@ -52,7 +52,6 @@ export default async function LoginPage({
         </div>
 
         <div className="p-8 sm:p-10">
-          <span className="eyebrow">تسجيل الدخول</span>
           <h1 className="mt-3 text-3xl">ادخل على حسابك</h1>
           <p className="mt-2 text-sm text-ink-3">
             عميل، حرفي، أو إدارة المنصة.

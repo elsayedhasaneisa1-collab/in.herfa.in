@@ -51,7 +51,6 @@ export default async function TrackRequestPage({
   return (
     <section className="shell py-14">
       <div className="mx-auto max-w-3xl">
-        <span className="eyebrow">متابعة الطلبات والضمان</span>
         <h1 className="mt-3 text-4xl">تابع حالة طلبك وعروض الأسعار</h1>
         <p className="mt-2 text-ink-2">
           ادخل كود المتابعة ورقم الموبايل عشان تشوف العروض وتختار الحرفي أو
@@ -115,7 +114,7 @@ export default async function TrackRequestPage({
                 {request.craft} • {request.city}{" "}
                 {request.area ? `— ${request.area}` : ""} •{" "}
                 {formatDate(request.createdAt)}
-                {request.isUrgent ? " • ⚡ عاجل" : ""}
+                {request.isUrgent ? " • عاجل" : ""}
                 {request.isGroup
                   ? ` • طلب جماعي (${request.groupCount} وحدات)`
                   : ""}

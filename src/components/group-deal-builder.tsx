@@ -27,7 +27,6 @@ export function CompoundGroupDealBuilder() {
     <div className="card mt-10 border-2 border-teal/30 p-6 sm:p-8">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <span className="eyebrow text-teal">ميزة تجمع الجيران والكمبوند</span>
           <h2 className="mt-2 text-2xl sm:text-3xl">جمّع جيرانك في نفس العمارة… ووفّروا لحد 30%</h2>
           <p className="mt-1 text-sm text-ink-2">
             لما الحرفي يزور نفس العمارة أو الكمبوند لأكتر من شقة في نفس اليوم، بيوفّر وقت ومواصلات

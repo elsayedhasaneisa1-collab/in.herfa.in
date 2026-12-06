@@ -25,7 +25,6 @@ export default async function HelpPage() {
     <section className="shell py-14">
       <JsonLd data={{ "@context": "https://schema.org", "@type": "FAQPage", mainEntity: faq }} />
       <div className="mx-auto max-w-4xl">
-        <span className="eyebrow">مركز المساعدة</span>
         <h1 className="mt-3 text-4xl sm:text-5xl">كل الأسئلة… وحلولها جاهزة</h1>
         <p className="mt-3 leading-8 text-ink-2">
           بلوكات جاهزة وشاملة لكل الاستفسارات والمشاكل الشائعة، مقسمة حسب الموضوع وقابلة للبحث.

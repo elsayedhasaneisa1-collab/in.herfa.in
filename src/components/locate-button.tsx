@@ -5,7 +5,7 @@ import { useState } from "react";
 import { Icon } from "@/components/icons";
 
 export function LocateButton({
-  label = "📍 تحديد موقعي",
+  label = "تحديد موقعي",
   className = "btn btn-clay",
   radius = 10,
 }: {

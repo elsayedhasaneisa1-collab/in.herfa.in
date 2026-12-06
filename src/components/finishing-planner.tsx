@@ -131,7 +131,6 @@ export function ApartmentFinishingPlanner() {
       <div className="card overflow-hidden border-2 border-ink/15 p-6 sm:p-8">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <span className="eyebrow">مخطط تشطيب الشقق الذكي</span>
             <h2 className="mt-2 text-2xl sm:text-3xl">حاسبة ميزانية ومراحل تشطيب شقتك بالكامل</h2>
             <p className="mt-1 text-sm text-ink-2">
               حدد مساحة الشقة وحالتها ومستوى التشطيب، وهنقسملك الميزانية والجدول الزمني على 6 مراحل
@@ -253,7 +252,6 @@ export function ApartmentFinishingPlanner() {
       <div className="card p-6 sm:p-8">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <span className="eyebrow">عقود الصيانة الدورية</span>
             <h2 className="mt-2 text-2xl sm:text-3xl">باقات راحة البال للصيانة الوقائية</h2>
             <p className="mt-1 text-sm text-ink-2">
               وفّر حتى 45% من مصاريف الأعطال المفاجئة مع زيارات فحص وصيانة مجدولة لبيتك أو شركتك.

@@ -68,18 +68,17 @@ export default async function HomePage() {
 
         <div className="shell relative grid items-center gap-12 py-14 lg:grid-cols-[1.08fr_0.92fr] lg:py-20">
           <div>
-            <span className="sticker" style={{ transform: "rotate(-2deg)" }}>
-              <Icon name="shield" className="size-4 text-clay" />
-              {stats.craftsmen > 0
-                ? `${stats.craftsmen}+ حرفي وشركة صيانة موثّقين في ${stats.cities} محافظة`
-                : "حرفيون وشركات صيانة موثّقون في كل محافظات مصر"}
-            </span>
-
-            <h1 className="mt-6 text-[2.6rem] leading-[1.15] sm:text-6xl lg:text-[4.1rem]">
+            <h1 className="text-[2.6rem] leading-[1.15] sm:text-6xl lg:text-[4.1rem]">
               {settings.heroTitle}
             </h1>
 
             <p className="mt-5 max-w-xl text-[17px] leading-9 text-ink-2">{settings.heroSubtitle}</p>
+            <p className="sticker mt-3">
+              <Icon name="shield" className="size-4 shrink-0 text-clay" />
+              {stats.craftsmen > 0
+                ? `${stats.craftsmen}+ حرفي وشركة صيانة موثّقين في ${stats.cities} محافظة`
+                : "حرفيون وشركات صيانة موثّقون في كل محافظات مصر"}
+            </p>
 
             {/* Smart Voice & Instant Diagnosis Search */}
             <SmartHeroSearch
@@ -96,7 +95,7 @@ export default async function HomePage() {
                 <Icon name="scale" className="size-3.5" />
                 قارن الحرفيين
               </Link>
-              <Link href="/emergency" className="btn btn-ghost px-4 py-2 text-xs text-clay">
+              <Link href="/emergency" className="btn btn-ghost px-4 py-2 text-xs text-[#9f3e29]">
                 <Icon name="zap" className="size-3.5 text-clay" />
                 حرفي طوارئ 24 ساعة
               </Link>
@@ -163,14 +162,14 @@ export default async function HomePage() {
                 </div>
               ) : null}
 
-              <div className="absolute -top-5 -right-3 rotate-6 rounded-2xl border-2 border-ink bg-sand px-4 py-3 shadow-soft">
+              <div className="absolute -top-4 -right-3 rounded-2xl border border-ink/15 bg-sand px-4 py-2.5 shadow-soft">
                 <div className="flex items-center gap-2">
                   <Icon name="shield" className="size-5 text-clay" />
                   <span className="text-sm font-bold">موثّق</span>
                 </div>
               </div>
 
-              <div className="absolute -top-2 left-2 hidden animate-float rounded-full border border-ink/15 bg-[#fffdf8] px-3 py-2 text-xs font-semibold shadow-soft sm:block">
+              <div className="absolute -top-2 left-2 hidden rounded-full border border-ink/15 bg-[#fffdf8] px-3 py-2 text-xs font-semibold shadow-soft sm:block">
                 <Stars tenths={48} />
                 <span className="ms-2 text-ink-3">تقييمات موثّقة</span>
               </div>
@@ -226,7 +225,6 @@ export default async function HomePage() {
       <section className="shell py-14">
         <div className="grid items-center gap-8 rounded-[2rem] border-2 border-ink bg-[#fffdf8] p-6 sm:p-10 lg:grid-cols-[1.1fr_0.9fr]">
           <div>
-            <span className="eyebrow">حرفيين بالقرب منك</span>
             <h2 className="mt-3 text-3xl sm:text-4xl">أقرب حرفي متاح… على بعد كيلومترات منك</h2>
             <p className="mt-3 max-w-xl leading-8 text-ink-2">
               بموافقتك الاختيارية نحدد موقعك مرة واحدة، نرتب الحرفيين بالمسافة التقريبية داخل نطاق
@@ -239,7 +237,7 @@ export default async function HomePage() {
                 صفحة بالقرب منك
               </Link>
               <Link href="/emergency" className="btn btn-ghost">
-                ⚡ حرفي طوارئ
+                حرفي طوارئ
               </Link>
             </div>
             <div className="mt-6 flex flex-wrap gap-2">
@@ -279,7 +277,7 @@ export default async function HomePage() {
                 </Link>
               ))
             ) : (
-              <div className="card dotted p-8 text-center">
+              <div className="dotted rounded-2xl p-8 text-center">
                 <Icon name="pin" className="mx-auto size-8 text-clay" />
                 <p className="mt-3 font-semibold">فعّل موقعك وشوف الأقرب ليك فوراً</p>
                 <p className="mt-1 text-xs text-ink-3">أو ابحث يدوياً بالمحافظة والمنطقة من الدليل.</p>
@@ -300,7 +298,6 @@ export default async function HomePage() {
       <section id="crafts" className="shell scroll-mt-24 py-16">
         <Reveal className="flex flex-wrap items-end justify-between gap-6">
           <div>
-            <span className="eyebrow">التخصصات</span>
             <h2 className="mt-3 text-3xl sm:text-4xl">اختار التخصص… وشوف أمهر الحرفيين القريبين منك</h2>
             <p className="mt-3 max-w-xl text-ink-2">
               كل تخصص بيضم حرفيين وشركات صيانة متاحين بالمحافظة والمنطقة.
@@ -354,7 +351,6 @@ export default async function HomePage() {
         <div className="shell">
           <Reveal className="flex flex-wrap items-end justify-between gap-6">
             <div>
-              <span className="eyebrow text-sand/60">الترشيحات الذكية</span>
               <h2 className="mt-3 text-3xl text-sand sm:text-4xl">أبرز الحرفيين اللي الناس مدحتهم</h2>
               <p className="mt-3 max-w-xl text-sand/70">
                 الترتيب على حسب التوثيق، تقييم العملاء، عدد الأعمال المنفذة، وسرعة الرد.
@@ -397,7 +393,6 @@ export default async function HomePage() {
         <section className="shell py-16">
           <Reveal className="flex flex-wrap items-end justify-between gap-6">
             <div>
-              <span className="eyebrow">سوق الخدمات</span>
               <h2 className="mt-3 text-3xl sm:text-4xl">خدمات بأسعار واضحة جاهزة للطلب</h2>
               <p className="mt-3 max-w-xl text-ink-2">
                 أو تقدر تطلب عرض سعر لمشكلتك مع إرفاق الصور وتستقبل عروض الحرفيين.
@@ -458,7 +453,6 @@ export default async function HomePage() {
         <div className="shell">
           <Reveal className="flex flex-wrap items-end justify-between gap-6">
             <div>
-              <span className="eyebrow">وجوه جديدة في الدليل</span>
               <h2 className="mt-3 text-3xl sm:text-4xl">اتعرّف على أحدث الحرفيين في {settings.siteName}</h2>
             </div>
             <Link href="/craftsmen?sort=new" className="btn btn-outline">
@@ -535,7 +529,6 @@ export default async function HomePage() {
           </Reveal>
 
           <Reveal delay={120}>
-            <span className="eyebrow">بطاقة الحرفي الرقمية</span>
             <h2 className="mt-3 text-3xl sm:text-4xl">كل حرفي عنده بطاقة جاهزة للمشاركة</h2>
             <p className="mt-4 text-[17px] leading-9 text-ink-2">
               شوف بطاقة الحرفي الموثّقة وفيها صورته وتخصصه وتقييمه، أو نزّلها PNG وابعتها لأي حد
@@ -580,7 +573,6 @@ export default async function HomePage() {
           <div className="shell">
             <Reveal className="flex flex-wrap items-end justify-between gap-6">
               <div>
-                <span className="eyebrow">من شغل الحرفيين</span>
                 <h2 className="mt-3 text-3xl sm:text-4xl">شوف الشغل بعينك قبل ما تختار</h2>
                 <p className="mt-3 max-w-xl text-ink-2">
                   صور حقيقية من أعمال الحرفيين على المنصة. اضغط على أي صورة وافتح ملف صاحبها.
@@ -623,7 +615,6 @@ export default async function HomePage() {
         <section id="reviews" className="bg-ink py-16 text-sand">
           <div className="shell">
             <Reveal className="text-center">
-              <span className="eyebrow justify-center text-sand/60">آراء العملاء</span>
               <h2 className="mt-3 text-3xl text-sand sm:text-4xl">تجارب حقيقية بعد انتهاء الخدمة</h2>
             </Reveal>
 

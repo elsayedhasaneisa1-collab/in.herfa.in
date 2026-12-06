@@ -196,11 +196,11 @@ export function RequestForm({
 
       <ImageUploader name="attachments" maxFiles={3} label="صور المشكلة (تساعد الحرفي يحدد السعر بدقة)" />
 
-      <div className="grid gap-3 rounded-2xl border border-ink/10 bg-sand-2 p-4 sm:grid-cols-2">
+      <div className="grid gap-3 rounded-2xl bg-sand-2 p-4 sm:grid-cols-2">
         <label className="flex items-start gap-2 text-sm">
           <input type="checkbox" name="isUrgent" defaultChecked={defaultUrgent} className="mt-1 size-4 accent-clay" />
           <span>
-            <span className="block font-semibold">⚡ اطلب حرفي الآن (عاجل)</span>
+            <span className="block font-semibold">اطلب حرفي الآن (عاجل)</span>
             <span className="text-xs text-ink-3">إشعار فوري للحرفيين المتاحين الآن في منطقتك</span>
           </span>
         </label>

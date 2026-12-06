@@ -20,7 +20,6 @@ export default async function JoinPage({
   return (
     <section className="shell py-12">
       <div className="mb-8">
-        <span className="eyebrow">التسجيل</span>
         <h1 className="mt-3 text-4xl sm:text-5xl">انضم لأهل الصنعة على حِرفتي</h1>
         <p className="mt-3 max-w-2xl leading-9 text-ink-2">
           أربع خطوات بسيطة: بياناتك، بيانات حرفتك، خطة الاشتراك، وتصميم بطاقتك. تقدر تعدّل في أي

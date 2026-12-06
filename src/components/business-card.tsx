@@ -125,7 +125,7 @@ export function BusinessCard({
           </span>
           {data.planBadge ? (
             <span
-              className="rounded-full px-2.5 py-1 text-[10px] font-bold"
+              className="rounded-full px-2.5 py-1 text-[11px] font-bold"
               style={{ background: style.accent, color: style.bgStart }}
             >
               {data.planBadge}

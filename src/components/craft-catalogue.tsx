@@ -17,13 +17,6 @@ export function CraftCatalogue() {
     >
       <div className="section-top">
         <div>
-          <div className="section-kicker">
-            <i />
-            دليل التخصصات{" "}
-            <span className="index-en" dir="ltr">
-              / CRAFT INDEX
-            </span>
-          </div>
           <h2 id="crafts-title">تصفّح حسب الحرفة</h2>
         </div>
         {CRAFTS.length > 6 && (

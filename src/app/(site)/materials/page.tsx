@@ -22,7 +22,6 @@ export default async function MaterialsPage() {
     <section className="shell py-14">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <span className="eyebrow">سوق الخامات والأدوات</span>
           <h1 className="mt-3 text-4xl sm:text-5xl">خامات معتمدة + حاسبة الكميات والألوان</h1>
           <p className="mt-3 max-w-2xl leading-8 text-ink-2">
             احسب كميات الدهان والمعجون والسيراميك وأسلاك الكهرباء بدقة هندسية، جرّب تناسق ألوان

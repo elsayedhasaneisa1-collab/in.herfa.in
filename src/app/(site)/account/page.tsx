@@ -44,7 +44,6 @@ export default async function CustomerAccountPage() {
     <section className="shell py-12">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <span className="eyebrow">بوابة العميل</span>
           <h1 className="mt-3 text-4xl">أهلاً {user.name}</h1>
           <p className="mt-2 text-ink-2">
             تابع طلباتك وعروض الأسعار الواردة، المفضلة، والإشعارات من مكان واحد.
@@ -100,7 +99,7 @@ export default async function CustomerAccountPage() {
                 <p className="mt-1 text-sm text-ink-2">{req.description}</p>
                 <p className="mt-2 text-xs text-ink-3">
                   {req.craft} • {req.city} {req.area ? `— ${req.area}` : ""} • {formatDate(req.createdAt)}
-                  {req.isUrgent ? " • ⚡ عاجل" : ""}
+                  {req.isUrgent ? " • عاجل" : ""}
                   {req.isGroup ? ` • جماعي (${req.groupCount})` : ""}
                 </p>
                 {req.bookingAt ? (

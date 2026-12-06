@@ -680,7 +680,7 @@ async function MarketSection() {
                   }`}
                 >
                   {quote.status === "accepted"
-                    ? "تم قبول عرضك 🎉"
+                    ? "تم قبول عرضك"
                     : quote.status === "rejected"
                       ? "تم اختيار عرض آخر"
                       : "بانتظار رد العميل"}
@@ -2106,7 +2106,7 @@ async function AnalyticsSection() {
   if(access.scope==="workspace"){
     const profile=await getCraftsmanByUserId(access.workspaceUserId);if(!profile)return <Missing/>;
     const stats=await getCraftsmanAnalytics(profile.id);
-    return <section className="space-y-4"><span className="eyebrow">مساحة الورشة</span><h1 className="text-3xl">إحصائيات {profile.name}</h1><div className="grid gap-3 sm:grid-cols-2">{[["الطلبات المباشرة",stats.leadsTotal],["عروض الأسعار",stats.quotesTotal],["العروض المقبولة",stats.quotesAccepted],["المفضلة",stats.favorites]].map(([name,value])=><div className="card p-5" key={name}><strong className="text-3xl">{value}</strong><p className="mt-1 text-sm text-ink-3">{name}</p></div>)}</div></section>;
+    return <section className="space-y-4"><h1 className="text-3xl">إحصائيات {profile.name}</h1><div className="grid gap-3 sm:grid-cols-2">{[["الطلبات المباشرة",stats.leadsTotal],["عروض الأسعار",stats.quotesTotal],["العروض المقبولة",stats.quotesAccepted],["المفضلة",stats.favorites]].map(([name,value])=><div className="card p-5" key={name}><strong className="text-3xl">{value}</strong><p className="mt-1 text-sm text-ink-3">{name}</p></div>)}</div></section>;
   }
   const a = await getAdminAnalytics();
 

@@ -20,7 +20,6 @@ export default async function FavoritesPage() {
     <section className="shell py-14">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <span className="eyebrow">الحفظ والمفضلة</span>
           <h1 className="mt-3 text-4xl sm:text-5xl">الحرفيون المفضلون</h1>
           <p className="mt-2 text-ink-2">
             كل الحرفيين اللي حفظتهم تقدر تراجعهم هنا أو تقارن بينهم بضغطة.

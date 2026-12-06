@@ -57,7 +57,6 @@ export default async function ComparePage({
 
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <span className="eyebrow">المقارنة والترشيح الذكي</span>
           <h1 className="mt-3 text-4xl sm:text-5xl">قارن بين الحرفيين جنباً إلى جنب</h1>
           <p className="mt-3 max-w-2xl leading-8 text-ink-2">
             محرك المقارنة الذكي يحلّل السعر المبدئي، التقييم، الخبرة، سرعة الرد، والتوثيق ليرشحلك

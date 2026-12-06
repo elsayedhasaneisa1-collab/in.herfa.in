@@ -15,7 +15,14 @@ export function contrastText(hex: string): string {
   const b = parseInt(full.slice(4, 6), 16) / 255;
   const lin = (c: number) => (c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4));
   const luminance = 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
-  return luminance > 0.45 ? "#17140f" : "#f7f2e8";
+  // Pick whichever ink gives the higher WCAG contrast (the old 0.45 cut-off put light text
+  // on mid-tone accents such as gold/terracotta at ~2:1).
+  const lum = (h: string) => {
+    const v = [1, 3, 5].map((i) => lin(parseInt(h.slice(i, i + 2), 16) / 255));
+    return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2];
+  };
+  const ratio = (a: number, b: number) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+  return ratio(luminance, lum("#17140f")) >= ratio(luminance, lum("#f7f2e8")) ? "#17140f" : "#f7f2e8";
 }
 
 /** Only allow real YouTube links for gallery videos (no arbitrary embeds). */

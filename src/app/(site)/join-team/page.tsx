@@ -12,7 +12,6 @@ export default function JoinTeam() {
     <section className="shell py-12">
       <div className="card mx-auto max-w-lg space-y-4 p-6 sm:p-9">
         <KeyRound size={30} className="text-clay" />
-        <span className="eyebrow">فريق حِرفتي</span>
         <h1 className="text-3xl">انضم بكود الدعوة</h1>
         <p className="text-sm leading-7 text-ink-3">
           استخدم الكود اللي وصلك من المالك، وسجّل حسابك الخاص بصلاحيات الدعوة.

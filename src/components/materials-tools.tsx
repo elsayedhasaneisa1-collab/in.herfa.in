@@ -58,7 +58,6 @@ export function MaterialsSmartTools() {
       <div className="card p-6 sm:p-7">
         <div className="flex items-center justify-between gap-3">
           <div>
-            <span className="eyebrow">حاسبة الخامات الذكية</span>
             <h2 className="mt-1.5 text-2xl">احسب كميات الخامات قبل الشراء</h2>
             <p className="mt-1 text-xs text-ink-3">
               منعاً للهدر أو نقص الخامات أثناء شغل الحرفي — ادخل المساحة وشوف الكميات المضبوطة.
@@ -155,7 +154,6 @@ export function MaterialsSmartTools() {
       <div className="card p-6 sm:p-7">
         <div className="flex items-center justify-between gap-3">
           <div>
-            <span className="eyebrow">معاينة الألوان والديكور</span>
             <h2 className="mt-1.5 text-2xl">جرّب تناسق لون الحائط مع الخشب</h2>
             <p className="mt-1 text-xs text-ink-3">
               اختار درجة الدهان ولون خشب الأبواب/الأثاث وشوف النتيجة قبل ما تطلب النقاش أو النجار.
