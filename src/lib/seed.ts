@@ -180,6 +180,17 @@ async function runSeed() {
     // Serialize cleanup/bootstrapping across server instances.
     await tx.execute(sql`select pg_advisory_xact_lock(20261205)`);
 
+    // Self-migration: databases created by an older release get the reviewer link automatically.
+    const reviewerColumn = await tx.execute(
+      sql`select 1 from information_schema.columns where table_schema = current_schema() and table_name = 'reviews' and column_name = 'author_user_id'`,
+    );
+    if (reviewerColumn.rows.length === 0) {
+      await tx.execute(
+        sql`alter table reviews add column if not exists author_user_id integer references users(id) on delete set null`,
+      );
+      await tx.execute(sql`create index if not exists reviews_author_user_idx on reviews (author_user_id)`);
+    }
+
     const cleanupKey = "system.legacy_demo_cleanup.v1";
     const [cleanupMarker] = await tx
       .select({ key: siteSettings.key })

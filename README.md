@@ -22,13 +22,14 @@ npm run dev
 ```
 
 ## الإطلاق
-راجع **[`LAUNCH.md`](./LAUNCH.md)**. لا توجد بيانات أو حسابات تجريبية: الموقع يبدأ فارغًا.
+راجع **[`LAUNCH.md`](./LAUNCH.md)** و **[`supabase/README.md`](./supabase/README.md)**. لا توجد بيانات أو حسابات تجريبية: الموقع يبدأ فارغًا.
 
-- **حساب المالك:** يُنشأ مرة واحدة من متغيرات البيئة `BOOTSTRAP_OWNER_EMAIL` و`BOOTSTRAP_OWNER_PASSWORD` (8 أحرف على الأقل، حروف وأرقام) إذا لم يوجد مالك.
+- **قاعدة البيانات:** الصق `supabase/schema.sql` في Supabase › SQL Editor (SQL عادي وآمن للتكرار؛ ينشئ قاعدة جديدة أو يرقّي قاعدة قائمة).
+- **حذف البيانات التجريبية القديمة:** `supabase/cleanup-demo.sql` (والتطبيق ينفّذه تلقائيًا مرة واحدة عند أول تشغيل).
+- **حساب المالك:** `supabase/add-owner.sql`، أو `node scripts/create-owner.mjs you@example.com "كلمة-السر" "الاسم"`، أو متغيرا البيئة `BOOTSTRAP_OWNER_EMAIL` و`BOOTSTRAP_OWNER_PASSWORD`.
 - **الحِرف:** تُضاف وتُعدَّل من ملف واحد `src/config/crafts.ts` وتُنسخ لقاعدة البيانات تلقائيًا عند التشغيل.
-- **الشعار:** ضع ملفاتك في `public/brand/source/` ثم شغّل `node scripts/generate-brand.mjs`.
+- **الشعار:** ارفع ملفّيك إلى `public/brand/source/` باسمَي `app-icon.png` و`emblem.png` ثم شغّل `node scripts/generate-brand.mjs` (ملف إجراء GitHub الجاهز: `scripts/brand-assets-workflow.yml`).
 - **تسجيل الحرفي:** الحساب يبقى «بانتظار التفعيل» حتى يراجعه المالك أو عضو لديه صلاحية «إدارة الحرفيين» — وهذا غير توثيق الهوية.
-- **ترقية قاعدة بيانات قائمة:** شغّل `npx drizzle-kit push` أو `supabase/activation-reviews-migration.sql`.
 
 ## الهوية والأيقونات
 - **نظام أيقونات واحد** على شبكة 24×24 بخطوط هندسية موحّدة: `src/components/icons.tsx`

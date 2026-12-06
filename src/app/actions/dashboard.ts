@@ -28,8 +28,8 @@ import {
 } from "@/db/schema";
 import { isValidEmail, normalizeEmail } from "@/lib/auth";
 import { cityCoords } from "@/lib/design";
-import { requirePermission } from "@/lib/guard";
-import { roleDefaults, sanitizeGrantedPermissions } from "@/lib/permissions";
+import { requirePermission, workspaceCraftsmanId, workspaceUserIdFor } from "@/lib/guard";
+import { DELEGABLE_WORKSPACE_KEYS, roleDefaults, sanitizeGrantedPermissions } from "@/lib/permissions";
 import { logAdminAction } from "@/lib/audit";
 import { notifyPlatform, notifyUser } from "@/lib/notifications";
 import { rateLimit } from "@/lib/rate-limit";
@@ -52,7 +52,7 @@ export async function resubmitCraftsmanReviewAction() {
   const [craftsman] = await db
     .select({ id: craftsmen.id, name: craftsmen.name, status: craftsmen.status, craft: craftsmen.craft, city: craftsmen.city })
     .from(craftsmen)
-    .where(eq(craftsmen.userId, user.id))
+    .where(eq(craftsmen.userId, await workspaceUserIdFor(user.id)))
     .limit(1);
   if (!craftsman || craftsman.status !== "rejected") return;
 
@@ -107,19 +107,22 @@ export async function updateProfileAction(formData: FormData) {
     await db
       .update(craftsmen)
       .set({ ...values, slug: slugify(slug) })
-      .where(eq(craftsmen.userId, user.id));
+      .where(eq(craftsmen.userId, await workspaceUserIdFor(user.id)));
   } else {
     const base = slugify(values.name) || "harfa";
     await db
       .update(craftsmen)
       .set({ ...values, slug: `${base}-${Math.random().toString(36).slice(2, 5)}` })
-      .where(eq(craftsmen.userId, user.id));
+      .where(eq(craftsmen.userId, await workspaceUserIdFor(user.id)));
   }
 
-  await db
-    .update(users)
-    .set({ name: values.name, phone: values.phone, city, area: values.area })
-    .where(eq(users.id, user.id));
+  // Only the account owner's own login record mirrors the profile (not a team member's).
+  if ((await workspaceUserIdFor(user.id)) === user.id) {
+    await db
+      .update(users)
+      .set({ name: values.name, phone: values.phone, city, area: values.area })
+      .where(eq(users.id, user.id));
+  }
 
   revalidatePath("/dashboard/profile");
   revalidatePath("/dashboard");
@@ -136,7 +139,7 @@ export async function addGalleryItemAction(formData: FormData) {
     .select({ craftsman: craftsmen, plan: plans })
     .from(craftsmen)
     .leftJoin(plans, eq(plans.id, craftsmen.planId))
-    .where(eq(craftsmen.userId, user.id))
+    .where(eq(craftsmen.userId, await workspaceUserIdFor(user.id)))
     .limit(1);
   if (!row) return;
 
@@ -180,8 +183,12 @@ export async function addGalleryItemAction(formData: FormData) {
 }
 
 export async function deleteGalleryItemAction(formData: FormData) {
-  await requirePermission("profile.edit");
-  await db.delete(gallery).where(eq(gallery.id, num(formData, "id")));
+  const { user } = await requirePermission("profile.edit");
+  const craftsmanId = await workspaceCraftsmanId(user.id);
+  if (!craftsmanId) return;
+  await db
+    .delete(gallery)
+    .where(and(eq(gallery.id, num(formData, "id")), eq(gallery.craftsmanId, craftsmanId)));
   revalidatePath("/dashboard/profile");
   revalidatePath("/craftsmen");
   updateTag("directory");
@@ -195,7 +202,7 @@ export async function submitVerificationAction(formData: FormData) {
   const [craftsman] = await db
     .select({ id: craftsmen.id, name: craftsmen.name })
     .from(craftsmen)
-    .where(eq(craftsmen.userId, user.id))
+    .where(eq(craftsmen.userId, await workspaceUserIdFor(user.id)))
     .limit(1);
   if (!craftsman) return;
 
@@ -232,7 +239,7 @@ export async function saveCardAction(formData: FormData) {
   const craftsman = await db
     .select({ id: craftsmen.id })
     .from(craftsmen)
-    .where(eq(craftsmen.userId, user.id))
+    .where(eq(craftsmen.userId, await workspaceUserIdFor(user.id)))
     .limit(1);
   if (!craftsman[0]) return;
 
@@ -276,7 +283,7 @@ export async function addServiceAction(formData: FormData) {
   const craftsman = await db
     .select({ id: craftsmen.id, planId: craftsmen.planId })
     .from(craftsmen)
-    .where(eq(craftsmen.userId, user.id))
+    .where(eq(craftsmen.userId, await workspaceUserIdFor(user.id)))
     .limit(1);
   if (!craftsman[0]) return;
 
@@ -307,8 +314,12 @@ export async function addServiceAction(formData: FormData) {
 }
 
 export async function deleteServiceAction(formData: FormData) {
-  await requirePermission("services.edit");
-  await db.delete(services).where(eq(services.id, num(formData, "id")));
+  const { user } = await requirePermission("services.edit");
+  const craftsmanId = await workspaceCraftsmanId(user.id);
+  if (!craftsmanId) return;
+  await db
+    .delete(services)
+    .where(and(eq(services.id, num(formData, "id")), eq(services.craftsmanId, craftsmanId)));
   revalidatePath("/dashboard/profile");
   updateTag("directory");
 }
@@ -317,11 +328,14 @@ export async function deleteServiceAction(formData: FormData) {
 
 export async function updateLeadAction(formData: FormData) {
   const { user } = await requirePermission("leads.manage");
+  const craftsmanId = await workspaceCraftsmanId(user.id);
+  if (!craftsmanId) return;
   const id = num(formData, "id");
-  const status = str(formData, "status") || "new";
-  await db.update(leads).set({ status, handledBy: user.id }).where(eq(leads.id, id));
+  const status = (str(formData, "status") || "new").slice(0, 20);
+  const ownLead = and(eq(leads.id, id), eq(leads.craftsmanId, craftsmanId));
+  await db.update(leads).set({ status, handledBy: user.id }).where(ownLead);
 
-  const [lead] = await db.select().from(leads).where(eq(leads.id, id)).limit(1);
+  const [lead] = await db.select().from(leads).where(ownLead).limit(1);
   if (lead?.customerUserId) {
     const label = status === "contacted" ? "تم التواصل" : status === "done" ? "مكتمل" : "جديد";
     await db.insert(notifications).values({
@@ -344,7 +358,7 @@ export async function submitQuoteAction(formData: FormData) {
   const [craftsman] = await db
     .select({ id: craftsmen.id, name: craftsmen.name })
     .from(craftsmen)
-    .where(eq(craftsmen.userId, user.id))
+    .where(eq(craftsmen.userId, await workspaceUserIdFor(user.id)))
     .limit(1);
   if (!craftsman) return;
 
@@ -422,7 +436,12 @@ export async function addStaffAction(formData: FormData) {
   const granted = sanitizeGrantedPermissions(
     role,
     submittedPermissions.length ? submittedPermissions : roleDefaults(role),
-  ).filter((key) => actorRole === "owner" || actorPermissions.includes(key));
+  ).filter(
+    (key) =>
+      actorRole === "owner" ||
+      (actorPermissions.includes(key) &&
+        (actor.scope !== "workspace" || DELEGABLE_WORKSPACE_KEYS.includes(key))),
+  );
 
   const [existingMember] = await db
     .select()
@@ -499,7 +518,12 @@ export async function updateStaffAction(formData: FormData) {
   const permissions = sanitizeGrantedPermissions(
     role,
     submittedPermissions.length ? submittedPermissions : roleDefaults(role),
-  ).filter((key) => actorRole === "owner" || actorPermissions.includes(key));
+  ).filter(
+    (key) =>
+      actorRole === "owner" ||
+      (actorPermissions.includes(key) &&
+        (actor.scope !== "workspace" || DELEGABLE_WORKSPACE_KEYS.includes(key))),
+  );
   const status = str(formData, "status") === "suspended" ? "suspended" : member.userId ? "active" : "invited";
 
   await db
@@ -766,11 +790,13 @@ export async function deleteReviewAction(formData: FormData) {
 }
 
 export async function replyReviewAction(formData: FormData) {
-  await requirePermission("reviews.reply");
+  const { user } = await requirePermission("reviews.reply");
+  const craftsmanId = await workspaceCraftsmanId(user.id);
+  if (!craftsmanId) return;
   await db
     .update(reviews)
-    .set({ reply: str(formData, "reply") })
-    .where(eq(reviews.id, num(formData, "id")));
+    .set({ reply: sanitizeText(str(formData, "reply"), 1000) })
+    .where(and(eq(reviews.id, num(formData, "id")), eq(reviews.craftsmanId, craftsmanId)));
   revalidatePath("/dashboard/reviews");
   updateTag("reviews");
 }
@@ -1130,7 +1156,7 @@ export async function changeSubscriptionAction(formData: FormData) {
   const craftsman = await db
     .select({ id: craftsmen.id })
     .from(craftsmen)
-    .where(eq(craftsmen.userId, user.id))
+    .where(eq(craftsmen.userId, await workspaceUserIdFor(user.id)))
     .limit(1);
   if (!craftsman[0]) return;
 

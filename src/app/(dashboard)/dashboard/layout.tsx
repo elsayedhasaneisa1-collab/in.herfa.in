@@ -13,8 +13,8 @@ import {
   getUnreadNotificationsCount,
   getUserNotifications,
 } from "@/lib/data";
-import { getStaffForUser } from "@/lib/guard";
-import { normalizeRole, PLATFORM_ONLY_KEYS, resolvePermissions, type PermissionKey } from "@/lib/permissions";
+import { getAccess } from "@/lib/guard";
+import { PLATFORM_ONLY_KEYS, type PermissionKey } from "@/lib/permissions";
 import { cachedSettings } from "@/lib/cache";
 import { paymentsAwaitingReview } from "@/lib/payments";
 
@@ -56,24 +56,24 @@ export default async function DashboardLayout({ children }: { children: ReactNod
   if (!user) redirect("/login");
   if (user.role === "customer") redirect("/account");
 
-  const role = normalizeRole(user.role);
-  const [staffRow, craftsman, settings, notifs, unreadCount] = await Promise.all([
-    role === "admin" || role === "moderator" ? getStaffForUser(user.id) : Promise.resolve(null),
-    role === "craftsman" ? getCraftsmanByUserId(user.id) : Promise.resolve(null),
+  const access = await getAccess();
+  if (!access) redirect("/login");
+  const role = access.role;
+  const inWorkspace = access.scope === "workspace";
+  const [craftsman, settings, notifs, unreadCount] = await Promise.all([
+    inWorkspace ? getCraftsmanByUserId(access.workspaceUserId) : Promise.resolve(null),
     cachedSettings(),
     getUserNotifications(user.id, 12),
     getUnreadNotificationsCount(user.id),
   ]);
 
-  const granted = new Set<string>(
-    resolvePermissions({ role, staffPermissions: staffRow?.permissions ?? null }),
-  );
+  const granted = new Set<string>(access.permissions);
 
   const pendingPayments = granted.has("payments.manage") ? await paymentsAwaitingReview() : 0;
 
   const items = NAV.filter((item) => {
     if (!item.permission) return true;
-    if (role === "craftsman") return !ADMIN_ONLY_KEYS.includes(item.permission);
+    if (inWorkspace) return !ADMIN_ONLY_KEYS.includes(item.permission) && granted.has(item.permission);
     return granted.has(item.permission);
   });
 
@@ -86,7 +86,9 @@ export default async function DashboardLayout({ children }: { children: ReactNod
               <Logo label={settings.siteName} variant="dark" />
             </Link>
             <span className="rounded-full border border-sand/20 px-2.5 py-1 text-[10px] font-bold">
-              {role === "owner"
+              {access.isWorkspaceStaff
+                ? "عضو فريق"
+                : role === "owner"
                 ? "مالك المنصة"
                 : role === "admin"
                   ? "مدير"

@@ -194,6 +194,11 @@ export const WORKSPACE_PERMISSION_KEYS: PermissionKey[] = [
   "analytics.view",
 ];
 
+/** Keys a craftsman may hand to a team member — team and subscription stay with the account owner. */
+export const DELEGABLE_WORKSPACE_KEYS: PermissionKey[] = WORKSPACE_PERMISSION_KEYS.filter(
+  (key) => !["team.view", "team.manage", "subscription.manage"].includes(key),
+);
+
 export const CRAFTSMAN_DEFAULT_PERMISSIONS: PermissionKey[] = [...WORKSPACE_PERMISSION_KEYS];
 
 export const MODERATOR_DEFAULT_PERMISSIONS: PermissionKey[] = [

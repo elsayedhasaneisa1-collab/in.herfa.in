@@ -43,8 +43,8 @@ npm run build
 ```
 
 ## 8) ملف قاعدة البيانات الجاهز للتشغيل (Supabase)
-- `supabase/schema.sql` — شغّله الأول في Supabase SQL Editor (يبني كل الجداول + bucket التخزين `hirfa-media` وسياسة القراءة العامة).
-- لا يوجد seed تجريبي: الباقات والحِرف والمحافظات تُنشأ تلقائيًا عند أول تشغيل، والمالك من `BOOTSTRAP_OWNER_EMAIL` / `BOOTSTRAP_OWNER_PASSWORD`. لقاعدة قائمة شغّل `supabase/activation-reviews-migration.sql`.
+- `supabase/schema.sql` — الصقه في Supabase › SQL Editor (SQL عادي، آمن للتكرار، يصلح لقاعدة جديدة أو لترقية قاعدة قائمة).
+- `supabase/cleanup-demo.sql` — يحذف البيانات التجريبية القديمة. `supabase/add-owner.sql` — يضيف مالك المنصة. الباقات والحِرف والمحافظات تُنشأ تلقائيًا عند أول تشغيل.
 - كل شيء بعد كده يُدار من قاعدة البيانات/لوحة الإدارة (المالك، الباقات، الإعدادات…) — لا شيء hardcoded.
 
 ## 9) تنظيف صور المشاكل تلقائياً (توفير المساحة)

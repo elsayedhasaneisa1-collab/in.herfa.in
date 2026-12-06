@@ -7,7 +7,7 @@ import { db } from "@/db";
 import { craftsmen, notifications, serviceRequests, services } from "@/db/schema";
 import { getCurrentUser } from "@/lib/auth";
 import { normalizeRole } from "@/lib/permissions";
-import { requirePermission } from "@/lib/guard";
+import { requirePermission, workspaceCraftsmanId, workspaceUserIdFor } from "@/lib/guard";
 import { rateLimit } from "@/lib/rate-limit";
 import { sanitizeText } from "@/lib/security";
 
@@ -45,7 +45,7 @@ export async function updateLocationAction(formData: FormData) {
       serviceCities: cities,
       serviceAreas: areas,
     })
-    .where(eq(craftsmen.userId, user.id));
+    .where(eq(craftsmen.userId, await workspaceUserIdFor(user.id)));
 
   revalidatePath("/dashboard/profile");
   revalidatePath("/nearby");
@@ -60,7 +60,7 @@ export async function toggleHolidayAction(formData: FormData) {
   const [row] = await db
     .select({ id: craftsmen.id, holidays: craftsmen.holidays })
     .from(craftsmen)
-    .where(eq(craftsmen.userId, user.id))
+    .where(eq(craftsmen.userId, await workspaceUserIdFor(user.id)))
     .limit(1);
   if (!row) return;
   const holidays = row.holidays.includes(date)
@@ -76,6 +76,8 @@ export async function updateServiceMetaAction(formData: FormData) {
   const { user } = await requirePermission("services.edit");
   if (!rateLimit(`svcmeta:${user.id}`, 30, 60_000)) return;
   const id = num(formData, "id");
+  const craftsmanId = await workspaceCraftsmanId(user.id);
+  if (!craftsmanId) return;
   await db
     .update(services)
     .set({
@@ -83,7 +85,7 @@ export async function updateServiceMetaAction(formData: FormData) {
       discountPercent: Math.min(90, Math.max(0, num(formData, "discountPercent", 0))),
       warrantyMonths: Math.min(60, Math.max(0, num(formData, "warrantyMonths", 0))),
     })
-    .where(eq(services.id, id));
+    .where(and(eq(services.id, id), eq(services.craftsmanId, craftsmanId)));
   revalidatePath("/dashboard/profile");
   revalidateTag("directory", "max");
 }

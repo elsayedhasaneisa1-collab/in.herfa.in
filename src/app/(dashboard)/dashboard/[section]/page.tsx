@@ -71,8 +71,15 @@ import {
   getStaff,
 } from "@/lib/data";
 import { AD_PLACEMENTS, PLAN_CATEGORIES, REQUEST_STATUS_MAP, WEEK_DAYS } from "@/lib/design";
-import { OWNER_ONLY_KEYS, PERMISSION_GROUPS, ROLES, normalizeRole, type PermissionKey } from "@/lib/permissions";
-import { canAccess } from "@/lib/guard";
+import {
+  DELEGABLE_WORKSPACE_KEYS,
+  OWNER_ONLY_KEYS,
+  PERMISSION_GROUPS,
+  ROLES,
+  normalizeRole,
+  type PermissionKey,
+} from "@/lib/permissions";
+import { canAccess, workspaceUserIdFor } from "@/lib/guard";
 import { AdminsSection } from "@/components/dashboard/admins-section";
 import { PaymentMethodsSection } from "@/components/dashboard/payment-methods-section";
 import { PaymentsSection } from "@/components/dashboard/payments-section";
@@ -187,7 +194,7 @@ export default async function DashboardSectionPage({
 async function requireCraftsman() {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
-  const craftsman = await getCraftsmanByUserId(user.id);
+  const craftsman = await getCraftsmanByUserId(await workspaceUserIdFor(user.id));
   if (!craftsman) return null;
   return { user, craftsman };
 }
@@ -996,7 +1003,10 @@ async function TeamSection() {
   const teamGroups = PERMISSION_GROUPS.map((group) => ({
     ...group,
     items: group.items.filter(
-      (item) => !OWNER_ONLY_KEYS.includes(item.key) && (isPlatformOwner || myPermissions.has(item.key)),
+      (item) =>
+        !OWNER_ONLY_KEYS.includes(item.key) &&
+        (isPlatformOwner || myPermissions.has(item.key)) &&
+        (teamAccess.access?.scope !== "workspace" || DELEGABLE_WORKSPACE_KEYS.includes(item.key)),
     ),
   })).filter((group) => group.items.length > 0);
 

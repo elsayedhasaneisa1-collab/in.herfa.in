@@ -1,9 +1,11 @@
+import { cache } from "react";
 import { redirect } from "next/navigation";
 import { and, eq } from "drizzle-orm";
 import { db } from "@/db";
-import { staff } from "@/db/schema";
+import { craftsmen, staff, users } from "@/db/schema";
 import { getCurrentUser } from "@/lib/auth";
 import {
+  DELEGABLE_WORKSPACE_KEYS,
   hasPermission,
   normalizeRole,
   OWNER_ONLY_KEYS,
@@ -24,24 +26,94 @@ export async function getStaffForUser(userId: number) {
   return rows[0] ?? null;
 }
 
+/**
+ * Where does this account work?
+ *  - platform:  the owner and the owner's team (admin screens)
+ *  - workspace: a craftsman, or a member of that craftsman's team (acts on the craftsman's profile only)
+ *  - customer:  no dashboard
+ */
+const loadWorkspace = cache(async (userId: number) => {
+  const [account] = await db
+    .select({ id: users.id, role: users.role })
+    .from(users)
+    .where(eq(users.id, userId))
+    .limit(1);
+  if (!account) return null;
+
+  const role = normalizeRole(account.role);
+  const staffRow = await getStaffForUser(userId);
+  const base = { role, staffRow, workspaceUserId: userId, isWorkspaceStaff: false };
+
+  if (role === "customer") return { ...base, scope: "customer" as const };
+  if (role === "craftsman") return { ...base, scope: "workspace" as const };
+  if (role !== "owner" && staffRow && staffRow.ownerId !== userId) {
+    const [owner] = await db
+      .select({ role: users.role })
+      .from(users)
+      .where(eq(users.id, staffRow.ownerId))
+      .limit(1);
+    if (owner && normalizeRole(owner.role) === "craftsman") {
+      return {
+        ...base,
+        scope: "workspace" as const,
+        workspaceUserId: staffRow.ownerId,
+        isWorkspaceStaff: true,
+      };
+    }
+  }
+  return { ...base, scope: "platform" as const };
+});
+
+/** The user id that owns the craftsman profile this account may act on. */
+export async function workspaceUserIdFor(userId: number) {
+  return (await loadWorkspace(userId))?.workspaceUserId ?? userId;
+}
+
+/** The craftsman profile this account may act on (own profile, or the team owner's). */
+export async function workspaceCraftsmanId(userId: number) {
+  const ownerId = await workspaceUserIdFor(userId);
+  const [row] = await db
+    .select({ id: craftsmen.id })
+    .from(craftsmen)
+    .where(eq(craftsmen.userId, ownerId))
+    .limit(1);
+  return row?.id ?? null;
+}
+
 /** Effective permissions + role for the current user (server-side only). */
 export async function getAccess() {
   const user = await getCurrentUser();
   if (!user) return null;
-  const staffRow = await getStaffForUser(user.id);
-  const role = normalizeRole(user.role);
-  const permissions = new Set(resolvePermissions({
-    role,
-    staffPermissions: staffRow?.permissions ?? null,
-  }));
-  return { user, role, staffRow, permissions };
+  const workspace = await loadWorkspace(user.id);
+  if (!workspace) return null;
+
+  const resolved = resolvePermissions({
+    role: workspace.role,
+    staffPermissions: workspace.staffRow?.permissions ?? null,
+  });
+  // A craftsman's team member only ever holds the keys a craftsman may delegate.
+  const permissions = new Set<PermissionKey>(
+    workspace.isWorkspaceStaff
+      ? resolved.filter((key) => DELEGABLE_WORKSPACE_KEYS.includes(key))
+      : resolved,
+  );
+
+  return {
+    user,
+    role: workspace.role,
+    staffRow: workspace.staffRow,
+    permissions,
+    scope: workspace.scope,
+    workspaceUserId: workspace.workspaceUserId,
+    isWorkspaceStaff: workspace.isWorkspaceStaff,
+  };
 }
 
 /**
  * Guard used by every mutating action.
  * - OWNER: everything
- * - ADMIN / MODERATOR: only what the owner granted (server-side staff row)
- * - CRAFTSMAN: workspace keys only
+ * - Platform team: only what the owner granted (server-side staff row)
+ * - CRAFTSMAN / craftsman team: workspace keys only
  * - CUSTOMER: nothing from the dashboard surface
  */
 export async function requirePermission(key: PermissionKey) {
@@ -70,7 +142,14 @@ export async function requirePermission(key: PermissionKey) {
     });
     redirect("/dashboard?denied=1");
   }
-  return { user, staff: staffRow, permissions: Array.from(permissions), role };
+  return {
+    user,
+    staff: staffRow,
+    permissions: Array.from(permissions),
+    role,
+    scope: access.scope,
+    workspaceUserId: access.workspaceUserId,
+  };
 }
 
 /** Owner-only operations: managing admins and wallet numbers. */

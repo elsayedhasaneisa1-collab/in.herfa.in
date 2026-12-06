@@ -11,8 +11,8 @@ import {
   getCraftsmanServices,
   getLeads,
 } from "@/lib/data";
-import { getStaffForUser } from "@/lib/guard";
-import { normalizeRole } from "@/lib/permissions";
+import { getAccess } from "@/lib/guard";
+import { PERMISSION_LABELS } from "@/lib/permissions";
 
 export default async function DashboardPage({
   searchParams,
@@ -22,15 +22,21 @@ export default async function DashboardPage({
   const sp = await searchParams;
   const user = await getCurrentUser();
   if (!user) redirect("/login");
-  const role = normalizeRole(user.role);
+  const access = await getAccess();
+  if (!access) redirect("/login");
+  const role = access.role;
   if (role === "customer") redirect("/account");
 
   const denied = sp.denied === "1";
-  const isAdmin = role === "owner" || role === "admin" || role === "moderator";
-  const craftsman = role === "craftsman" ? await getCraftsmanByUserId(user.id) : null;
+  // Admin screens are for the platform team only — never for a craftsman's own team members.
+  const isAdmin = access.scope === "platform";
+  const craftsman =
+    access.scope === "workspace" && !access.isWorkspaceStaff
+      ? await getCraftsmanByUserId(access.workspaceUserId)
+      : null;
 
   if (!isAdmin && !craftsman) {
-    const staffRow = await getStaffForUser(user.id);
+    const staffRow = access.staffRow;
     return (
       <div className="space-y-6">
         <div>
@@ -43,10 +49,10 @@ export default async function DashboardPage({
         <div className="card p-6">
           <p className="text-sm text-ink-3">صلاحياتك الحالية</p>
           <div className="mt-3 flex flex-wrap gap-2">
-            {(staffRow?.permissions ?? []).map((permission) => (
+            {[...access.permissions].map((permission) => (
               <span key={permission} className="chip">
                 <Icon name="check" className="size-3.5 text-clay" strokeWidth={2.6} />
-                {permission}
+                {PERMISSION_LABELS[permission] ?? permission}
               </span>
             ))}
           </div>
