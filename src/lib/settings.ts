@@ -19,10 +19,10 @@ export const DEFAULT_FOOTER_GROUPS: FooterGroup[] = [
   {
     title: "مساحة الحساب",
     links: [
-      ["انضم كحرفي", "/join"],
+      ["تصفح الحرفيين", "/craftsmen"],
       ["إنشاء حساب عميل", "/register"],
       ["تسجيل الدخول", "/login"],
-      ["دعوة فريق العمل", "/join-team"],
+      ["اطلب عرض سعر", "/requests"],
       ["الباقات", "/pricing"],
       ["الحرفيون المحفوظون", "/favorites"],
     ],

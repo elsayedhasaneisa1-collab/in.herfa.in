@@ -99,9 +99,9 @@ export function MobileMenu({
                 <Link href="/register" onClick={() => setOpen(false)} className="btn btn-ghost w-full">
                   حساب عميل جديد
                 </Link>
-                <Link href="/join" onClick={() => setOpen(false)} className="btn btn-clay w-full">
-                  <Icon name="sparkles" className="size-4" />
-                  انضم كحرفي
+                <Link href="/craftsmen" onClick={() => setOpen(false)} className="btn btn-clay w-full">
+                  <Icon name="search" className="size-4" />
+                  تصفح الحرفيين
                 </Link>
               </>
             )}

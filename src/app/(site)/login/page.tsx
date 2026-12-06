@@ -78,10 +78,10 @@ export default async function LoginPage({
             </Link>{" "}
             ·{" "}
             <Link
-              href="/join"
+              href="/craftsmen"
               className="font-semibold text-clay hover:underline"
             >
-              انضم كحرفي
+              تصفح الحرفيين
             </Link>
           </p>
         </div>

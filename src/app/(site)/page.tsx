@@ -143,7 +143,7 @@ export default async function HomePage() {
         <section className="community-band">
           <Image unoptimized
             src={brand.emblem}
-            alt="مجتمع حِرفتي"
+            alt="حرفيون موثوقون"
             width="106"
             height="100"
             loading="lazy"
@@ -151,13 +151,13 @@ export default async function HomePage() {
           <div>
             <div className="section-kicker">
               <i />
-              لأصحاب الصنعة
+              اكتشف الحرفيين
             </div>
-            <h2>حرفتك تستاهل تتشاف.</h2>
-            <p>اعمل حسابك، اعرض شغلك، وخلّي العملاء يوصلوا لك.</p>
+            <h2>اختار الحرفي الأنسب لشغلك.</h2>
+            <p>تصفح ملفات الحرفيين، شوف أعمالهم وتقييماتهم، وتواصل بثقة مع الأقرب إليك.</p>
           </div>
-          <Link className="join-button" href="/join">
-            <BriefcaseBusiness size={17} /> انضم كحرفي <ArrowLeft size={16} />
+          <Link className="join-button" href="/craftsmen">
+            <Search size={17} /> تصفح الحرفيين <ArrowLeft size={16} />
           </Link>
         </section>
         <nav aria-label="أدوات مفيدة" className="tool-links">

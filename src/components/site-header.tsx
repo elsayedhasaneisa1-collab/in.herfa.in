@@ -4,6 +4,7 @@ import {
   CircleHelp,
   Globe2,
   MapPin,
+  Search,
   UserRound,
 } from "lucide-react";
 import { Logo } from "@/components/icons";
@@ -79,9 +80,9 @@ export async function SiteHeader() {
                 <UserRound size={16} />
                 تسجيل الدخول
               </Link>
-              <Link href="/join" className="join-button">
-                <BriefcaseBusiness size={16} />
-                انضم كحرفي
+              <Link href="/craftsmen" className="join-button">
+                <Search size={16} />
+                تصفح الحرفيين
               </Link>
             </>
           )}

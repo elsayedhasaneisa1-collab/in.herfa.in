@@ -144,13 +144,13 @@ export default async function ChallengePage() {
           </p>
         </div>
         <div className="card bg-ink p-6 text-sand">
-          <h2 className="text-xl">عايز تدخل التحدي الشهري؟</h2>
+          <h2 className="text-xl">اكتشف الحرفيين المتميزين</h2>
           <p className="mt-2 text-sm leading-7 text-sand/70">
-            سجّل كحرفي، وثّق حسابك، وكمّل طلبات بتقييمات حقيقية — وهتلاقي اسمك على لوحة الشرف.
+            تصفح ملفات الحرفيين الأعلى تقييماً، شاهد أعمالهم وآراء العملاء، واختر الأنسب لطلبك بثقة.
           </p>
-          <Link href="/join" className="btn btn-clay mt-4 text-sm">
-            <Icon name="sparkles" className="size-4" />
-            انضم كحرفي الآن
+          <Link href="/craftsmen?sort=top" className="btn btn-clay mt-4 text-sm">
+            <Icon name="search" className="size-4" />
+            تصفح الحرفيين المتميزين
           </Link>
         </div>
       </div>
