@@ -4,6 +4,7 @@ import { cookies } from "next/headers";
 import { Icon } from "@/components/icons";
 import { LocateButton } from "@/components/locate-button";
 import { NearbyMap } from "@/components/nearby-map";
+import { GoogleCraftsmenMap } from "@/components/google-map";
 import { cachedSpecialties } from "@/lib/cache";
 import { getCraftsmen } from "@/lib/safe-data";
 import { parseGeoCookie, SEARCH_RADII } from "@/lib/geo";
@@ -185,10 +186,12 @@ export default async function NearbyPage({
               </div>
             </div>
 
-            <NearbyMap
+            <GoogleCraftsmenMap
+              apiKey={process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY}
               center={{ lat: lat!, lng: lng! }}
-              radiusKm={radius}
-              pins={results
+              zoom={radius <= 10 ? 12 : radius <= 20 ? 10 : 8}
+              title="خريطة الحرفيين القريبة منك"
+              markers={results
                 .filter((c) => c.showOnMap && c.locationConsent)
                 .map((c) => ({
                   id: c.id,
@@ -197,10 +200,27 @@ export default async function NearbyPage({
                   craft: c.craft,
                   lat: c.lat,
                   lng: c.lng,
-                  distanceKm: c.distanceKm,
-                  ratingTenths: c.ratingTenths,
-                  available: c.availability?.availableNow !== false,
+                  label: c.distanceKm ? `على بعد ${c.distanceKm} كم تقريباً` : undefined,
                 }))}
+              fallback={
+                <NearbyMap
+                  center={{ lat: lat!, lng: lng! }}
+                  radiusKm={radius}
+                  pins={results
+                    .filter((c) => c.showOnMap && c.locationConsent)
+                    .map((c) => ({
+                      id: c.id,
+                      slug: c.slug,
+                      name: c.name,
+                      craft: c.craft,
+                      lat: c.lat,
+                      lng: c.lng,
+                      distanceKm: c.distanceKm,
+                      ratingTenths: c.ratingTenths,
+                      available: c.availability?.availableNow !== false,
+                    }))}
+                />
+              }
             />
           </div>
         </>

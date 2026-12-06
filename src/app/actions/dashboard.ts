@@ -44,8 +44,9 @@ import {
   sanitizeGrantedPermissions,
 } from "@/lib/permissions";
 import { logAdminAction } from "@/lib/audit";
+import { getCraftsmanByUserId } from "@/lib/data";
 import { rateLimit } from "@/lib/rate-limit";
-import { isSafeMediaUrl, isSafeYoutubeUrl, sanitizeText } from "@/lib/security";
+import { isSafeMediaUrl, isSafeYoutubeUrl, sanitizeText, isSafeVideoUrl } from "@/lib/security";
 import { DEFAULT_SETTINGS, type SiteSettings } from "@/lib/settings";
 import { slugify } from "@/lib/utils";
 
@@ -86,6 +87,20 @@ export async function resubmitCraftsmanReviewAction(data: FormData) {
   revalidatePath("/dashboard");
 }
 
+/**
+ * Cover video is a plan entitlement: the value is kept only when the craftsman's plan
+ * grants `coverVideo` AND the URL is a real, safe video file. Anything else stores "".
+ */
+async function allowedCoverVideo(userId: number, raw: string): Promise<string> {
+  const value = String(raw ?? "").trim();
+  if (!value) return "";
+  if (!isSafeVideoUrl(value)) return "";
+  const workspaceId = await workspaceUserIdFor(userId);
+  if (workspaceId < 1) return "";
+  const row = await getCraftsmanByUserId(workspaceId);
+  return row?.planCoverVideo ? value.slice(0, 500) : "";
+}
+
 export async function updateProfileAction(formData: FormData) {
   const { user } = await requirePermission("profile.edit");
   const slug = str(formData, "slug");
@@ -120,8 +135,11 @@ export async function updateProfileAction(formData: FormData) {
     accountType:
       str(formData, "accountType") === "company" ? "company" : "individual",
     availability,
-    avatarUrl: str(formData, "avatarUrl"),
-    coverUrl: str(formData, "coverUrl"),
+    // media URLs are validated before they are stored (no data:/javascript:/open-redirect hosts)
+    avatarUrl: isSafeMediaUrl(str(formData, "avatarUrl")) ? str(formData, "avatarUrl").slice(0, 500) : "",
+    coverUrl: isSafeMediaUrl(str(formData, "coverUrl")) ? str(formData, "coverUrl").slice(0, 500) : "",
+    /** ambient cover video: only when the subscription plan grants it, and only a real video file */
+    coverVideoUrl: await allowedCoverVideo(user.id, str(formData, "coverVideoUrl")),
   };
 
   if (slug && slug !== "new") {
@@ -658,6 +676,7 @@ export async function createPlanAction(formData: FormData) {
     searchBoost: num(formData, "searchBoost", 0),
     analytics: bool(formData, "analytics"),
     customCard: bool(formData, "customCard"),
+    coverVideo: bool(formData, "coverVideo"),
     prioritySupport: bool(formData, "prioritySupport"),
     featured: bool(formData, "featured"),
     active: bool(formData, "active"),
@@ -698,6 +717,7 @@ export async function updatePlanAction(formData: FormData) {
       searchBoost: num(formData, "searchBoost", 0),
       analytics: bool(formData, "analytics"),
       customCard: bool(formData, "customCard"),
+      coverVideo: bool(formData, "coverVideo"),
       prioritySupport: bool(formData, "prioritySupport"),
       featured: bool(formData, "featured"),
       active: bool(formData, "active"),

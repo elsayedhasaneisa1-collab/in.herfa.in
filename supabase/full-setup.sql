@@ -97,6 +97,7 @@ CREATE TABLE IF NOT EXISTS public."craftsmen" (
 	"response_minutes" integer DEFAULT 60 NOT NULL,
 	"avatar_url" text DEFAULT '' NOT NULL,
 	"cover_url" text DEFAULT '' NOT NULL,
+	"cover_video_url" text DEFAULT '' NOT NULL,
 	"views" integer DEFAULT 0 NOT NULL,
 	"featured_order" integer DEFAULT 0 NOT NULL,
 	"referred_by_id" integer,
@@ -242,6 +243,7 @@ CREATE TABLE IF NOT EXISTS public."plans" (
 	"team_seats" integer DEFAULT 0 NOT NULL,
 	"search_boost" integer DEFAULT 0 NOT NULL,
 	"analytics" boolean DEFAULT false NOT NULL,
+	"cover_video" boolean DEFAULT false NOT NULL,
 	"custom_card" boolean DEFAULT true NOT NULL,
 	"priority_support" boolean DEFAULT false NOT NULL,
 	"featured" boolean DEFAULT false NOT NULL,
@@ -514,6 +516,7 @@ ALTER TABLE public."craftsmen" ADD COLUMN IF NOT EXISTS "jobs_done" integer DEFA
 ALTER TABLE public."craftsmen" ADD COLUMN IF NOT EXISTS "response_minutes" integer DEFAULT 60 NOT NULL;
 ALTER TABLE public."craftsmen" ADD COLUMN IF NOT EXISTS "avatar_url" text DEFAULT '' NOT NULL;
 ALTER TABLE public."craftsmen" ADD COLUMN IF NOT EXISTS "cover_url" text DEFAULT '' NOT NULL;
+ALTER TABLE public."craftsmen" ADD COLUMN IF NOT EXISTS "cover_video_url" text DEFAULT '' NOT NULL;
 ALTER TABLE public."craftsmen" ADD COLUMN IF NOT EXISTS "views" integer DEFAULT 0 NOT NULL;
 ALTER TABLE public."craftsmen" ADD COLUMN IF NOT EXISTS "featured_order" integer DEFAULT 0 NOT NULL;
 ALTER TABLE public."craftsmen" ADD COLUMN IF NOT EXISTS "referred_by_id" integer;
@@ -622,6 +625,7 @@ ALTER TABLE public."plans" ADD COLUMN IF NOT EXISTS "max_services" integer DEFAU
 ALTER TABLE public."plans" ADD COLUMN IF NOT EXISTS "team_seats" integer DEFAULT 0 NOT NULL;
 ALTER TABLE public."plans" ADD COLUMN IF NOT EXISTS "search_boost" integer DEFAULT 0 NOT NULL;
 ALTER TABLE public."plans" ADD COLUMN IF NOT EXISTS "analytics" boolean DEFAULT false NOT NULL;
+ALTER TABLE public."plans" ADD COLUMN IF NOT EXISTS "cover_video" boolean DEFAULT false NOT NULL;
 ALTER TABLE public."plans" ADD COLUMN IF NOT EXISTS "custom_card" boolean DEFAULT true NOT NULL;
 ALTER TABLE public."plans" ADD COLUMN IF NOT EXISTS "priority_support" boolean DEFAULT false NOT NULL;
 ALTER TABLE public."plans" ADD COLUMN IF NOT EXISTS "featured" boolean DEFAULT false NOT NULL;

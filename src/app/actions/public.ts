@@ -177,11 +177,19 @@ export async function submitServiceRequest(
   void purgeExpiredAttachments();
 
   const user = await getCurrentUser();
+  // Requests are public (the whole market sees them), so they require a real account:
+  // no anonymous posting, and every request stays tied to the person who published it.
+  if (!user) {
+    return {
+      error:
+        "لازم تسجّل الدخول عشان تنشر طلب — الطلبات بتظهر لكل زوار الموقع ولازم تكون مرتبطة بحسابك.",
+    };
+  }
   const trackingCode = `HRF-${randomBytes(5).toString("hex").toUpperCase()}`;
 
   await db.insert(serviceRequests).values({
     trackingCode,
-    customerUserId: user?.id ?? null,
+    customerUserId: user.id,
     customerName: sanitizeText(customerName, 80),
     customerPhone: sanitizeText(customerPhone, 20),
     title: sanitizeText(title, 140),

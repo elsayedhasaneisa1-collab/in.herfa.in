@@ -90,7 +90,8 @@ export default async function RequestsMarketplacePage({
             </div>
 
             <div className="mt-6">
-              <RequestForm
+              {user ? (
+                <RequestForm
                 specialties={specialties.map((s) => ({ name: s.name }))}
                 locations={locations.map((l) => ({ governorate: l.governorate, areas: l.areas }))}
                 defaultName={user?.name ?? ""}
@@ -100,7 +101,20 @@ export default async function RequestsMarketplacePage({
                 defaultBudgetMin={budgetMin}
                 defaultBudgetMax={budgetMax}
                 defaultUrgent={urgent}
-              />
+                />
+              ) : (
+                <div className="card space-y-3 p-6 text-center sm:p-8">
+                  <h2 className="text-xl">سجّل الدخول عشان تنشر طلبك</h2>
+                  <p className="mx-auto max-w-prose text-sm leading-7 text-ink-2">
+                    الطلبات بتظهر لكل زوار الموقع، فلازم تكون مرتبطة بحساب حقيقي باسمك ورقمك —
+                    التسجيل مجاني، وطلبك يفضل متابع من حسابك مع كود تتبّع.
+                  </p>
+                  <div className="flex flex-wrap justify-center gap-2">
+                    <Link href="/login?next=/requests" className="btn btn-clay">تسجيل الدخول</Link>
+                    <Link href="/register" className="btn btn-outline">افتح حساب عميل</Link>
+                  </div>
+                </div>
+              )}
             </div>
           </div>
 

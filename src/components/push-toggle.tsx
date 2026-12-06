@@ -35,11 +35,25 @@ function isIosBrowserTab() {
   return ios && !standalone;
 }
 
+/** Resolves after `ms` — used so no browser state can pin the switch in "loading". */
+function withTimeout<T>(promise: Promise<T>, ms: number, message: string): Promise<T> {
+  return Promise.race([
+    promise,
+    new Promise<T>((_resolve, reject) => window.setTimeout(() => reject(new Error(message)), ms)),
+  ]);
+}
+
 async function registration() {
   const existing = await navigator.serviceWorker.getRegistration("/");
   if (existing) return existing;
-  await navigator.serviceWorker.register("/sw.js", { scope: "/" });
-  return navigator.serviceWorker.ready;
+  const reg = await withTimeout(
+    navigator.serviceWorker.register("/sw.js", { scope: "/", updateViaCache: "none" }),
+    8_000,
+    "sw-timeout",
+  );
+  // `ready` can hang when an install is still running; the registration itself is enough
+  // for pushManager, so wait for it only briefly and fall back to what we already have.
+  return Promise.race([navigator.serviceWorker.ready, reg]).catch(() => reg);
 }
 
 async function send(method: "POST" | "DELETE", sub: PushSubscription) {
@@ -104,29 +118,88 @@ export function usePush(syncKey = "") {
 
   const enable = useCallback(async () => {
     setError("");
-    if (!supported()) return;
+    if (!supported()) {
+      setState(typeof window !== "undefined" && isIosBrowserTab() ? "ios-install" : "unsupported");
+      return;
+    }
     setState("loading");
     try {
       const permission = await Notification.requestPermission();
-      if (permission !== "granted") {
-        setState(permission === "denied" ? "denied" : "off");
+      if (permission === "denied") {
+        setState("denied");
+        setError("الإشعارات محظورة من المتصفح — افتح أيقونة القفل بجوار الرابط واسمح بالإشعارات، ثم ارجع هنا.");
         return;
       }
+      if (permission !== "granted") {
+        setState("off");
+        setError("ماخدناش إذن الإشعارات. اضغط الزر تاني واختار «سماح / Allow» من نافذة المتصفح.");
+        return;
+      }
+
       const keyRes = await fetch("/api/push/key", { cache: "no-store" });
+      if (keyRes.status === 401) {
+        setState("off");
+        setError("جلستك انتهت — سجّل دخولك تاني وبعدها فعّل الإشعارات.");
+        return;
+      }
       const key = (await keyRes.json().catch(() => ({}))) as { enabled?: boolean; publicKey?: string };
-      if (!keyRes.ok || !key.enabled || !key.publicKey) throw new Error("unavailable");
-      const reg = await registration();
+      if (!keyRes.ok || !key.enabled || !key.publicKey) {
+        setState("off");
+        setError("خدمة الإشعارات مش متاحة دلوقتي (مفاتيح VAPID مش جاهزة) — بلّغ الإدارة أو جرّب بعد شوية.");
+        return;
+      }
+
+      let reg: ServiceWorkerRegistration;
+      try {
+        reg = await registration();
+      } catch {
+        setState("off");
+        setError("المتصفح لسه بيجهّز عامل الإشعارات (Service Worker). اعمل تحديث للصفحة — وتأكد إنك مش في نافذة تصفح خفي — وجرّب تاني.");
+        return;
+      }
+      if (!reg?.pushManager) {
+        setState("off");
+        setError("المتصفح مش بيدعم الاشتراك في الإشعارات من الصفحة دي.");
+        return;
+      }
+
       let sub = await reg.pushManager.getSubscription();
       if (sub) await sub.unsubscribe().catch(() => undefined); // key may have rotated
-      sub = await reg.pushManager.subscribe({
-        userVisibleOnly: true,
-        applicationServerKey: b64ToBytes(key.publicKey),
-      });
-      if (!(await send("POST", sub))) throw new Error("save");
-      localStorage.setItem(MARK, JSON.stringify({ k: syncKey, at: Date.now() }));
+      try {
+        sub = await reg.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: b64ToBytes(key.publicKey),
+        });
+      } catch (error) {
+        setState("off");
+        const name = (error as DOMException)?.name ?? "";
+        setError(
+          name === "NotAllowedError"
+            ? "المتصفح رفض الاشتراك — اسمح بالإشعارات من إعدادات الموقع وجرّب تاني."
+            : name === "InvalidStateError"
+              ? "في اشتراك قديم واقف في المتصفح — اعمل تحديث للصفحة أو امسح بيانات الموقع وجرّب تاني."
+              : "الاشتراك في الإشعارات فشل في المتصفح — جرّب تاني.",
+        );
+        return;
+      }
+
+      const saved = await send("POST", sub);
+      if (!saved) {
+        await sub.unsubscribe().catch(() => undefined);
+        setState("off");
+        setError("تعذّر حفظ الجهاز على الخادم (ممكن تكون وصلت للحد المسموح) — جرّب تاني بعد دقيقة.");
+        return;
+      }
+      try {
+        localStorage.setItem(MARK, JSON.stringify({ k: syncKey, at: Date.now() }));
+      } catch {
+        /* private mode: the subscription is saved server-side anyway */
+      }
       setState("on");
+      setError("");
+      window.dispatchEvent(new Event("hirfati-push-changed"));
     } catch {
-      setError("تعذّر تفعيل الإشعارات الآن، حاول مرة أخرى.");
+      setError("حصل خطأ غير متوقع أثناء التفعيل — اعمل تحديث للصفحة وجرّب تاني.");
       setState("off");
     }
   }, [syncKey]);
@@ -141,11 +214,17 @@ export function usePush(syncKey = "") {
         await send("DELETE", sub).catch(() => false);
         await sub.unsubscribe().catch(() => undefined);
       }
-      localStorage.removeItem(MARK);
+      try {
+        localStorage.removeItem(MARK);
+      } catch {
+        /* ignore */
+      }
       setState("off");
+      setError("");
+      window.dispatchEvent(new Event("hirfati-push-changed"));
     } catch {
       setState("on");
-      setError("تعذّر الإيقاف، حاول مرة أخرى.");
+      setError("تعذّر الإيقاف — جرّب تاني، أو امسح اشتراك الموقع من إعدادات المتصفح.");
     }
   }, []);
 

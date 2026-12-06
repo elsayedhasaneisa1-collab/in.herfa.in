@@ -42,6 +42,27 @@ export function isSafeYoutubeUrl(raw: string): boolean {
   }
 }
 
+const VIDEO_EXT = /\.(mp4|webm|ogv|m4v)(\?|#|$)/i;
+
+/**
+ * Ambient cover videos: https (or a same-origin path), a real video file, no credentials,
+ * and never a data:/blob:/javascript: URL. Anything else is rejected before it reaches the DB.
+ */
+export function isSafeVideoUrl(raw: string): boolean {
+  const value = String(raw ?? "").trim();
+  if (!value) return true; // empty = no video cover
+  if (value.length > 500) return false;
+  if (value.startsWith("/")) return !value.startsWith("//") && VIDEO_EXT.test(value);
+  try {
+    const u = new URL(value);
+    if (u.protocol !== "https:") return false;
+    if (u.username || u.password) return false;
+    return VIDEO_EXT.test(u.pathname + u.search + u.hash);
+  } catch {
+    return false;
+  }
+}
+
 export function isSafeMediaUrl(raw: string): boolean {
   if (raw.startsWith("data:image/")) return true;
   if (raw.startsWith("/images/") || raw.startsWith("/brand/")) return true;

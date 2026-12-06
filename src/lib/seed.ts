@@ -259,12 +259,17 @@ async function runSeed() {
       for (const planData of PLANS) {
         await tx
           .insert(plans)
-          .values(planData)
+          .values({
+            ...planData,
+            coverVideo: planData.category !== "craftsman" || planData.price > 0,
+          } as typeof planData)
           .onConflictDoUpdate({
             target: plans.slug,
             set: {
               category: planData.category,
               searchBoost: planData.searchBoost,
+              // paid / company plans may use a video cover; the owner can change it per plan
+              coverVideo: planData.category !== "craftsman" || planData.price > 0,
             },
           });
       }

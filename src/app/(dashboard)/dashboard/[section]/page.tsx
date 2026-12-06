@@ -43,6 +43,7 @@ import { DEFAULT_CARD_STYLE, type CardStyle } from "@/components/business-card";
 import { CalendarGrid } from "@/components/calendar-grid";
 import { CardDesigner } from "@/components/card-designer";
 import { EgyptMap } from "@/components/egypt-map";
+import { GoogleCraftsmenMap } from "@/components/google-map";
 import { GalleryAddForm } from "@/components/gallery-form";
 import { Icon } from "@/components/icons";
 import { LocationSettings } from "@/components/location-settings";
@@ -340,6 +341,29 @@ async function ProfileSection() {
               رابط صورة الغلاف
             </label>
             <input id="p-cover" name="coverUrl" defaultValue={craftsman.coverUrl} className="input" dir="ltr" />
+          </div>
+          <div>
+            <label className="label" htmlFor="p-cover-video">
+              فيديو الغلاف (خلفية متحركة صامتة)
+              {craftsman.planCoverVideo ? null : (
+                <span className="font-normal text-ink-3"> — غير متاح في باقتك</span>
+              )}
+            </label>
+            <input
+              id="p-cover-video"
+              name="coverVideoUrl"
+              defaultValue={craftsman.coverVideoUrl}
+              className="input disabled:opacity-60"
+              dir="ltr"
+              maxLength={500}
+              disabled={!craftsman.planCoverVideo}
+              placeholder="https://example.com/cover.mp4"
+            />
+            <p className="mt-1 text-micro leading-5 text-ink-3">
+              {craftsman.planCoverVideo
+                ? "بيشتغل تلقائياً: من غير صوت، من غير أزرار تشغيل، بيكرر نفسه، ومن غير تسميات توضيحية. صورة الغلاف بتفضل ظاهرة لحد ما الفيديو يحمّل."
+                : "فيديو الغلاف متاح في الباقات المدفوعة — رقِّ باقتك من «الاشتراك»."}
+            </p>
           </div>
         </div>
 
@@ -1276,6 +1300,7 @@ async function PlansSection() {
                   {[
                     ["analytics", "إحصائيات", plan.analytics],
                     ["customCard", "بطاقة مخصصة", plan.customCard],
+                    ["coverVideo", "فيديو الغلاف (خلفية متحركة)", plan.coverVideo],
                     ["prioritySupport", "دعم أولوية", plan.prioritySupport],
                     ["featured", "مميزة", plan.featured],
                     ["active", "مفعّلة", plan.active],
@@ -2154,7 +2179,20 @@ async function AnalyticsSection() {
         <div className="card p-6">
           <h2 className="text-xl">خريطة توزيع الحرفيين</h2>
           <div className="mt-4">
-            <EgyptMap mode="distribution" dots={a.distribution.map((d) => ({ city: d.city, lat: d.lat, lng: d.lng, count: d.count }))} />
+            <GoogleCraftsmenMap
+              apiKey={process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY}
+              zoom={5}
+              markers={a.distribution.map((d) => ({
+                id: d.city,
+                name: d.city,
+                lat: d.lat,
+                lng: d.lng,
+                label: `${d.count} حرفي`,
+              }))}
+              fallback={
+                <EgyptMap mode="distribution" dots={a.distribution.map((d) => ({ city: d.city, lat: d.lat, lng: d.lng, count: d.count }))} />
+              }
+            />
           </div>
         </div>
 

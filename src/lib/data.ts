@@ -38,6 +38,7 @@ export type CraftsmanWithPlan = CraftsmanRow & {
   planAccent: string;
   planBadge: string;
   planCustomCard: boolean;
+  planCoverVideo: boolean;
   planSearchBoost: number;
   distanceKm?: number;
 };
@@ -75,6 +76,7 @@ function withPlan(
     planAccent: plan?.accent ?? "#c8553d",
     planBadge: plan?.badge ?? "",
     planCustomCard: plan?.customCard ?? true,
+    planCoverVideo: plan?.coverVideo ?? false,
     planSearchBoost: plan?.searchBoost ?? 0,
     distanceKm,
   };

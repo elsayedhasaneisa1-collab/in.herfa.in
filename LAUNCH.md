@@ -47,6 +47,13 @@
 - حسابات المنصة (owner/admin/moderator) تُصعَّد للمالك ولا تُوقف تلقائياً.
 - المتابعة وإعادة التفعيل: `/dashboard/security` ← «الحماية من التلاعب» (تحتاج `users.manage`).
 
+## خرائط جوجل (اختياري)
+- `NEXT_PUBLIC_GOOGLE_MAPS_API_KEY` = مفتاح متصفح من Google Cloud › **Maps JavaScript API**.
+- **قيّده بـ HTTP referrers** على `https://herfatyspace.vercel.app/*` (ودومينات المعاينة) عشان محدش تاني يقدر يستخدمه.
+- من غير مفتاح: `/nearby` وتحليلات المنصة بيرجعوا تلقائياً لخريطة مصر المدمجة — مفيش كسر ولا رسالة خطأ.
+- CSP محدّث ليسمح بـ `maps.googleapis.com` و`maps.gstatic.com` (script/connect/img) وما عداهم مرفوض.
+- الظاهر على الخريطة: الحرفيون الموافقون على الموقع فقط، بإحداثيات مقربة (~١ كم) من `src/lib/geo.ts`.
+
 ## حماية Supabase والكاش والباركود
 
 ### تحصين القاعدة — supabase/hardening.sql

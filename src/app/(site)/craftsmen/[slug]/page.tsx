@@ -191,7 +191,23 @@ export default async function CraftsmanPage({ params }: { params: Params }) {
 
       <section className="relative">
         <div className="relative h-56 overflow-hidden sm:h-72">
-          {craftsman.coverUrl ? (
+          {craftsman.coverVideoUrl && craftsman.planCoverVideo ? (
+            /* Ambient background, not a player: muted, looping, autoplaying, no controls,
+               no captions track, hidden from assistive tech, and the cover image is the poster. */
+            <video
+              src={craftsman.coverVideoUrl}
+              poster={craftsman.coverUrl || undefined}
+              autoPlay
+              muted
+              loop
+              playsInline
+              preload="auto"
+              disablePictureInPicture
+              aria-hidden="true"
+              tabIndex={-1}
+              className="h-full w-full object-cover opacity-60"
+            />
+          ) : craftsman.coverUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img
               src={craftsman.coverUrl}

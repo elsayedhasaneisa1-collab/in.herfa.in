@@ -183,6 +183,8 @@ export const plans = pgTable("plans", {
   teamSeats: integer("team_seats").notNull().default(0),
   searchBoost: integer("search_boost").notNull().default(0),
   analytics: boolean("analytics").notNull().default(false),
+  /** plan entitlement: the craftsman may use a video as the profile cover background */
+  coverVideo: boolean("cover_video").notNull().default(false),
   customCard: boolean("custom_card").notNull().default(true),
   prioritySupport: boolean("priority_support").notNull().default(false),
   featured: boolean("featured").notNull().default(false),
@@ -271,6 +273,8 @@ export const craftsmen = pgTable(
     responseMinutes: integer("response_minutes").notNull().default(60),
     avatarUrl: text("avatar_url").notNull().default(""),
     coverUrl: text("cover_url").notNull().default(""),
+    /** ambient cover video (muted, looping, no controls) — requires plan.coverVideo */
+    coverVideoUrl: text("cover_video_url").notNull().default(""),
     views: integer("views").notNull().default(0),
     featuredOrder: integer("featured_order").notNull().default(0),
     referredById: integer("referred_by_id"),

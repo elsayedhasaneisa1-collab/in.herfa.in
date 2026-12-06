@@ -12,6 +12,7 @@ import { ThemeToggle } from "@/components/theme-toggle";
 import { DeveloperCredit } from "@/components/developer-credit";
 import { currentSessionToken, getCurrentUser, sessionLookupFailed } from "@/lib/auth";
 import { pushSyncKey } from "@/lib/push";
+import { badgeLabel, pendingCountsFor } from "@/lib/pending-counts";
 import { isIpBlocked, registerTamper } from "@/lib/tamper";
 import { clientIpFromHeaders } from "@/lib/security";
 import { logSecurityEvent } from "@/lib/audit";
@@ -35,6 +36,8 @@ const NAV: Array<{
   label: string;
   icon: string;
   permission?: PermissionKey;
+  /** key into pendingCountsFor() — renders 1, 2, 3 … next to the item */
+  badge?: string;
 }> = [
   { href: "/dashboard", label: "نظرة عامة", icon: "chart" },
   {
@@ -66,12 +69,14 @@ const NAV: Array<{
     label: "الطلبات المباشرة",
     icon: "chat",
     permission: "leads.view",
+    badge: "leads",
   },
   {
     href: "/dashboard/reviews",
     label: "التقييمات",
     icon: "star",
     permission: "reviews.reply",
+    badge: "reviews",
   },
   {
     href: "/dashboard/team",
@@ -90,6 +95,7 @@ const NAV: Array<{
     label: "تفعيل الحسابات",
     icon: "clock",
     permission: "accounts.activate",
+    badge: "activations",
   },
   {
     href: "/dashboard/craftsmen",
@@ -108,12 +114,14 @@ const NAV: Array<{
     label: "طلبات التوثيق",
     icon: "shield",
     permission: "verifications.manage",
+    badge: "verifications",
   },
   {
     href: "/dashboard/requests",
     label: "طلبات السوق",
     icon: "briefcase",
     permission: "requests.manage",
+    badge: "requests",
   },
   {
     href: "/dashboard/taxonomy",
@@ -138,6 +146,7 @@ const NAV: Array<{
     label: "البلاغات والحماية",
     icon: "flag",
     permission: "reports.manage",
+    badge: "reports",
   },
   {
     href: "/dashboard/analytics",
@@ -150,6 +159,7 @@ const NAV: Array<{
     label: "مراجعة المدفوعات",
     icon: "wallet",
     permission: "payments.manage",
+    badge: "payments",
   },
   {
     href: "/dashboard/payment-methods",
@@ -362,7 +372,7 @@ export default async function DashboardLayout({
               </button>
             </form>
           </div>
-          <div className="mt-6 flex justify-center border-t border-ink/10 pt-4">
+          <div className="mt-4 flex justify-center border-t border-ink/10 pt-2.5">
             <DeveloperCredit tone="light" />
           </div>
         </div>
@@ -373,6 +383,12 @@ export default async function DashboardLayout({
   const pendingPayments = granted.has("payments.manage")
     ? await paymentsAwaitingReview()
     : 0;
+
+  /** Pending-work badges (1, 2, 3 …) — only boards this viewer may open are counted. */
+  const counts = await pendingCountsFor(granted, {
+    scope: access.scope === "workspace" ? "workspace" : "platform",
+    craftsmanId: craftsman?.id ?? null,
+  });
 
   const items = NAV.filter((item) => {
     if (!item.permission) return true;
@@ -414,16 +430,27 @@ export default async function DashboardLayout({
             aria-label="أقسام لوحة التحكم"
             className="workspace-nav nav-strip no-scrollbar space-y-1 px-3 pb-6"
           >
-            {items.map((item) => (
-              <Link
-                key={item.href}
-                href={item.href}
-                className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-sand/70 transition-colors hover:bg-sand/10 hover:text-sand"
-              >
-                <Icon name={item.icon} className="size-4.5" />
-                {item.label}
-              </Link>
-            ))}
+            {items.map((item) => {
+              const badge = item.badge ? badgeLabel(counts[item.badge]) : "";
+              return (
+                <Link
+                  key={item.href}
+                  href={item.href}
+                  className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-sand/70 transition-colors hover:bg-sand/10 hover:text-sand"
+                >
+                  <Icon name={item.icon} className="size-4.5 shrink-0" />
+                  <span className="min-w-0 flex-1 truncate">{item.label}</span>
+                  {badge ? (
+                    <span
+                      className="grid h-5 min-w-5 shrink-0 place-items-center rounded-full bg-clay px-1.5 text-micro font-bold text-white tabular-nums"
+                      title={`${badge} في الانتظار`}
+                    >
+                      {badge}
+                    </span>
+                  ) : null}
+                </Link>
+              );
+            })}
             <Link
               href="/craftsmen"
               className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-sand/70 transition-colors hover:bg-sand/10 hover:text-sand"
@@ -454,7 +481,9 @@ export default async function DashboardLayout({
                 تسجيل الخروج
               </button>
             </form>
-            <div className="mt-5 flex justify-center border-t border-sand/10 pt-4">
+            {/* desktop only: on phones the page-footer credit already carries it, and the
+                sidebar must stay short enough to reach the nav without scrolling */}
+            <div className="mt-3 hidden justify-center border-t border-sand/10 pt-2.5 lg:flex">
               <DeveloperCredit tone="dark" />
             </div>
           </div>
@@ -499,7 +528,7 @@ export default async function DashboardLayout({
           </div>
 
           <div className="min-w-0 overflow-x-clip p-4 sm:p-5 lg:p-8">{children}</div>
-          <footer className="flex justify-center border-t border-ink/10 px-4 py-4">
+          <footer className="flex justify-center border-t border-ink/10 px-4 py-2.5">
             <DeveloperCredit tone="light" />
           </footer>
         </div>
