@@ -85,7 +85,7 @@ export function NotificationBell({
         aria-label="الإشعارات"
         aria-expanded={open}
         onClick={() => setOpen(!open)}
-        className="relative grid size-10 place-items-center rounded-xl border border-ink/15 bg-sand"
+        className="relative grid size-9 place-items-center rounded-xl border border-ink/15 bg-sand sm:size-10"
       >
         <Icon name="bell" className="size-5" />
         {unread > 0 && (

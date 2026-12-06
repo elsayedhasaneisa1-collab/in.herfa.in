@@ -501,10 +501,10 @@ export function Logo({ className = "", label = "حِرفتي", variant = "light"
         height={40}
         alt=""
         draggable={false}
-        className="size-9 shrink-0 select-none rounded-xl shadow-soft sm:size-10"
+        className="size-8 shrink-0 select-none rounded-xl shadow-soft sm:size-10"
       />
       <span
-        className={`font-display text-[1.45rem] font-bold leading-none sm:text-[1.6rem] ${variant === "dark" ? "text-sand" : "text-ink"}`}
+        className={`font-display text-xl font-bold leading-none sm:text-[1.6rem] ${variant === "dark" ? "text-sand" : "text-ink"}`}
         style={{ fontFamily: '"Reem Kufi", serif' }}
       >
         {label}

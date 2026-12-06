@@ -61,16 +61,16 @@ export async function SiteHeader() {
       ) : null}
 
       <div className="sticky top-0 z-50 border-b border-ink/10 bg-sand/88 backdrop-blur-xl">
-        <div className="shell flex h-16 items-center justify-between gap-3 sm:h-[70px]">
+        <div className="shell flex h-16 items-center justify-between gap-1 sm:h-[70px] sm:gap-3">
           <Link href="/" aria-label={settings.siteName} className="shrink-0">
             <Logo label={settings.siteName} />
           </Link>
 
-          <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
+          <div className="flex min-w-0 items-center gap-1 sm:gap-2">
             {/* primary CTA — always one line, pulses softly (stops under prefers-reduced-motion) */}
             <Link
               href="/craftsmen"
-              className="btn btn-clay browse-pulse h-9 shrink-0 whitespace-nowrap px-3 py-0 text-xs leading-none sm:h-10 sm:px-4 sm:text-sm"
+              className="btn btn-clay browse-pulse h-9 shrink-0 whitespace-nowrap px-2.5 py-0 text-micro leading-none sm:h-10 sm:px-4 sm:text-sm"
             >
               <Icon name="search" className="hidden size-4 shrink-0 min-[400px]:block" />
               تصفّح الحرفيين

@@ -265,7 +265,7 @@ export function MobileMenu({
         aria-label={open ? "إغلاق القائمة" : "فتح القائمة"}
         aria-expanded={open}
         aria-haspopup="dialog"
-        className="hamburger group flex h-10 min-w-10 items-center justify-center gap-2 rounded-full border border-ink/15 bg-[#fffdf8] transition-colors hover:border-clay lg:px-3.5"
+        className="hamburger group flex h-9 min-w-9 items-center justify-center gap-2 rounded-full sm:h-10 sm:min-w-10 border border-ink/15 bg-[#fffdf8] transition-colors hover:border-clay lg:px-3.5"
         data-open={open ? "true" : "false"}
       >
         <span className="relative block h-3.5 w-[18px]">

@@ -67,6 +67,13 @@ typography:
   drawer-nav:
     fontSize: "0.9375rem"   # 15px, side-drawer items
     fontWeight: 600
+  # the logo wordmark (Reem Kufi) keeps its own deliberate size, one step down on phones
+  brand-wordmark:
+    fontFamily: "Reem Kufi, serif"
+    fontSize: "1.6rem"      # text-xl (1.25rem) below sm, 1.6rem from sm up
+    fontWeight: 700
+    lineHeight: 1
+    letterSpacing: "normal"
   display-hero:
     fontSize: "clamp(2.6rem, 6vw, 4.1rem)"
     lineHeight: 1.15
