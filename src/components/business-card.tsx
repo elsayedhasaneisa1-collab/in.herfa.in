@@ -1,6 +1,7 @@
 import { ICON_SVG, Icon } from "@/components/icons";
 import { fontByKey } from "@/lib/design";
 import { truncate } from "@/lib/utils";
+import { SITE_HOST } from "@/lib/site-url";
 
 export type CardData = {
   name: string;
@@ -199,7 +200,7 @@ export function BusinessCard({
             <div
               className="shrink-0 rounded-xl p-1.5 shadow-2xs"
               style={{ background: style.textColor, color: style.bgStart }}
-              title={`hirfa.eg/craftsmen/${data.slug}`}
+              title={`https://${SITE_HOST}/craftsmen/${data.slug}`}
             >
               <svg viewBox="0 0 11 11" className="size-10" shapeRendering="crispEdges">
                 {qrMatrix.map((row, r) =>
@@ -254,7 +255,7 @@ export function BusinessCard({
               <span />
             )}
             <span dir="ltr" className="max-w-[58%] truncate tracking-tight">
-              hirfa.eg/{data.slug}
+              {SITE_HOST}/craftsmen/{data.slug}
             </span>
           </div>
         </div>

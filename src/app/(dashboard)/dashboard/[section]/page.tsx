@@ -83,6 +83,7 @@ import { FooterSection } from "@/components/dashboard/footer-section";
 import { PaymentMethodsSection } from "@/components/dashboard/payment-methods-section";
 import { PaymentsSection } from "@/components/dashboard/payments-section";
 import { SecuritySection } from "@/components/dashboard/security-section";
+import { LocationFields } from "@/components/location-fields";
 import { getSettings } from "@/lib/settings";
 import { formatDate, timeAgo } from "@/lib/utils";
 
@@ -264,24 +265,12 @@ async function ProfileSection() {
               ))}
             </select>
           </div>
-          <div>
-            <label className="label" htmlFor="p-city">
-              المحافظة
-            </label>
-            <select id="p-city" name="city" defaultValue={craftsman.city} className="input" required>
-              {locations.map((l) => (
-                <option key={l.id} value={l.governorate}>
-                  {l.governorate}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div>
-            <label className="label" htmlFor="p-area">
-              المنطقة
-            </label>
-            <input id="p-area" name="area" defaultValue={craftsman.area} className="input" />
-          </div>
+          <LocationFields
+            idPrefix="p"
+            defaultGovernorate={craftsman.city}
+            defaultCity={craftsman.area}
+            defaultPlaceDetails={craftsman.placeDetails}
+          />
           <div>
             <label className="label" htmlFor="p-phone">
               الهاتف

@@ -249,6 +249,14 @@ export default async function CraftsmanPage({ params }: { params: Params }) {
                   <Stars tenths={craftsman.ratingTenths} />
                   <span className="text-ink-3">({craftsman.reviewsCount} تقييم)</span>
                 </p>
+                {craftsman.placeDetails ? (
+                  <p className="mt-2 flex items-start gap-1.5 rounded-xl bg-sand-2 px-3 py-2 text-xs leading-6 text-ink-2">
+                    <Icon name="compass" className="mt-0.5 size-3.5 shrink-0 text-clay" />
+                    <span>
+                      <strong className="font-semibold">وصف المكان:</strong> {craftsman.placeDetails}
+                    </span>
+                  </p>
+                ) : null}
               </div>
             </div>
 

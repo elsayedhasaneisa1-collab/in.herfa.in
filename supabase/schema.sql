@@ -73,6 +73,7 @@ CREATE TABLE IF NOT EXISTS public."craftsmen" (
 	"craft" text NOT NULL,
 	"city" text NOT NULL,
 	"area" text DEFAULT '' NOT NULL,
+	"place_details" text DEFAULT '' NOT NULL,
 	"lat" double precision DEFAULT 30.0444 NOT NULL,
 	"lng" double precision DEFAULT 31.2357 NOT NULL,
 	"location_consent" boolean DEFAULT false NOT NULL,

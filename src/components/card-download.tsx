@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Icon, ICON_SVG } from "@/components/icons";
 import { buildSlugQrMatrix, type CardData, type CardStyle } from "@/components/business-card";
+import { SITE_HOST } from "@/lib/site-url";
 
 const SIZES = [
   { key: "4:5", label: "بوست 4:5", width: 1080, height: 1350 },
@@ -309,7 +310,7 @@ export async function renderCraftsmanCard(
   ctx.textAlign = "left";
   ctx.fillStyle = style.accent;
   ctx.font = `600 ${Math.round(28 * s)}px "IBM Plex Sans Arabic", sans-serif`;
-  ctx.fillText(`hirfa.eg/${data.slug}`, 60 * s, panelY + 190 * s);
+  ctx.fillText(`${SITE_HOST}/craftsmen/${data.slug}`, 60 * s, panelY + 190 * s);
 
   if (starIcon) ctx.drawImage(starIcon, width / 2 - 150 * s, panelY + 168 * s, 26 * s, 26 * s);
 }

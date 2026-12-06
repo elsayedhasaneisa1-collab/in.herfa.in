@@ -221,8 +221,12 @@ export const craftsmen = pgTable(
     slug: text("slug").notNull().unique(),
     name: text("name").notNull(),
     craft: text("craft").notNull(),
+    /** governorate (محافظة) — one of the 27 in src/config/egypt.json */
     city: text("city").notNull(),
+    /** city / district (مدينة) inside that governorate */
     area: text("area").notNull().default(""),
+    /** optional detailed description of the place (وصف تفصيلي للمكان) */
+    placeDetails: text("place_details").notNull().default(""),
     lat: doublePrecision("lat").notNull().default(30.0444),
     lng: doublePrecision("lng").notNull().default(31.2357),
     /** craftsman consented to approximate map presence; exact coords never public */

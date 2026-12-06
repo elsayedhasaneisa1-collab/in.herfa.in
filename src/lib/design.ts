@@ -1,82 +1,36 @@
 /** Central design tokens for the platform: crafts, governorates, coordinates, statuses, card templates. */
 
 import catalogue from "@/config/crafts.json";
+import egypt from "@/config/egypt.json";
 
 /** Source of truth: edit src/config/crafts.json, then redeploy. No DB sync. */
 export type CraftDefinition = {id:number;slug:string;key:string;label:string;icon:string;description:string;photo:string;active:boolean;illustration?:string};
 export const CRAFT_CATALOGUE:CraftDefinition[] = catalogue;
 export const CRAFTS = CRAFT_CATALOGUE.filter((craft) => craft.active !== false);
 
-export const GOVERNORATES_SEED = [
-  {
-    governorate: "القاهرة",
-    lat: 30.0444,
-    lng: 31.2357,
-    areas: ["مدينة نصر", "المعادي", "مصر الجديدة", "مدينتي", "التجمع الخامس", "الزيتون", "شبرا", "حلوان"],
-  },
-  {
-    governorate: "الجيزة",
-    lat: 30.0131,
-    lng: 31.2089,
-    areas: ["الهرم", "فيصل", "الدقي", "المهندسين", "الشيخ زايد", "6 أكتوبر", "حدائق الأهرام"],
-  },
-  {
-    governorate: "الإسكندرية",
-    lat: 31.2001,
-    lng: 29.9187,
-    areas: ["سموحة", "سيدي جابر", "ميامي", "المنتزه", "محرم بك", "العجمي", "لوران"],
-  },
-  {
-    governorate: "المنصورة",
-    lat: 31.0409,
-    lng: 31.3785,
-    areas: ["حي الزهور", "المشاية", "توريل", "حي الجامعة", "طلخا"],
-  },
-  {
-    governorate: "طنطا",
-    lat: 30.7865,
-    lng: 31.0004,
-    areas: ["حي السلام", "شارع البحر", "الاستاد", "سيجر", "قحافة"],
-  },
-  {
-    governorate: "الزقازيق",
-    lat: 30.5877,
-    lng: 31.502,
-    areas: ["القومية", "فلل الجامعة", "منشية أباظة", "الحسينية"],
-  },
-  {
-    governorate: "بورسعيد",
-    lat: 31.2653,
-    lng: 32.3019,
-    areas: ["الشرق", "العرب", "الزهور", "بورفؤاد"],
-  },
-  {
-    governorate: "السويس",
-    lat: 29.9668,
-    lng: 32.5498,
-    areas: ["الأربعين", "فيصل", "السويس", "عتاقة"],
-  },
-  {
-    governorate: "الإسماعيلية",
-    lat: 30.5965,
-    lng: 32.2715,
-    areas: ["الشيخ زايد", "حي السلام", "السلطان حسين", "فايد"],
-  },
-  {
-    governorate: "أسيوط",
-    lat: 27.1783,
-    lng: 31.1859,
-    areas: ["فريال", "حي شرق", "حي غرب", "أسيوط الجديدة"],
-  },
-  {
-    governorate: "سوهاج",
-    lat: 26.559,
-    lng: 31.6957,
-    areas: ["مدينة ناصر", "الشهيد", "الكوثر", "أخميم"],
-  },
-] as const;
+export type GovernorateEntry = {
+  governorate: string;
+  lat: number;
+  lng: number;
+  areas: string[];
+};
+
+/**
+ * All 27 Egyptian governorates with their cities/districts.
+ * Source of truth: src/config/egypt.json (governorate = `craftsmen.city`, city = `craftsmen.area`).
+ */
+export const GOVERNORATES_SEED: GovernorateEntry[] = egypt as GovernorateEntry[];
 
 export const CITIES = GOVERNORATES_SEED.map((g) => g.governorate);
+
+/** Cities/districts of one governorate (empty array when unknown). */
+export function citiesOf(governorate: string): string[] {
+  return GOVERNORATES_SEED.find((g) => g.governorate === governorate)?.areas ?? [];
+}
+
+export function isKnownGovernorate(value: string): boolean {
+  return GOVERNORATES_SEED.some((g) => g.governorate === value);
+}
 
 export const WEEK_DAYS = [
   "السبت",

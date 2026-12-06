@@ -107,6 +107,8 @@ export async function updateProfileAction(formData: FormData) {
     craft: str(formData, "craft"),
     city,
     area: str(formData, "area"),
+    /** optional detailed description of the place */
+    placeDetails: sanitizeText(str(formData, "placeDetails"), 300),
     lat: coords.lat,
     lng: coords.lng,
     phone: str(formData, "phone"),

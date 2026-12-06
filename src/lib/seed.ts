@@ -1,4 +1,4 @@
-import { eq, sql } from "drizzle-orm";
+import { eq, inArray, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { locations, plans, siteSettings } from "@/db/schema";
 import { GOVERNORATES_SEED } from "@/lib/design";
@@ -175,23 +175,44 @@ async function runSeed() {
 
       // Demo cleanup is a one-time SQL step (supabase/full-setup.sql); never read files at request time.
 
-      // Taxonomy (specialties + governorates) — system data, idempotent.
-      // Craft taxonomy is file-based; PostgreSQL stores accounts, regions and activity.
-      const existingLocs = await tx
-        .select({ id: locations.id })
-        .from(locations)
-        .limit(1);
-      if (existingLocs.length === 0) {
-        await tx.insert(locations).values(
-          GOVERNORATES_SEED.map((g, idx) => ({
-            governorate: g.governorate,
-            areas: [...g.areas],
-            lat: g.lat,
-            lng: g.lng,
-            active: true,
-            sortOrder: idx + 1,
-          })),
-        );
+      // Taxonomy (governorates + their cities) — system data, idempotent and additive.
+      // All 27 governorates from src/config/egypt.json are present; owner edits survive
+      // (new cities are merged in, nothing the owner added is ever removed).
+      const existingLocs = await tx.select().from(locations);
+      const byName = new Map(existingLocs.map((row) => [row.governorate, row]));
+      const missing = GOVERNORATES_SEED.filter((g) => !byName.has(g.governorate));
+      if (missing.length) {
+        await tx
+          .insert(locations)
+          .values(
+            missing.map((g) => ({
+              governorate: g.governorate,
+              areas: [...g.areas],
+              lat: g.lat,
+              lng: g.lng,
+              active: true,
+              sortOrder: GOVERNORATES_SEED.indexOf(g) + 1,
+            })),
+          )
+          .onConflictDoNothing({ target: locations.governorate });
+      }
+      for (const g of GOVERNORATES_SEED) {
+        const row = byName.get(g.governorate);
+        if (!row) continue;
+        const merged = [...new Set([...row.areas, ...g.areas])];
+        if (merged.length !== row.areas.length) {
+          await tx.update(locations).set({ areas: merged }).where(eq(locations.id, row.id));
+        }
+      }
+      // Rows that were really cities (not governorates) in the old seed are retired —
+      // the owner can reactivate them from /dashboard/taxonomy at any time.
+      const LEGACY_CITY_ROWS = ["المنصورة", "طنطا", "الزقازيق"];
+      const legacy = existingLocs.filter((row) => LEGACY_CITY_ROWS.includes(row.governorate) && row.active);
+      if (legacy.length) {
+        await tx
+          .update(locations)
+          .set({ active: false })
+          .where(inArray(locations.id, legacy.map((row) => row.id)));
       }
 
       // Subscription plans — keep the catalogue in sync by slug.

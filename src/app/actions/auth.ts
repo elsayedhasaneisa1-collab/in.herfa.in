@@ -32,7 +32,7 @@ import {
   verifyPassword,
 } from "@/lib/auth";
 import { loginLocked, rateLimit, recordLoginAttempt } from "@/lib/rate-limit";
-import { clientIpFromHeaders } from "@/lib/security";
+import { clientIpFromHeaders, sanitizeText } from "@/lib/security";
 import { logSecurityEvent } from "@/lib/audit";
 import { headers } from "next/headers";
 import {
@@ -42,6 +42,7 @@ import {
   CARD_TEMPLATES,
   cityCoords,
   CRAFTS,
+  isKnownGovernorate,
 } from "@/lib/design";
 import { slugify } from "@/lib/utils";
 
@@ -221,6 +222,8 @@ export async function joinAction(
   const years = Number(get("yearsExperience") || 1);
   const bio = get("bio");
   const description = get("description");
+  /** optional detailed description of the place (وصف تفصيلي للمكان) */
+  const placeDetails = sanitizeText(get("placeDetails"), 300);
   const priceFrom = Number(get("priceFrom") || 0);
   const planSlug = get("plan");
   const accountType =
@@ -238,6 +241,7 @@ export async function joinAction(
     return { error: "تم إنشاء حسابات كتير من نفس الجهاز. حاول بعد شوية." };
   }
   if (!city) return { error: "اختار المحافظة." };
+  if (!isKnownGovernorate(city)) return { error: "اختار محافظة صحيحة من القائمة." };
 
   const existing = await db
     .select({ id: users.id })
@@ -282,6 +286,7 @@ export async function joinAction(
         craft,
         city,
         area,
+        placeDetails,
         lat: coords.lat,
         lng: coords.lng,
         phone,

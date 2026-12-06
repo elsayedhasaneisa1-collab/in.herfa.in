@@ -6,7 +6,8 @@ import { useActionState, useState } from "react";
 import { joinAction, type AuthState } from "@/app/actions/auth";
 import { BusinessCard, DEFAULT_CARD_STYLE } from "@/components/business-card";
 import { Icon } from "@/components/icons";
-import { CARD_FONTS, CARD_ICONS, CARD_PALETTES, CARD_PATTERNS, CARD_TEMPLATES, CRAFTS, CITIES } from "@/lib/design";
+import { CARD_FONTS, CARD_ICONS, CARD_PALETTES, CARD_PATTERNS, CARD_TEMPLATES, CRAFTS } from "@/lib/design";
+import { LocationFields } from "@/components/location-fields";
 
 const STEPS = [
   { key: "account", label: "بيانات الحساب", icon: "idcard" },
@@ -42,8 +43,9 @@ export function JoinWizard({
   const [phone, setPhone] = useState("");
   const [password, setPassword] = useState("");
   const [craft, setCraft] = useState("");
-  const [city, setCity] = useState("");
-  const [area, setArea] = useState("");
+  const [city, setCity] = useState("");        // = المحافظة
+  const [area, setArea] = useState("");        // = المدينة
+  const [placeDetails, setPlaceDetails] = useState("");
   const [years, setYears] = useState("0");
   const [priceFrom, setPriceFrom] = useState("0");
   const [bio, setBio] = useState("");
@@ -62,8 +64,9 @@ export function JoinWizard({
   const cardData = {
     name: name || "اسمك هنا",
     craft: craft || "الحرفة",
-    city: city || "المدينة",
-    area,
+    city: city || "المحافظة",
+    area: area || "المدينة",
+    placeDetails,
     phone: phone || "01000000000",
     bio: bio || "جمله بسيطة عن شغلك وخبرتك.",
     avatarUrl: brand.emblem,
@@ -235,39 +238,17 @@ export function JoinWizard({
                 ))}
               </select>
             </div>
-            <div>
-              <label className="label" htmlFor="city">
-                المدينة
-              </label>
-              <select
-                id="city"
-                name="city"
-                className="input"
-                value={city}
-                onChange={(e) => setCity(e.target.value)}
-                required
-              >
-                <option value="">اختار المدينة</option>
-                {[...new Set(CITIES)].map((item) => (
-                  <option key={item} value={item}>
-                    {item}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div>
-              <label className="label" htmlFor="area">
-                المنطقة / العنوان بالتفصيل
-              </label>
-              <input
-                id="area"
-                name="area"
-                className="input"
-                value={area}
-                onChange={(e) => setArea(e.target.value)}
-                placeholder="مدينة نصر — شارع عباس العقاد"
-              />
-            </div>
+            <LocationFields
+              idPrefix="join"
+              defaultGovernorate={city}
+              defaultCity={area}
+              defaultPlaceDetails={placeDetails}
+              onChange={(values) => {
+                setCity(values.governorate);
+                setArea(values.city);
+                setPlaceDetails(values.placeDetails);
+              }}
+            />
             <div>
               <label className="label" htmlFor="yearsExperience">
                 سنين الخبرة

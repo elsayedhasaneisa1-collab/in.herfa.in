@@ -70,6 +70,7 @@ CREATE TABLE IF NOT EXISTS public."craftsmen" (
 	"craft" text NOT NULL,
 	"city" text NOT NULL,
 	"area" text DEFAULT '' NOT NULL,
+	"place_details" text DEFAULT '' NOT NULL,
 	"lat" double precision DEFAULT 30.0444 NOT NULL,
 	"lng" double precision DEFAULT 31.2357 NOT NULL,
 	"location_consent" boolean DEFAULT false NOT NULL,
@@ -486,6 +487,7 @@ ALTER TABLE public."craftsmen" ADD COLUMN IF NOT EXISTS "name" text;
 ALTER TABLE public."craftsmen" ADD COLUMN IF NOT EXISTS "craft" text;
 ALTER TABLE public."craftsmen" ADD COLUMN IF NOT EXISTS "city" text;
 ALTER TABLE public."craftsmen" ADD COLUMN IF NOT EXISTS "area" text DEFAULT '' NOT NULL;
+ALTER TABLE public."craftsmen" ADD COLUMN IF NOT EXISTS "place_details" text DEFAULT '' NOT NULL;
 ALTER TABLE public."craftsmen" ADD COLUMN IF NOT EXISTS "lat" double precision DEFAULT 30.0444 NOT NULL;
 ALTER TABLE public."craftsmen" ADD COLUMN IF NOT EXISTS "lng" double precision DEFAULT 31.2357 NOT NULL;
 ALTER TABLE public."craftsmen" ADD COLUMN IF NOT EXISTS "location_consent" boolean DEFAULT false NOT NULL;
