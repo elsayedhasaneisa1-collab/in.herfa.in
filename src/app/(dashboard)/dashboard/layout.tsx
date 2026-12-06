@@ -8,6 +8,7 @@ import { NotificationBell } from "@/components/notification-bell";
 import { resubmitCraftsmanReviewAction } from "@/app/actions/dashboard";
 import { AccountStatusRefresh } from "@/components/account-status-refresh";
 import { ThemeToggle } from "@/components/theme-toggle";
+import { DeveloperCredit } from "@/components/developer-credit";
 import { currentSessionToken, getCurrentUser } from "@/lib/auth";
 import { pushSyncKey } from "@/lib/push";
 import {
@@ -285,6 +286,9 @@ export default async function DashboardLayout({
               </button>
             </form>
           </div>
+          <div className="mt-6 flex justify-center border-t border-ink/10 pt-4">
+            <DeveloperCredit tone="light" />
+          </div>
         </div>
       </div>
     );
@@ -332,7 +336,7 @@ export default async function DashboardLayout({
 
           <nav
             aria-label="أقسام لوحة التحكم"
-            className="workspace-nav nav-strip no-scrollbar space-y-1 px-3 pb-6"
+            className="workspace-nav space-y-1 px-3 pb-6"
           >
             {items.map((item) => (
               <Link
@@ -416,6 +420,9 @@ export default async function DashboardLayout({
           </div>
 
           <div className="min-w-0 overflow-x-clip p-4 sm:p-5 lg:p-8">{children}</div>
+          <footer className="flex justify-center border-t border-ink/10 px-4 py-4">
+            <DeveloperCredit tone="light" />
+          </footer>
         </div>
       </div>
     </div>

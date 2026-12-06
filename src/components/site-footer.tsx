@@ -4,6 +4,7 @@ import { ThemeToggle } from "@/components/theme-toggle";
 import { InstallAppButton } from "@/components/pwa";
 import { cachedSettings } from "@/lib/cache";
 import { cachedFooter, safeHref } from "@/lib/footer";
+import { DeveloperCredit } from "@/components/developer-credit";
 
 function FooterLinkItem({ label, href }: { label: string; href: string }) {
   const cls = "transition-colors hover:text-clay-2";
@@ -114,7 +115,7 @@ export async function SiteFooter() {
       </div>
 
       <div className="border-t border-sand/10">
-        <div className="shell flex flex-col items-center justify-between gap-3 pt-5 pb-6 text-xs text-sand/50 sm:flex-row">
+        <div className="shell flex flex-col items-center justify-between gap-3 pt-5 text-xs text-sand/50 sm:flex-row">
           <p>
             © {year} {settings.siteName} — {footer.copyright}
           </p>
@@ -126,6 +127,9 @@ export async function SiteFooter() {
               سياسة الخصوصية
             </Link>
           </div>
+        </div>
+        <div className="shell flex justify-center pb-5 pt-3">
+          <DeveloperCredit />
         </div>
       </div>
     </footer>

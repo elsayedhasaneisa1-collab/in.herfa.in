@@ -14,8 +14,6 @@ export default function GlobalError({ reset }: { error: Error & { digest?: strin
             <button type="button" onClick={reset} style={{ background: "#c8553d", color: "#fff", border: 0, borderRadius: 999, padding: "12px 22px", fontWeight: 700, fontSize: 15, cursor: "pointer" }}>
               إعادة المحاولة
             </button>
-            {/* last-resort screen: stays dependency-free (no next/link) */}
-            {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
             <a href="/" style={{ border: "1.5px solid rgba(23,20,15,.2)", color: "#17140f", borderRadius: 999, padding: "11px 22px", fontWeight: 700, fontSize: 15, textDecoration: "none" }}>
               الرئيسية
             </a>

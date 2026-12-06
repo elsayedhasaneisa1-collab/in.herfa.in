@@ -2,6 +2,7 @@ import Link from "next/link";
 import { CommandPalette } from "@/components/command-palette";
 import { Icon, Logo } from "@/components/icons";
 import { MobileMenu } from "@/components/mobile-menu";
+import { NavLinks } from "@/components/nav-links";
 import { NotificationBell } from "@/components/notification-bell";
 import { currentSessionToken, getCurrentUser } from "@/lib/auth";
 import { pushSyncKey } from "@/lib/push";
@@ -66,7 +67,9 @@ export async function SiteHeader() {
             <Logo label={settings.siteName} />
           </Link>
 
-          <div className="flex items-center gap-1.5 sm:gap-2">
+          <NavLinks />
+
+          <div className="flex items-center gap-2">
             <span className="hidden md:contents"><CommandPalette /></span>
 
             {user ? (
@@ -74,20 +77,23 @@ export async function SiteHeader() {
                 <NotificationBell items={notifications} unreadCount={unreadCount} pushKey={pushKey} />
                 <Link
                   href={isCustomer ? "/account" : "/dashboard"}
-                  className="btn btn-primary hidden px-3 py-2 text-xs sm:inline-flex lg:px-4 lg:py-2.5 lg:text-sm"
+                  className="btn btn-primary hidden px-4 py-2 text-sm sm:inline-flex"
                 >
                   <Icon name={isCustomer ? "idcard" : "briefcase"} className="size-4" />
-                  <span className="hidden lg:inline">{isCustomer ? "حسابي" : "لوحتي"}</span>
+                  {isCustomer ? "حسابي" : "لوحتي"}
                 </Link>
               </>
             ) : (
               <>
-                <Link
-                  href="/login"
-                  className="btn btn-ghost px-3 py-2 text-xs sm:inline-flex lg:px-4 lg:py-2.5 lg:text-sm"
-                >
-                  <Icon name="logout" className="size-4" />
-                  <span className="hidden lg:inline">دخول</span>
+                <Link href="/login" className="btn btn-ghost hidden px-3 py-2 text-sm sm:inline-flex">
+                  دخول
+                </Link>
+                <Link href="/craftsmen" className="btn btn-outline rounded-full px-3.5 py-1.5 text-xs sm:hidden">
+                  تصفّح الحرفيين
+                </Link>
+                <Link href="/join" className="btn btn-clay hidden px-4 py-2 text-sm sm:inline-flex">
+                  <Icon name="briefcase" className="size-3.5" />
+                  انضم كحرفي
                 </Link>
               </>
             )}
