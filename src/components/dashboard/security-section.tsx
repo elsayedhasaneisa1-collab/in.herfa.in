@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { revokeOtherSessionsAction } from "@/app/actions/payments";
 import { PasswordForm } from "@/components/dashboard/password-form";
+import { SectionSlider, type SlideMeta } from "@/components/dashboard/section-slider";
 import { Icon } from "@/components/icons";
 import { getSecurityEvents, getAuditLogs, securityOverview } from "@/lib/audit";
 import { currentSessionToken, listSessions } from "@/lib/auth";
@@ -8,6 +9,14 @@ import { canAccess } from "@/lib/guard";
 import { recentSecuritySummary } from "@/lib/rate-limit";
 import { databaseHealth } from "@/lib/monitoring";
 import { timeAgo } from "@/lib/utils";
+
+/** Phones get a swipeable deck; desktop keeps the original stacked/2-column layout. */
+const SLIDES: SlideMeta[] = [
+  { title: "نظرة أمنية", icon: "chart", span: true },
+  { title: "الأحداث الأمنية", icon: "shield" },
+  { title: "الجلسة وكلمة السر", icon: "lock" },
+  { title: "سجل العمليات", icon: "grid", span: true },
+];
 
 const SEVERITY_STYLE: Record<string, string> = {
   info: "border-ink/15 text-ink-2",
@@ -56,8 +65,14 @@ export async function SecuritySection() {
       <div className="min-w-0">
         <h1 className="text-2xl sm:text-3xl">الأمان والسجل</h1>
         <p className="mt-2 text-ink-2">مراقبة محاولات الدخول والطلبات المرفوضة والعمليات الإدارية.</p>
+        <p className="mt-1 text-xs text-ink-3 lg:hidden">على الهاتف: اسحب الشرائح يمين وشمال أو اختار القسم من الأعلى.</p>
       </div>
 
+      <SectionSlider
+        slides={SLIDES}
+        trackClassName="lg:grid lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] lg:items-start lg:gap-4"
+      >
+        <div className="min-w-0 space-y-4">
       <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         {stats.map((stat) => (
           <div key={stat.label} className="card flex min-w-0 items-center gap-2.5 p-3 sm:gap-3 sm:p-4">
@@ -106,11 +121,11 @@ export async function SecuritySection() {
 
       {overview.critical > 0 ? (
         <div className="rounded-2xl border border-clay/40 bg-clay/10 p-4 text-sm text-clay">
-          يوجد {overview.critical} حدث حرج خلال آخر 24 ساعة — راجع السجل بالأسفل.
+          يوجد {overview.critical} حدث حرج خلال آخر 24 ساعة — راجع شريحة «الأحداث الأمنية».
         </div>
       ) : null}
+        </div>
 
-      <div className="grid min-w-0 grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
         <section className="card min-w-0 overflow-hidden">
           <header className="flex items-center justify-between border-b border-ink/10 p-4">
             <h2 className="text-lg font-bold">آخر الأحداث الأمنية</h2>
@@ -139,7 +154,7 @@ export async function SecuritySection() {
 
         <div className="min-w-0 space-y-4">
           <section className="card min-w-0 p-4 sm:p-5">
-            <h2 className="text-lg font-bold">جلساتي النشطة</h2>
+            <h2 className="text-lg font-bold">جلستي النشطة</h2>
             <p className="mt-1 text-xs leading-5 text-ink-3">مسموح بجلسة واحدة لكل حساب — الدخول من جهاز جديد يسجّل خروج الجهاز القديم تلقائياً ويحذف جلسته.</p>
             <ul className="mt-3 space-y-2 text-sm">
               {sessions.map((session) => (
@@ -173,7 +188,6 @@ export async function SecuritySection() {
             </div>
           </section>
         </div>
-      </div>
 
       <section className="card min-w-0 overflow-hidden">
         <header className="border-b border-ink/10 p-4">
@@ -195,6 +209,7 @@ export async function SecuritySection() {
           {!logs.length ? <li className="p-4 text-sm text-ink-3">لا توجد عمليات إدارية بعد.</li> : null}
         </ul>
       </section>
+      </SectionSlider>
     </div>
   );
 }
