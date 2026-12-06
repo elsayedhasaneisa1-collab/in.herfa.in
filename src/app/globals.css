@@ -711,3 +711,18 @@ textarea::placeholder {
 :is(.tracking-tight, .tracking-tighter, .tracking-wide, .tracking-wider, .tracking-widest):not([dir="ltr"]) {
   letter-spacing: 0;
 }
+
+/* Header "تصفّح الحرفيين": a soft terracotta ring pulses out of the button (the one
+   authored motion in the header). Motion-sensitive users get a still button. */
+.browse-pulse {
+  animation: var(--animate-pulse-ring);
+}
+.browse-pulse:hover,
+.browse-pulse:focus-visible {
+  animation-play-state: paused;
+}
+@media (prefers-reduced-motion: reduce) {
+  .browse-pulse {
+    animation: none;
+  }
+}

@@ -66,7 +66,15 @@ export async function SiteHeader() {
             <Logo label={settings.siteName} />
           </Link>
 
-          <div className="flex items-center gap-1.5 sm:gap-2">
+          <div className="flex min-w-0 items-center gap-1.5 sm:gap-2">
+            {/* primary CTA — always one line, pulses softly (stops under prefers-reduced-motion) */}
+            <Link
+              href="/craftsmen"
+              className="btn btn-clay browse-pulse h-9 shrink-0 whitespace-nowrap px-3 py-0 text-xs leading-none sm:h-10 sm:px-4 sm:text-sm"
+            >
+              <Icon name="search" className="hidden size-4 shrink-0 min-[400px]:block" />
+              تصفّح الحرفيين
+            </Link>
             <span className="hidden md:contents"><CommandPalette /></span>
 
             {user ? (
@@ -84,7 +92,8 @@ export async function SiteHeader() {
               <>
                 <Link
                   href="/login"
-                  className="btn btn-ghost px-3 py-2 text-xs sm:inline-flex lg:px-4 lg:py-2.5 lg:text-sm"
+                  aria-label="دخول"
+                  className="btn btn-ghost hidden shrink-0 px-3 py-2 text-xs min-[360px]:inline-flex lg:px-4 lg:py-2.5 lg:text-sm"
                 >
                   <Icon name="logout" className="size-4" />
                   <span className="hidden lg:inline">دخول</span>
