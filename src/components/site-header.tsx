@@ -103,8 +103,9 @@ export async function SiteHeader() {
                 <Link href="/login" className="btn btn-ghost hidden sm:inline-flex">
                   دخول
                 </Link>
-                <Link href="/register" className="btn btn-outline hidden xl:inline-flex">
-                  حساب عميل
+                <Link href="/join" className="btn btn-outline hidden px-4 py-2 text-sm lg:inline-flex">
+                  <Icon name="briefcase" className="size-3.5" />
+                  انضم كحرفي
                 </Link>
                 <Link href="/craftsmen" className="btn btn-outline rounded-full px-3.5 py-1.5 text-xs sm:hidden">
                   تصفّح الحرفيين
