@@ -1,7 +1,7 @@
 import { and, lt, isNotNull, sql } from "drizzle-orm";
 import { purgeStalePushSubscriptions } from "@/lib/push";
 import { db } from "@/db";
-import { leads, loginAttempts, passwordResets, serviceRequests, sessions } from "@/db/schema";
+import { leads, loginAttempts, notifications, passwordResets, serviceRequests, sessions } from "@/db/schema";
 import { getSettings } from "@/lib/settings";
 import { expireStalePayments } from "@/lib/payments";
 
@@ -57,4 +57,37 @@ export function attachmentExpiryDate(ttlDays: number) {
 export async function currentAttachmentExpiry() {
   const settings = await getSettings();
   return attachmentExpiryDate(settings.attachmentTtlDays);
+}
+
+/* ------------------------------------------------------------------ */
+/* Notifications: 48-hour lifespan                                      */
+/* ------------------------------------------------------------------ */
+
+/** Notifications are ephemeral: everything older than two days goes, read or unread. */
+export const NOTIFICATION_TTL_HOURS = 48;
+const NOTIFICATION_SWEEP_MS = 60 * 60 * 1000; // at most one sweep per hour per instance
+const NOTIFICATION_BATCH = 5000;
+let lastNotificationSweep = 0;
+
+/**
+ * Deletes notifications older than NOTIFICATION_TTL_HOURS in one bounded statement.
+ * Silent by design: no banner, no toast, no explanation anywhere in the UI.
+ * `force` is for the cron job; request paths use the hourly throttle.
+ */
+export async function purgeOldNotifications(force = false) {
+  if (!force && Date.now() - lastNotificationSweep < NOTIFICATION_SWEEP_MS) return 0;
+  lastNotificationSweep = Date.now();
+  try {
+    const result = await db.execute(sql`
+      delete from notifications
+      where id in (
+        select id from notifications
+        where created_at < now() - (${NOTIFICATION_TTL_HOURS} || ' hours')::interval
+        order by id
+        limit ${NOTIFICATION_BATCH}
+      )`);
+    return Number((result as unknown as { rowCount?: number })?.rowCount ?? 0);
+  } catch {
+    return 0;
+  }
 }

@@ -25,6 +25,7 @@ import {
 } from "@/db/schema";
 import { CRAFT_CATALOGUE, haversineKm } from "@/lib/design";
 import { approxCoord } from "@/lib/geo";
+import { purgeOldNotifications } from "@/lib/maintenance";
 
 export type CraftsmanRow = typeof craftsmen.$inferSelect;
 export type PlanRow = typeof plans.$inferSelect;
@@ -603,6 +604,7 @@ export async function getCraftsmanVerification(craftsmanId: number) {
 /* ------------------------------------------------------------------ */
 
 export async function getUserNotifications(userId: number, limit = 25) {
+  void purgeOldNotifications(); // 48h lifespan, silent — throttled to one sweep/hour/instance
   return db
     .select()
     .from(notifications)

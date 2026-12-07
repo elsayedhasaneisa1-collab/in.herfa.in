@@ -3,6 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { headers } from "next/headers";
 import { logoutAction } from "@/app/actions/auth";
+import { ConfirmAction } from "@/components/confirm-action";
 import { CopyProfileLink } from "@/components/copy-link";
 import { Icon, Logo } from "@/components/icons";
 import { NotificationBell } from "@/components/notification-bell";
@@ -365,12 +366,7 @@ export default async function DashboardLayout({
               <Icon name="home" className="size-4" />
               تصفح الموقع
             </Link>
-            <form action={logoutAction}>
-              <button type="submit" className="btn btn-ghost text-sm">
-                <Icon name="logout" className="size-4" />
-                تسجيل الخروج
-              </button>
-            </form>
+            <span><ConfirmAction action={logoutAction} label="تسجيل الخروج" icon="lock" tone="neutral" triggerClassName="btn btn-ghost text-sm" title="تسجيل الخروج من الحساب؟" description="هتحتاج تكتب الإيميل وكلمة السر تاني عشان ترجع. وكل حساب له جلسة واحدة، فالدخول من جهاز تاني بيسجّل خروج الجهاز ده تلقائياً." confirmLabel="خروج" cancelLabel="فضل جوه" /></span>
           </div>
           <div className="mt-4 flex justify-center border-t border-ink/10 pt-2.5">
             <DeveloperCredit tone="light" />
@@ -472,15 +468,7 @@ export default async function DashboardLayout({
                 </p>
               </div>
             </div>
-            <form action={logoutAction} className="mt-4">
-              <button
-                type="submit"
-                className="btn btn-ghost w-full justify-center text-xs text-sand"
-              >
-                <Icon name="lock" className="size-4" />
-                تسجيل الخروج
-              </button>
-            </form>
+            <span className="mt-4"><ConfirmAction action={logoutAction} label="تسجيل الخروج" icon="lock" tone="neutral" triggerClassName="btn btn-ghost w-full justify-center text-xs text-sand" title="تسجيل الخروج من الحساب؟" description="هتحتاج تكتب الإيميل وكلمة السر تاني عشان ترجع. وكل حساب له جلسة واحدة، فالدخول من جهاز تاني بيسجّل خروج الجهاز ده تلقائياً." confirmLabel="خروج" cancelLabel="فضل جوه" /></span>
             {/* desktop only: on phones the page-footer credit already carries it, and the
                 sidebar must stay short enough to reach the nav without scrolling */}
             <div className="mt-3 hidden justify-center border-t border-sand/10 pt-2.5 lg:flex">
@@ -516,14 +504,7 @@ export default async function DashboardLayout({
                   </Link>
                 </>
               ) : null}
-              <form action={logoutAction} className="lg:hidden">
-                <button
-                  type="submit"
-                  className="btn btn-ghost px-3 py-2 text-xs"
-                >
-                  خروج
-                </button>
-              </form>
+              <span className="lg:hidden"><ConfirmAction action={logoutAction} label="خروج" icon="lock" tone="neutral" triggerClassName="btn btn-ghost px-3 py-2 text-xs" title="تسجيل الخروج من الحساب؟" description="هتحتاج تكتب الإيميل وكلمة السر تاني عشان ترجع. وكل حساب له جلسة واحدة، فالدخول من جهاز تاني بيسجّل خروج الجهاز ده تلقائياً." confirmLabel="خروج" cancelLabel="فضل جوه" /></span>
             </div>
           </div>
 

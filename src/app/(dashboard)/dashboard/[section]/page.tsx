@@ -86,6 +86,12 @@ import { PaymentsSection } from "@/components/dashboard/payments-section";
 import { SecuritySection } from "@/components/dashboard/security-section";
 import { LocationFields } from "@/components/location-fields";
 import { PhotoStrip } from "@/components/photo-viewer";
+import { ConfirmAction } from "@/components/confirm-action";
+import {
+  clearLeadAttachmentsAction,
+  deleteLeadAction,
+  deleteQuoteAction,
+} from "@/app/actions/craftsman";
 import { registerTamper } from "@/lib/tamper";
 import { getSettings } from "@/lib/settings";
 import { formatDate, timeAgo } from "@/lib/utils";
@@ -728,7 +734,22 @@ async function MarketSection() {
                   {request.customerPhone}
                 </a>
               </div>
-            ) : null}
+            ) : (
+              <div className="mt-3 flex flex-wrap items-center gap-2">
+                <ConfirmAction
+                  action={deleteQuoteAction}
+                  fields={[{ name: "id", value: quote.id }]}
+                  label="حذف عرضي"
+                  icon="close"
+                  tone="danger"
+                  triggerClassName="btn btn-ghost px-3 py-2 text-micro text-clay"
+                  title="حذف عرض السعر ده؟"
+                  description="العرض هيتشال من طلب العميل ومش هيقدر يشوفه تاني. تقدر تقدّم عرض جديد بعد كده."
+                  confirmLabel="حذف العرض"
+                />
+                <span className="text-micro text-ink-3">العرض المقبولة ماتتحذفش — دي اتفاق مع العميل.</span>
+              </div>
+            )}
           </div>
         ))}
       </div>
@@ -846,12 +867,45 @@ async function LeadsSection() {
                 ) : null}
                 {lead.message ? <p className="mt-2 text-sm text-ink-2">{lead.message}</p> : null}
                 {Array.isArray(lead.attachments) && lead.attachments.length ? (
-                  <PhotoStrip
-                    photos={lead.attachments}
-                    title={`صور من ${lead.name}`}
-                    thumb="sm"
-                    className="mt-3"
-                  />
+                  <>
+                    <PhotoStrip
+                      photos={lead.attachments}
+                      title={`صور من ${lead.name}`}
+                      thumb="sm"
+                      className="mt-3"
+                    />
+                    <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                      <a
+                        href={`/api/attachments?lead=${lead.id}&zip=1`}
+                        className="btn btn-outline px-3 py-2 text-micro"
+                      >
+                        <Icon name="download" className="size-4" />
+                        تنزيل الكل (ZIP)
+                      </a>
+                      {lead.attachments.map((_, photoIndex) => (
+                        <a
+                          key={photoIndex}
+                          href={`/api/attachments?lead=${lead.id}&index=${photoIndex}`}
+                          className="btn btn-ghost px-2.5 py-2 text-micro tabular-nums"
+                          title={`تنزيل الصورة ${photoIndex + 1} لوحدها`}
+                        >
+                          <Icon name="image" className="size-3.5" />
+                          {photoIndex + 1}
+                        </a>
+                      ))}
+                      <ConfirmAction
+                        action={clearLeadAttachmentsAction}
+                        fields={[{ name: "id", value: lead.id }]}
+                        label="مسح الصور"
+                        icon="image"
+                        tone="neutral"
+                        triggerClassName="btn btn-ghost px-3 py-2 text-micro"
+                        title="مسح صور الطلب؟"
+                        description="هنمسح الصور المرفقة بس — الطلب نفسه (الاسم والرقم والرسالة) هيفضل موجود. نزّلها الأول لو لسه محتاجها."
+                        confirmLabel="مسح الصور"
+                      />
+                    </div>
+                  </>
                 ) : null}
               </div>
               <div className="flex flex-wrap items-center gap-2">
@@ -859,6 +913,17 @@ async function LeadsSection() {
                   <Icon name="phone" className="size-4" />
                   اتصال
                 </a>
+                <ConfirmAction
+                  action={deleteLeadAction}
+                  fields={[{ name: "id", value: lead.id }]}
+                  label="حذف الطلب"
+                  icon="close"
+                  tone="danger"
+                  triggerClassName="btn btn-ghost px-3 py-2 text-xs text-clay"
+                  title="حذف الطلب ده نهائياً؟"
+                  description="الطلب هيتحذف بكل صوره من لوحتك، والعملية دي ما بترجعش. لو محتاج الصور نزّلها ZIP الأول."
+                  confirmLabel="حذف نهائي"
+                />
                 <form action={updateLeadAction} className="flex items-center gap-1">
                   <input type="hidden" name="id" value={lead.id} />
                   {statuses.map((status) => (

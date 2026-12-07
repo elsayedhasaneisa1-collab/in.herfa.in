@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { logoutAction } from "@/app/actions/auth";
+import { ConfirmAction } from "@/components/confirm-action";
 import { reorderRequestAction } from "@/app/actions/features";
 import {
   acceptQuoteAction,
@@ -54,11 +55,7 @@ export default async function CustomerAccountPage() {
             <Icon name="plus" className="size-4" />
             طلب خدمة جديد
           </Link>
-          <form action={logoutAction}>
-            <button type="submit" className="btn btn-outline text-sm">
-              خروج
-            </button>
-          </form>
+          <span><ConfirmAction action={logoutAction} label="تسجيل الخروج" icon="lock" tone="neutral" triggerClassName="btn btn-outline text-sm" title="تسجيل الخروج من حسابك؟" description="هتحتاج تكتب الإيميل وكلمة السر تاني عشان ترجع لطلباتك وإشعاراتك." confirmLabel="خروج" cancelLabel="فضل جوه" /></span>
         </div>
       </div>
 
