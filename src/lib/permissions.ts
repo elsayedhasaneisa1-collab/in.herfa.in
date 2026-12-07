@@ -29,6 +29,8 @@ export type PermissionKey =
   /* platform (owner/admin) only */
   | "payments.manage"
   | "payment_methods.manage"
+  | "market.manage"
+  | "support.manage"
   | "security.view"
   | "admins.manage"
   | "footer.manage";
@@ -79,6 +81,8 @@ export const PERMISSION_GROUPS: Array<{
       { key: "settings.manage", label: "إعدادات المنصة", hint: "الهوية، الألوان، الشروط، السياسات" },
       { key: "payments.manage", label: "مراجعة المدفوعات", hint: "اعتماد أو رفض إيصالات الاشتراك" },
       { key: "payment_methods.manage", label: "وسائل الدفع", hint: "أرقام محافظ فودافون وإتصالات" },
+      { key: "market.manage", label: "إدارة سوق المنتجات", hint: "مراجعة المنتجات وحذف المخالف وإدارة الطلبات والأرباح" },
+      { key: "support.manage", label: "الشكاوي والاقتراحات والباحثين عن عمل", hint: "متابعة الرسائل وإخفاء أو حذف أي عنصر" },
       { key: "security.view", label: "السجل الأمني", hint: "محاولات الدخول والطلبات المرفوضة" },
       { key: "admins.manage", label: "إدارة المدراء", hint: "إنشاء المدراء ومنح صلاحياتهم (للمالك فقط)" },
       { key: "footer.manage", label: "التحكم في الفوتر", hint: "محتوى وروابط تذييل الموقع (للمالك فقط)" },
@@ -177,6 +181,8 @@ export const PLATFORM_ONLY_KEYS: PermissionKey[] = [
   "reviews.moderate",
   "payments.manage",
   "payment_methods.manage",
+  "market.manage",
+  "support.manage",
   "security.view",
   "admins.manage",
   "analytics.view",

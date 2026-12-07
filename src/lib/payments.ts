@@ -9,7 +9,7 @@ import {
   plans,
   subscriptions,
   users,
-} from "@/db/schema";
+  discountCodes,} from "@/db/schema";
 import { logAdminAction, logSecurityEvent } from "@/lib/audit";
 import { isAllowedImageDataUrl, normalizeWalletNumber } from "@/lib/security";
 
@@ -160,7 +160,28 @@ export type SubmitPaymentInput = {
   transferDate: string;
   receiptDataUrl: string;
   idempotencyKey: string;
+  /** optional owner-created discount code, validated server-side */
+  discountCode?: string;
 };
+
+/**
+ * Burn one use of a discount code. When it runs out (or expires) the row is deleted
+ * for good — spent codes never linger in the database.
+ */
+async function consumeDiscountCode(code: string) {
+  try {
+    const [row] = await db
+      .update(discountCodes)
+      .set({ usedCount: sql`${discountCodes.usedCount} + 1` })
+      .where(eq(discountCodes.code, code))
+      .returning({ used: discountCodes.usedCount, max: discountCodes.maxUses });
+    if (row && row.used >= row.max) {
+      await db.delete(discountCodes).where(eq(discountCodes.code, code));
+    }
+  } catch {
+    /* a failed burn must never roll back a submitted payment */
+  }
+}
 
 export async function submitPayment(input: SubmitPaymentInput) {
   const [plan] = await db.select().from(plans).where(eq(plans.slug, input.planSlug)).limit(1);
@@ -203,6 +224,18 @@ export async function submitPayment(input: SubmitPaymentInput) {
     return { ok: false as const, error: "عندك طلب دفع قيد المراجعة بالفعل.", pendingId: existing[0].id };
   }
 
+  // Discount codes are owner-created: validated here, never trusted from the client.
+  let discount = 0;
+  let appliedCode = "";
+  if (input.discountCode) {
+    const { findUsableCode, discountAmount } = await import("@/lib/market");
+    const codeRow = await findUsableCode(input.discountCode, plan.slug);
+    if (!codeRow) return { ok: false as const, error: "كود الخصم غير صالح أو خلص أو انتهت مدته." };
+    discount = discountAmount(codeRow, plan.price);
+    appliedCode = codeRow.code;
+  }
+  const payable = Math.max(0, plan.price - discount);
+
   const receipt = await storePrivateReceipt(input.receiptDataUrl);
   if (!receipt) return { ok: false as const, error: "الإيصال لازم يكون صورة JPG أو PNG أقل من 4 ميجا." };
 
@@ -215,7 +248,9 @@ export async function submitPayment(input: SubmitPaymentInput) {
         userId: input.userId,
         craftsmanId: craftsman.id,
         planId: plan.id,
-        amount: plan.price, // server-side price — client can never override it
+        amount: payable, // server-side price minus a validated discount — the client can never override it
+        discountCode: appliedCode,
+        discountAmount: discount,
         methodId: method.id,
         provider: method.provider,
         walletSnapshot: method.walletNumber,
@@ -232,8 +267,9 @@ export async function submitPayment(input: SubmitPaymentInput) {
       userId: input.userId,
       path: "/checkout",
       message: `payment #${created.id} submitted`,
-      meta: { planId: plan.id, amount: plan.price, provider: method.provider },
+      meta: { planId: plan.id, amount: payable, discount, appliedCode, provider: method.provider },
     });
+    if (appliedCode) await consumeDiscountCode(appliedCode);
     return { ok: true as const, id: created.id };
   } catch {
     const [dup] = await db

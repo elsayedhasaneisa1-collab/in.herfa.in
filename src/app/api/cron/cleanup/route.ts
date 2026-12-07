@@ -21,6 +21,8 @@ export async function GET(request: Request) {
   const purged = await purgeExpiredAttachments(true);
   const maintenance = await purgeSecurityEphemera();
   const expiredNotifications = await purgeOldNotifications(true);
+  const { purgeDiscountCodes } = await import("@/lib/market");
+  const removedCodes = await purgeDiscountCodes();
 
   let storageRemoved = 0;
   const supabaseUrl = process.env.SUPABASE_URL;
@@ -65,5 +67,5 @@ export async function GET(request: Request) {
     }
   }
 
-  return NextResponse.json({ ok: true, purged, storageRemoved, maintenance, expiredNotifications });
+  return NextResponse.json({ ok: true, purged, storageRemoved, maintenance, expiredNotifications, removedCodes });
 }

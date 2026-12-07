@@ -183,6 +183,8 @@ export const plans = pgTable("plans", {
   teamSeats: integer("team_seats").notNull().default(0),
   searchBoost: integer("search_boost").notNull().default(0),
   analytics: boolean("analytics").notNull().default(false),
+  /** how many craftsman-to-craftsman requests this plan may open at a time (owner-controlled) */
+  maxCraftsmanRequests: integer("max_craftsman_requests").notNull().default(3),
   /** plan entitlement: the craftsman may use a video as the profile cover background */
   coverVideo: boolean("cover_video").notNull().default(false),
   customCard: boolean("custom_card").notNull().default(true),
@@ -708,6 +710,9 @@ export const payments = pgTable(
       .references(() => plans.id, { onDelete: "restrict" }),
     /** amount is copied from the plan server-side; never trusted from the client */
     amount: integer("amount").notNull(),
+    /** owner-created discount applied to this payment (snapshot; the code row is deleted once spent) */
+    discountCode: text("discount_code").notNull().default(""),
+    discountAmount: integer("discount_amount").notNull().default(0),
     currency: text("currency").notNull().default("EGP"),
     methodId: integer("method_id").references(() => paymentMethods.id, { onDelete: "set null" }),
     /** snapshot so historical receipts stay readable if a wallet is deleted */
@@ -803,4 +808,201 @@ export const mediaUploads = pgTable(
     index("media_uploads_uploader_idx").on(table.uploaderUserId),
     index("media_uploads_created_idx").on(table.createdAt),
   ],
+);
+
+/* ------------------------------------------------------------------ */
+/* Products marketplace (الحرفي/العميل ينشر منتج للبيع)                  */
+/* ------------------------------------------------------------------ */
+
+export const products = pgTable(
+  "products",
+  {
+    id: serial("id").primaryKey(),
+    sellerUserId: integer("seller_user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    craftsmanId: integer("craftsman_id").references(() => craftsmen.id, { onDelete: "set null" }),
+    title: text("title").notNull(),
+    description: text("description").notNull().default(""),
+    /** 0 = the seller takes no platform profit; nothing is labelled "free" anywhere */
+    price: integer("price").notNull().default(0),
+    city: text("city").notNull().default(""),
+    area: text("area").notNull().default(""),
+    images: jsonb("images").$type<string[]>().notNull().default(sql`'[]'::jsonb`),
+    /** pending | active | hidden | sold */
+    status: text("status").notNull().default("pending"),
+    likes: integer("likes").notNull().default(0),
+    dislikes: integer("dislikes").notNull().default(0),
+    commentsCount: integer("comments_count").notNull().default(0),
+    views: integer("views").notNull().default(0),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    index("products_status_idx").on(table.status, table.createdAt),
+    index("products_seller_idx").on(table.sellerUserId),
+    index("products_city_idx").on(table.city),
+  ],
+);
+
+export const productReactions = pgTable(
+  "product_reactions",
+  {
+    id: serial("id").primaryKey(),
+    productId: integer("product_id")
+      .notNull()
+      .references(() => products.id, { onDelete: "cascade" }),
+    userId: integer("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    /** like | dislike */
+    kind: text("kind").notNull().default("like"),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [uniqueIndex("product_reaction_unique").on(table.productId, table.userId)],
+);
+
+export const productComments = pgTable(
+  "product_comments",
+  {
+    id: serial("id").primaryKey(),
+    productId: integer("product_id")
+      .notNull()
+      .references(() => products.id, { onDelete: "cascade" }),
+    userId: integer("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    body: text("body").notNull(),
+    /** published | hidden (owner moderation) */
+    status: text("status").notNull().default("published"),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [index("product_comments_idx").on(table.productId, table.createdAt)],
+);
+
+export const productSaves = pgTable(
+  "product_saves",
+  {
+    id: serial("id").primaryKey(),
+    productId: integer("product_id")
+      .notNull()
+      .references(() => products.id, { onDelete: "cascade" }),
+    userId: integer("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [uniqueIndex("product_save_unique").on(table.productId, table.userId)],
+);
+
+export const productOrders = pgTable(
+  "product_orders",
+  {
+    id: serial("id").primaryKey(),
+    productId: integer("product_id")
+      .notNull()
+      .references(() => products.id, { onDelete: "cascade" }),
+    buyerUserId: integer("buyer_user_id").references(() => users.id, { onDelete: "set null" }),
+    buyerName: text("buyer_name").notNull().default(""),
+    buyerPhone: text("buyer_phone").notNull().default(""),
+    note: text("note").notNull().default(""),
+    price: integer("price").notNull().default(0),
+    /** platform profit taken from this order (owner-controlled percentage) */
+    platformFee: integer("platform_fee").notNull().default(0),
+    sellerNet: integer("seller_net").notNull().default(0),
+    /** new | contacted | done | cancelled */
+    status: text("status").notNull().default("new"),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [index("product_orders_idx").on(table.productId, table.createdAt)],
+);
+
+/* ------------------------------------------------------------------ */
+/* Complaints & suggestions + job seekers + craftsman-to-craftsman asks */
+/* ------------------------------------------------------------------ */
+
+export const complaints = pgTable(
+  "complaints",
+  {
+    id: serial("id").primaryKey(),
+    userId: integer("user_id").references(() => users.id, { onDelete: "set null" }),
+    /** complaint | suggestion */
+    kind: text("kind").notNull().default("complaint"),
+    name: text("name").notNull().default(""),
+    phone: text("phone").notNull().default(""),
+    subject: text("subject").notNull(),
+    body: text("body").notNull().default(""),
+    /** open | reviewed | closed */
+    status: text("status").notNull().default("open"),
+    adminNote: text("admin_note").notNull().default(""),
+    ip: text("ip").notNull().default(""),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [index("complaints_status_idx").on(table.status, table.createdAt)],
+);
+
+export const jobSeekers = pgTable(
+  "job_seekers",
+  {
+    id: serial("id").primaryKey(),
+    userId: integer("user_id").references(() => users.id, { onDelete: "set null" }),
+    name: text("name").notNull(),
+    phone: text("phone").notNull().default(""),
+    craft: text("craft").notNull().default(""),
+    city: text("city").notNull().default(""),
+    area: text("area").notNull().default(""),
+    experienceYears: integer("experience_years").notNull().default(0),
+    note: text("note").notNull().default(""),
+    /** active | hidden */
+    status: text("status").notNull().default("active"),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [index("job_seekers_status_idx").on(table.status, table.createdAt)],
+);
+
+/** A craftsman asking for another craftsman / material — specs or left general. */
+export const craftsmanRequests = pgTable(
+  "craftsman_requests",
+  {
+    id: serial("id").primaryKey(),
+    craftsmanId: integer("craftsman_id")
+      .notNull()
+      .references(() => craftsmen.id, { onDelete: "cascade" }),
+    userId: integer("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    title: text("title").notNull(),
+    craft: text("craft").notNull().default(""),
+    city: text("city").notNull().default(""),
+    area: text("area").notNull().default(""),
+    /** empty = "عامه" (no specific specs) */
+    specs: text("specs").notNull().default(""),
+    budgetMin: integer("budget_min").notNull().default(0),
+    budgetMax: integer("budget_max").notNull().default(0),
+    /** open | closed */
+    status: text("status").notNull().default("open"),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [index("craftsman_requests_idx").on(table.status, table.createdAt)],
+);
+
+/** Owner-created discount codes: limited uses, expiry, and hard-deleted when spent. */
+export const discountCodes = pgTable(
+  "discount_codes",
+  {
+    id: serial("id").primaryKey(),
+    code: text("code").notNull().unique(),
+    /** percent | amount */
+    kind: text("kind").notNull().default("percent"),
+    value: integer("value").notNull().default(0),
+    maxUses: integer("max_uses").notNull().default(1),
+    usedCount: integer("used_count").notNull().default(0),
+    /** empty = every plan */
+    planSlug: text("plan_slug").notNull().default(""),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    active: boolean("active").notNull().default(true),
+    createdBy: integer("created_by").references(() => users.id, { onDelete: "set null" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [index("discount_codes_idx").on(table.active, table.expiresAt)],
 );

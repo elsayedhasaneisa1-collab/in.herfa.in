@@ -97,6 +97,20 @@ export function CheckoutForm({
   return (
     <form action={action} className="grid gap-5 lg:grid-cols-[1.05fr_0.95fr]">
       <input type="hidden" name="plan" value={plan.slug} />
+      <label className="block min-w-0">
+        <span className="label">كود الخصم (اختياري)</span>
+        <input
+          name="discountCode"
+          className="input"
+          dir="ltr"
+          maxLength={24}
+          placeholder="مثلاً HERFA-25"
+          autoComplete="off"
+        />
+        <span className="mt-1 block text-micro text-ink-3">
+          الكود بيتحقق منه على السيرفر، ولو صالح هينقص من المبلغ المستحق تلقائياً.
+        </span>
+      </label>
       <input type="hidden" name="idempotencyKey" value={idempotencyKey} />
       <input type="hidden" name="methodId" value={methodId} />
       <input type="hidden" name="receipt" value={receipt} />

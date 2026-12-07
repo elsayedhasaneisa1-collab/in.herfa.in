@@ -85,6 +85,15 @@ import { PaymentsSection } from "@/components/dashboard/payments-section";
 import { SecuritySection } from "@/components/dashboard/security-section";
 import { LocationFields } from "@/components/location-fields";
 import { PhotoStrip } from "@/components/photo-viewer";
+import { DeleteCraftsmanAccountRow } from "@/components/dashboard/market-sections";
+import {
+  CodesSection,
+  CraftsmanRequestsSection,
+  JobsSection,
+  MarketModerationSection,
+  ProductsSection,
+  SupportSection,
+} from "@/components/dashboard/market-sections";
 import { ConfirmAction } from "@/components/confirm-action";
 import {
   clearLeadAttachmentsAction,
@@ -130,6 +139,13 @@ export default async function DashboardSectionPage({
     security: "security.view",
     admins: "admins.manage",
     footer: "footer.manage",
+    /* marketplace: publishing is open to any signed-in member, moderation is team-only */
+    products: undefined,
+    "craftsman-requests": "quotes.manage",
+    jobs: undefined,
+    "market-products": "market.manage",
+    support: "support.manage",
+    codes: "payments.manage",
   };
   const requiredPermission = section === "reviews" && (await canAccess("reviews.moderate")).allowed ? "reviews.moderate" : SECTION_PERMISSION[section];
   const allowed = await canAccess(requiredPermission);
@@ -198,6 +214,18 @@ export default async function DashboardSectionPage({
       );
     case "payment-methods":
       return <PaymentMethodsSection />;
+    case "products":
+      return <ProductsSection />;
+    case "craftsman-requests":
+      return <CraftsmanRequestsSection />;
+    case "jobs":
+      return <JobsSection />;
+    case "market-products":
+      return <MarketModerationSection />;
+    case "support":
+      return <SupportSection />;
+    case "codes":
+      return <CodesSection />;
     case "security":
       return <SecuritySection />;
     case "admins":
@@ -1645,6 +1673,10 @@ async function UsersSection() {
                 </p>
               </div>
 
+              {u.role === "craftsman" ? (
+                <DeleteCraftsmanAccountRow userId={u.id} name={u.name} email={u.email} />
+              ) : null}
+
               {u.role !== "owner" && u.role !== "admin" ? (
                 <form action={adminUserAction}>
                   <input type="hidden" name="userId" value={u.id} />
@@ -2132,6 +2164,39 @@ async function SettingsSection() {
               بعد المدة دي بتتمسح مراجع الصور من قاعدة البيانات تلقائياً (وبيتمسح الملفات من
               Supabase Storage عبر cron).
             </p>
+          </div>
+          <div>
+            <label className="label" htmlFor="s-profit">
+              نسبة ربح المنصة من المنتجات (%)
+            </label>
+            <input
+              id="s-profit"
+              name="productProfitPct"
+              type="number"
+              min={0}
+              max={50}
+              defaultValue={settings.productProfitPct}
+              className="input tabular-nums"
+            />
+            <p className="mt-1 text-xs text-ink-3">
+              صفر = من غير أي ربح للمنصة (البيع كله للبائع). مفيش أي علامة «مجاني» بتظهر على المنتجات —
+              السعر بيظهر زي ما هو.
+            </p>
+          </div>
+          <div>
+            <label className="label" htmlFor="s-images">
+              أقصى عدد صور للمنتج
+            </label>
+            <input
+              id="s-images"
+              name="productMaxImages"
+              type="number"
+              min={1}
+              max={12}
+              defaultValue={settings.productMaxImages}
+              className="input tabular-nums"
+            />
+            <p className="mt-1 text-xs text-ink-3">الحد بيطبقه السيرفر عند النشر، مش في المتصفح بس.</p>
           </div>
         </div>
 

@@ -60,7 +60,8 @@ export async function submitPaymentAction(_prev: ActionState, formData: FormData
     transferDate: str(formData, "transferDate"),
     receiptDataUrl: String(formData.get("receipt") ?? ""),
     idempotencyKey: str(formData, "idempotencyKey"),
-  });
+      discountCode: String(formData.get("discountCode") ?? "").trim().slice(0, 24),
+});
 
   if (!result.ok) {
     return { error: result.error, pendingId: "pendingId" in result ? result.pendingId : undefined };

@@ -169,6 +169,40 @@ const NAV: Array<{
     permission: "payment_methods.manage",
   },
   {
+    href: "/dashboard/products",
+    label: "منتجاتي في السوق",
+    icon: "grid",
+  },
+  {
+    href: "/dashboard/craftsman-requests",
+    label: "طلباتي لحرفيين",
+    icon: "megaphone",
+    permission: "quotes.manage",
+  },
+  {
+    href: "/dashboard/jobs",
+    label: "بدور على شغل",
+    icon: "briefcase",
+  },
+  {
+    href: "/dashboard/market-products",
+    label: "إشراف سوق المنتجات",
+    icon: "grid",
+    permission: "market.manage",
+  },
+  {
+    href: "/dashboard/support",
+    label: "الشكاوي والاقتراحات",
+    icon: "flag",
+    permission: "support.manage",
+  },
+  {
+    href: "/dashboard/codes",
+    label: "أكواد الخصم",
+    icon: "tag",
+    permission: "payments.manage",
+  },
+  {
     href: "/dashboard/security",
     label: "الأمان والسجل",
     icon: "shield",

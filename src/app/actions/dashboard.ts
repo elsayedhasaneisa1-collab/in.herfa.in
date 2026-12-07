@@ -795,6 +795,9 @@ export async function updateSettingsAction(formData: FormData) {
       365,
       Math.max(1, num(formData, "attachmentTtlDays", 14)),
     ),
+    // marketplace controls (owner only): platform profit and the product photo cap
+    productProfitPct: Math.min(50, Math.max(0, num(formData, "productProfitPct", 10))),
+    productMaxImages: Math.min(12, Math.max(1, num(formData, "productMaxImages", 6))),
   };
 
   if (existing) {
