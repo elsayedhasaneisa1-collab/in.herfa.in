@@ -15,6 +15,8 @@ const securityHeaders = [
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
   { key: "Permissions-Policy", value: "geolocation=(self), camera=(self), microphone=(self)" },
   { key: "X-DNS-Prefetch-Control", value: "on" },
+  // isolates the browsing context group (cross-window attacks) while allowing popups we open ourselves
+  { key: "Cross-Origin-Opener-Policy", value: "same-origin-allow-popups" },
   { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains; preload" },
   {
     key: "Content-Security-Policy",
@@ -31,6 +33,7 @@ const securityHeaders = [
       "base-uri 'self'",
       "form-action 'self'",
       "frame-ancestors 'self'",
+      "upgrade-insecure-requests",
     ].join("; "),
   },
 ];

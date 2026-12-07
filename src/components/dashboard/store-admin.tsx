@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { safeImageUrl } from "@/lib/security";
 import { redirect } from "next/navigation";
 import { desc, eq, sql } from "drizzle-orm";
 import { db } from "@/db";
@@ -69,7 +70,7 @@ export async function StoreAdminSection() {
             <li key={p.id} className="flex items-center gap-3 p-3">
               <div className="size-12 shrink-0 overflow-hidden rounded-lg bg-sand-2">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                {p.images[0] ? <img src={p.images[0]} alt="" className="size-full object-cover" /> : null}
+                {p.images[0] ? <img src={safeImageUrl(p.images[0])} alt="" className="size-full object-cover" /> : null}
               </div>
               <div className="min-w-0 flex-1">
                 <Link href={`/shop/${p.id}`} className="block truncate text-sm font-semibold hover:text-clay">{p.title}</Link>

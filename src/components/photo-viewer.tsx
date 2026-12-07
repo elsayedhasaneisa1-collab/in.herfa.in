@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Icon } from "@/components/icons";
+import { safeImageUrl } from "@/lib/security";
 
 export type PhotoItem = { src: string; caption?: string };
 
@@ -34,7 +35,8 @@ export function PhotoStrip({
     () =>
       (Array.isArray(photos) ? photos : [])
         .map((p) => (typeof p === "string" ? { src: p } : p))
-        .filter((p) => typeof p?.src === "string" && p.src.length > 0)
+        .map((p) => ({ ...p, src: safeImageUrl(p?.src) }))
+        .filter((p) => p.src.length > 0)
         .slice(0, 24),
     [photos],
   );
@@ -223,7 +225,10 @@ export function PhotoStrip({
               <Icon name="compass" className="size-4" />
             </button>
             <a
-              href={current.src}
+              href={/^https?:\/\//i.test(current.src) || current.src.startsWith("/") ? current.src : "#"}
+              onClick={(event) => {
+                if (!(/^https?:\/\//i.test(current.src) || current.src.startsWith("/"))) event.preventDefault();
+              }}
               target="_blank"
               rel="noopener noreferrer"
               aria-label="فتح الصورة الأصلية"

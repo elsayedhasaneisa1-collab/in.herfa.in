@@ -63,6 +63,7 @@ import {
 } from "@/lib/data";
 import { DEFAULT_SETTINGS, getSettings as rawGetSettings } from "@/lib/settings";
 import { circuitOpen, recordFailure, recordSuccess } from "@/lib/circuit";
+import { listJobs, listProducts } from "@/lib/store";
 
 /**
  * Fail-soft: if the database is unreachable or not set up yet, public pages
@@ -283,4 +284,35 @@ export const cachedCardDesign = (id: number) =>
     tags: ["directory"],
   })(),
     null as unknown as Arr<typeof rawGetCardDesign>,
+  );
+
+/* ------------------------------------------------------------------ */
+/* Members' store + jobs board (homepage showcase)                      */
+/* ------------------------------------------------------------------ */
+
+type JobRow = Awaited<ReturnType<typeof listJobs>>[number];
+export type JobBoard = { seeking: JobRow[]; hiring: JobRow[] };
+
+/** Latest store products for the homepage — one cached, bounded query. */
+export const cachedShopProducts = (limit = 6) =>
+  soft(
+    "cachedShopProducts",
+    () =>
+      unstable_cache(() => listProducts({ limit }), ["shop-home", String(limit)], {
+        revalidate: 60,
+        tags: ["market"],
+      })(),
+    [] as Awaited<ReturnType<typeof listProducts>>,
+  );
+
+/** People looking for work + craftsmen wanted, five of each, cached for a minute. */
+export const cachedJobBoard = (limit = 5) =>
+  soft(
+    "cachedJobBoard",
+    () =>
+      unstable_cache(async () => {
+        const [seeking, hiring] = await Promise.all([listJobs("seeking"), listJobs("hiring")]);
+        return { seeking: seeking.slice(0, limit), hiring: hiring.slice(0, limit) };
+      }, ["jobs-home", String(limit)], { revalidate: 60, tags: ["market"] })(),
+    { seeking: [], hiring: [] } as JobBoard,
   );

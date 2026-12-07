@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { safeImageUrl } from "@/lib/security";
 import Link from "next/link";
 import { Icon } from "@/components/icons";
 import { getCurrentUser } from "@/lib/auth";
@@ -68,7 +69,7 @@ export default async function ShopPage({ searchParams }: { searchParams: SP }) {
                 <div className="aspect-square overflow-hidden bg-sand-2">
                   {p.images[0] ? (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img src={p.images[0]} alt="" loading="lazy" decoding="async" className="size-full object-cover transition-transform duration-500 group-hover:scale-105" />
+                    <img src={safeImageUrl(p.images[0])} alt="" loading="lazy" decoding="async" className="size-full object-cover transition-transform duration-500 group-hover:scale-105" />
                   ) : null}
                 </div>
                 <div className="space-y-1 p-3">

@@ -10,6 +10,8 @@ import { Reveal } from "@/components/reveal";
 import { SmartHeroSearch } from "@/components/smart-hero-search";
 import {
   cachedAds,
+  cachedJobBoard,
+  cachedShopProducts,
   cachedDirectory,
   cachedLatestReviews,
   cachedLocations,
@@ -22,6 +24,8 @@ import {
   cachedTopRated,
 } from "@/lib/cache";
 import { getCraftsmen } from "@/lib/safe-data";
+import { timeAgo } from "@/lib/utils";
+import { safeImageUrl } from "@/lib/security";
 import { craftIcon } from "@/lib/design";
 import { parseGeoCookie } from "@/lib/geo";
 
@@ -38,6 +42,8 @@ export default async function HomePage() {
     locations,
     homeAds,
     marketServices,
+    shopProducts,
+    jobBoard,
   ] = await Promise.all([
     cachedSettings(),
     cachedTopRated(6),
@@ -50,6 +56,8 @@ export default async function HomePage() {
     cachedLocations(true),
     cachedAds("home", 2),
     cachedMarketplaceServices({ limit: 4 }),
+    cachedShopProducts(6),
+    cachedJobBoard(5),
   ]);
 
   const hero = top[0];
@@ -443,6 +451,177 @@ export default async function HomePage() {
                 </div>
               </Link>
             ))}
+          </div>
+        </section>
+      ) : null}
+
+      {/* ------------------------ MEMBERS' STORE --------------------------- */}
+      {shopProducts.length ? (
+        <section className="shell py-16">
+          <Reveal className="flex flex-wrap items-end justify-between gap-6">
+            <div className="min-w-0">
+              <h2 className="text-3xl sm:text-4xl">سوق منتجات الحرفيين</h2>
+              <p className="mt-3 max-w-xl leading-8 text-ink-2">
+                قطع جاهزة وخامات من ورش حقيقية — بصور صاحب المنتج نفسه وسعر واضح. تعمل إعجاب، تعلّق،
+                تحفظ في المفضلة، أو تطلب شراء والبائع يكلمك مباشرة.
+              </p>
+            </div>
+            <Link href="/shop" className="btn btn-outline shrink-0">
+              كل المنتجات
+              <Icon name="arrowLeft" className="size-4" />
+            </Link>
+          </Reveal>
+
+          <div className="no-scrollbar -mx-1 mt-8 flex snap-x gap-4 overflow-x-auto px-1 pb-2 lg:mx-0 lg:grid lg:grid-cols-3 lg:overflow-visible lg:px-0 lg:pb-0">
+            {shopProducts.slice(0, 6).map(({ product, sellerName, sellerCity }) => (
+              <Link
+                key={product.id}
+                href={`/shop/${product.id}`}
+                className="card card-hover group w-[78vw] max-w-[78vw] shrink-0 snap-start overflow-hidden lg:w-auto lg:max-w-none"
+              >
+                <div className="relative aspect-4/3 overflow-hidden bg-sand-2">
+                  {Array.isArray(product.images) && product.images[0] ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={safeImageUrl(product.images[0])}
+                      alt={product.title}
+                      loading="lazy"
+                      decoding="async"
+                      className="size-full object-cover transition-transform duration-500 group-hover:scale-105"
+                    />
+                  ) : (
+                    <div className="dotted size-full" />
+                  )}
+                  <span className="absolute bottom-2 start-2 rounded-full bg-ink/85 px-2.5 py-1 text-micro font-bold text-sand tabular-nums">
+                    {product.price > 0
+                      ? `${product.price.toLocaleString("ar-EG-u-nu-latn")} ج.م`
+                      : "حسب الاتفاق"}
+                  </span>
+                </div>
+                <div className="min-w-0 space-y-1.5 p-4">
+                  <h3 className="truncate text-base font-bold">{product.title}</h3>
+                  <p className="flex min-w-0 items-center gap-1.5 text-micro text-ink-3">
+                    <Icon name="idcard" className="size-3.5 shrink-0 text-clay" />
+                    <span className="truncate">{sellerName}</span>
+                    {product.city || sellerCity ? (
+                      <>
+                        <span aria-hidden="true">•</span>
+                        <span className="truncate">{product.city || sellerCity}</span>
+                      </>
+                    ) : null}
+                  </p>
+                  <p className="flex items-center gap-3 text-micro text-ink-3 tabular-nums">
+                    <span className="inline-flex items-center gap-1">
+                      <Icon name="heart" className="size-3.5 text-olive" />
+                      {product.likes}
+                    </span>
+                    <span className="inline-flex items-center gap-1">
+                      <Icon name="chat" className="size-3.5" />
+                      {product.commentsCount}
+                    </span>
+                    {product.category ? (
+                      <span className="ms-auto truncate rounded-full bg-sand-2 px-2 py-0.5">{product.category}</span>
+                    ) : null}
+                  </p>
+                </div>
+              </Link>
+            ))}
+          </div>
+        </section>
+      ) : null}
+
+      {/* --------------------------- WORK BOARD ---------------------------- */}
+      {(jobBoard.seeking.length || jobBoard.hiring.length) ? (
+        <section className="border-y border-ink/10 bg-sand-2">
+          <div className="shell grid gap-10 py-16 lg:grid-cols-2">
+            <div className="min-w-0">
+              <h2 className="text-2xl sm:text-3xl">حرفيون وشباب بيدوروا على شغل</h2>
+              <p className="mt-2 max-w-prose text-sm leading-7 text-ink-2">
+                متاحين للشغل النهارده — بالحرفة والمحافظة وسنين الخبرة.
+              </p>
+              <ul className="mt-5 divide-y divide-ink/10 border-t border-ink/10">
+                {jobBoard.seeking.map(({ post, author }) => (
+                  <li key={post.id} className="flex min-w-0 items-start justify-between gap-3 py-3">
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-semibold">{post.title}</p>
+                      <p className="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-micro text-ink-3">
+                        <span className="truncate">{author}</span>
+                        {post.craft ? (
+                          <>
+                            <span aria-hidden="true">•</span>
+                            <span className="truncate">{post.craft}</span>
+                          </>
+                        ) : null}
+                        {post.city ? (
+                          <>
+                            <span aria-hidden="true">•</span>
+                            <span className="truncate">{post.city}</span>
+                          </>
+                        ) : null}
+                        <span aria-hidden="true">•</span>
+                        <span>{timeAgo(post.createdAt)}</span>
+                      </p>
+                    </div>
+                    <Link
+                      href={`/jobs?kind=seeking`}
+                      className="btn btn-ghost shrink-0 px-3 py-1.5 text-micro"
+                    >
+                      تواصل
+                    </Link>
+                  </li>
+                ))}
+                {!jobBoard.seeking.length ? (
+                  <li className="py-4 text-sm text-ink-3">مفيش مسجلين دلوقتي — كن أول من ينشر.</li>
+                ) : null}
+              </ul>
+              <Link href="/jobs" className="btn btn-outline mt-4 px-4 py-2 text-xs">
+                كل الباحثين عن عمل
+                <Icon name="arrowLeft" className="size-4" />
+              </Link>
+            </div>
+
+            <div className="min-w-0">
+              <h2 className="text-2xl sm:text-3xl">ورش وشركات محتاجة حرفيين</h2>
+              <p className="mt-2 max-w-prose text-sm leading-7 text-ink-2">
+                فرص شغل منشورة من أصحاب ورش وشركات صيانة — رد عليهم مباشرة.
+              </p>
+              <ul className="mt-5 divide-y divide-ink/10 border-t border-ink/10">
+                {jobBoard.hiring.map(({ post, author }) => (
+                  <li key={post.id} className="flex min-w-0 items-start justify-between gap-3 py-3">
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-semibold">{post.title}</p>
+                      <p className="mt-0.5 flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-micro text-ink-3">
+                        <span className="truncate">{author}</span>
+                        {post.craft ? (
+                          <>
+                            <span aria-hidden="true">•</span>
+                            <span className="truncate">{post.craft}</span>
+                          </>
+                        ) : null}
+                        {post.city ? (
+                          <>
+                            <span aria-hidden="true">•</span>
+                            <span className="truncate">{post.city}</span>
+                          </>
+                        ) : null}
+                        <span aria-hidden="true">•</span>
+                        <span>{timeAgo(post.createdAt)}</span>
+                      </p>
+                    </div>
+                    <Link href="/jobs?kind=hiring" className="btn btn-clay shrink-0 px-3 py-1.5 text-micro">
+                      قدّم
+                    </Link>
+                  </li>
+                ))}
+                {!jobBoard.hiring.length ? (
+                  <li className="py-4 text-sm text-ink-3">مفيش فرص منشورة دلوقتي.</li>
+                ) : null}
+              </ul>
+              <Link href="/jobs" className="btn btn-outline mt-4 px-4 py-2 text-xs">
+                لوحة الشغل كاملة
+                <Icon name="arrowLeft" className="size-4" />
+              </Link>
+            </div>
           </div>
         </section>
       ) : null}

@@ -48,6 +48,28 @@ const VIDEO_EXT = /\.(mp4|webm|ogv|m4v)(\?|#|$)/i;
  * Ambient cover videos: https (or a same-origin path), a real video file, no credentials,
  * and never a data:/blob:/javascript: URL. Anything else is rejected before it reaches the DB.
  */
+/**
+ * Render-time guard for any image URL that reaches an <img src> or an <a href>.
+ * Allows same-origin paths, https URLs and inline data:image only — everything else
+ * (javascript:, data:text/html, protocol-relative //evil, file:) becomes "" so the
+ * caller can skip the element. Keeps the UI safe even if a row was written by hand.
+ */
+export function safeImageUrl(raw: unknown): string {
+  const value = typeof raw === "string" ? raw.trim() : "";
+  if (!value || value.length > 1000) return "";
+  if (value.startsWith("//")) return "";
+  if (value.startsWith("/")) return value;
+  if (/^data:image\/(jpeg|jpg|png|webp|avif|gif);base64,[A-Za-z0-9+/=]+$/i.test(value)) return value;
+  try {
+    const u = new URL(value);
+    if (u.protocol !== "https:") return "";
+    if (u.username || u.password) return "";
+    return u.toString();
+  } catch {
+    return "";
+  }
+}
+
 export function isSafeVideoUrl(raw: string): boolean {
   const value = String(raw ?? "").trim();
   if (!value) return true; // empty = no video cover

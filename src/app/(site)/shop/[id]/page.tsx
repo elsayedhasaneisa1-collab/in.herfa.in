@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { safeImageUrl } from "@/lib/security";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
@@ -50,7 +51,7 @@ export default async function ProductPage({ params }: { params: Params }) {
           <div className="overflow-hidden rounded-3xl bg-sand-2">
             {p.images[0] ? (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={p.images[0]} alt={p.title} className="aspect-[4/3] w-full object-cover" />
+              <img src={safeImageUrl(p.images[0])} alt={p.title} className="aspect-[4/3] w-full object-cover" />
             ) : null}
           </div>
           {p.images.length > 0 ? <PhotoStrip photos={p.images} title={p.title} thumb="md" className="mt-3" /> : null}

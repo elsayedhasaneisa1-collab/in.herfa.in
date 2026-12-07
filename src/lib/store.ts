@@ -1,5 +1,6 @@
 import { and, desc, eq, ilike, lt, or, sql } from "drizzle-orm";
 import { db } from "@/db";
+import { safeImageUrl } from "@/lib/security";
 import {
   craftsmen,
   discountCodes,
@@ -118,19 +119,27 @@ export function safeProductImages(raw: unknown, max: number): string[] {
 
 export const sellerFields = { sellerName: users.name, sellerRole: users.role, sellerCity: users.city };
 
+/** Images are filtered again on the way out: an unsafe scheme never reaches the client. */
+function safeImages(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  return value.map((item) => safeImageUrl(item)).filter((url) => url.length > 0).slice(0, 12);
+}
+
 export async function listProducts(opts: { q?: string; category?: string; city?: string; limit?: number }) {
   const where = [eq(products.status, "active")];
   const q = cleanText(opts.q, 60);
   if (q) where.push(or(ilike(products.title, `%${q}%`), ilike(products.description, `%${q}%`))!);
   if (opts.category) where.push(eq(products.category, cleanText(opts.category, 40)));
   if (opts.city) where.push(eq(products.city, cleanText(opts.city, 40)));
-  return db
+  const rows = await db
     .select({ product: products, ...sellerFields })
     .from(products)
     .innerJoin(users, eq(users.id, products.sellerId))
     .where(and(...where, eq(users.status, "active")))
     .orderBy(desc(products.createdAt), desc(products.id))
     .limit(Math.min(120, Math.max(1, opts.limit ?? 60)));
+  // images are re-validated on the way out — an unsafe scheme never reaches a client payload
+  return rows.map((row) => ({ ...row, product: { ...row.product, images: safeImages(row.product.images) } }));
 }
 
 export async function getProduct(id: number) {
@@ -142,7 +151,8 @@ export async function getProduct(id: number) {
     .leftJoin(craftsmen, eq(craftsmen.userId, users.id))
     .where(eq(products.id, id))
     .limit(1);
-  return row ?? null;
+  if (!row) return null;
+  return { ...row, product: { ...row.product, images: safeImages(row.product.images) } };
 }
 
 export async function getProductComments(productId: number) {
