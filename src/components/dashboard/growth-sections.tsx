@@ -56,16 +56,22 @@ async function entitlement(craftsmanId: number) {
   return { crm: !!row?.crm, inventory: !!row?.inventory, academy: row?.academy !== false };
 }
 
-function NotEntitled({ title, hint }: { title: string; hint: string }) {
+function NotEntitled({ title, hint, upgrade = true }: { title: string; hint: string; upgrade?: boolean }) {
   return (
     <div className="card space-y-3 p-8 text-center">
       <Icon name="lock" className="mx-auto size-8 text-ink/25" />
       <h1 className="text-2xl">{title}</h1>
       <p className="mx-auto max-w-prose text-sm leading-7 text-ink-2">{hint}</p>
-      <Link href="/dashboard/subscription" className="btn btn-clay px-4 py-2.5 text-sm">
-        <Icon name="crown" className="size-4" />
-        رقّي باقتك
-      </Link>
+      {upgrade ? (
+        <Link href="/dashboard/subscription" className="btn btn-clay px-4 py-2.5 text-sm">
+          <Icon name="crown" className="size-4" />
+          رقّي باقتك
+        </Link>
+      ) : (
+        <Link href="/dashboard" className="btn btn-outline px-4 py-2.5 text-sm">
+          رجوع لنظرة عامة
+        </Link>
+      )}
     </div>
   );
 }
@@ -76,7 +82,7 @@ export async function CrmSection() {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
   const craftsmanId = await workspaceCraftsmanId(user.id);
-  if (!craftsmanId) return <NotEntitled title="دفتر العملاء للحرفيين" hint="فعّل ملفك الحرفي الأول عشان تستخدم دفتر عملائك." />;
+  if (!craftsmanId) return <NotEntitled title="دفتر العملاء للحرفيين" hint="فعّل ملفك الحرفي الأول عشان تستخدم دفتر عملائك."  upgrade={false} />;
   const ent = await entitlement(craftsmanId);
   if (!ent.crm)
     return (
@@ -191,7 +197,7 @@ export async function InventorySection() {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
   const craftsmanId = await workspaceCraftsmanId(user.id);
-  if (!craftsmanId) return <NotEntitled title="الحسابات والمخزون للحرفيين" hint="فعّل ملفك الحرفي الأول." />;
+  if (!craftsmanId) return <NotEntitled title="الحسابات والمخزون للحرفيين" hint="فعّل ملفك الحرفي الأول."  upgrade={false} />;
   const ent = await entitlement(craftsmanId);
   if (!ent.inventory)
     return (
@@ -399,7 +405,7 @@ export async function AchievementsSection() {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
   const craftsmanId = await workspaceCraftsmanId(user.id);
-  if (!craftsmanId) return <NotEntitled title="الأوسمة للحرفيين" hint="فعّل ملفك الحرفي عشان تبدأ تجمع أوسمتك." />;
+  if (!craftsmanId) return <NotEntitled title="الأوسمة للحرفيين" hint="فعّل ملفك الحرفي عشان تبدأ تجمع أوسمتك."  upgrade={false} />;
 
   const [badges, kpis] = await Promise.all([listAchievements(craftsmanId), professionalKpis(craftsmanId)]);
   const benchmark = kpis ? await craftBenchmark({ craft: kpis.craft, city: kpis.city }) : null;

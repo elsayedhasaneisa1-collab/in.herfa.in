@@ -102,30 +102,20 @@ export async function registerTamper(input: TamperInput): Promise<TamperResult> 
     const path = (input.path ?? "").slice(0, 250);
     const label = TAMPER_KIND_LABEL[input.kind] ?? input.kind;
 
-    /* ── guests: no account to suspend, so the IP pays ───────────────────── */
+    /* ── guests: no account, so nothing is suspended and no IP is blocked ──
+       Blocking by IP punished whole networks (a family, an office, a carrier NAT) after a
+       couple of wrong turns. Guests are handled by the login rate-limit instead; this path
+       only keeps a quiet audit line. */
     if (!input.userId) {
-      const strikes = ip ? bumpGuest(ip) : 1;
       await logSecurityEvent({
         type: "request.denied",
-        severity: strikes >= TAMPER_STRIKE_LIMIT ? "critical" : "warning",
+        severity: "info",
         path,
-        message: `${label} (guest, ${strikes}/${TAMPER_STRIKE_LIMIT})`,
-        meta: { kind: input.kind, detail: input.detail ?? "", strikes, guest: true },
+        message: `${label} (guest)`,
+        meta: { kind: input.kind, detail: input.detail ?? "" },
         ip,
       });
-      if (strikes >= TAMPER_STRIKE_LIMIT && ip) {
-        blockedIps.set(ip, Date.now() + GUEST_BLOCK_MINUTES * 60_000);
-        guestStrikes.delete(ip);
-        await notifyPlatformTeam({
-          permission: "security.view",
-          type: "system",
-          title: "محاولة تلاعب من زائر — تم حظر العنوان",
-          body: `${label} على ${path} • ${strikes} محاولات • حظر ${GUEST_BLOCK_MINUTES} دقيقة.`,
-          link: "/dashboard/security",
-        });
-        return { strikes, suspended: false, blocked: true, escalated: false };
-      }
-      return { ...none, strikes };
+      return { ...none, strikes: 0 };
     }
 
     /* ── signed-in accounts ──────────────────────────────────────────────── */

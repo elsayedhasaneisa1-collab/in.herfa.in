@@ -154,9 +154,26 @@ export default async function DashboardSectionPage({
   };
   const requiredPermission = section === "reviews" && (await canAccess("reviews.moderate")).allowed ? "reviews.moderate" : SECTION_PERMISSION[section];
   const allowed = await canAccess(requiredPermission);
+
+  // Craftsman-workspace tools belong to a workshop: a platform-only account (no craftsman
+  // profile) is sent back to the overview instead of a "create a craftsman profile" pitch.
+  if (["crm", "inventory", "achievements", "academy"].includes(section)) {
+    const { getCurrentUser: currentUser } = await import("@/lib/auth");
+    const { workspaceCraftsmanId } = await import("@/lib/guard");
+    const me = await currentUser();
+    const hasWorkshop = me ? Boolean(await workspaceCraftsmanId(me.id)) : false;
+    if (!hasWorkshop) redirect("/dashboard?denied=1");
+  }
   if (!allowed.allowed) {
     // Two failed reaches for a gated section suspend the account (see src/lib/tamper.ts).
-    if (requiredPermission && allowed.access?.user && !allowed.access.inactiveWorkspace) {
+    // Only platform/workspace staff can tamper here. A visitor account wandering in is a wrong
+    // turn: it is redirected to /account by the layout, never counted as an attack.
+    if (
+      requiredPermission &&
+      allowed.access?.user &&
+      allowed.access.scope !== "customer" &&
+      !allowed.access.inactiveWorkspace
+    ) {
       await registerTamper({
         kind: "route.denied",
         path: `/dashboard/${section}`,

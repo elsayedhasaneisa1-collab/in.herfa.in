@@ -189,8 +189,8 @@ export const plans = pgTable("plans", {
   coverVideo: boolean("cover_video").notNull().default(false),
   customCard: boolean("custom_card").notNull().default(true),
   /** module entitlements — the owner decides which plan unlocks each system */
-  crm: boolean("crm").notNull().default(false),
-  inventory: boolean("inventory").notNull().default(false),
+  crm: boolean("crm").notNull().default(true),
+  inventory: boolean("inventory").notNull().default(true),
   academy: boolean("academy").notNull().default(true),
   ambassador: boolean("ambassador").notNull().default(false),
   /** uploads allowed per user per day (resource protection) */

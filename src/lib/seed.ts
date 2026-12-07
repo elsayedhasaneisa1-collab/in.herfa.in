@@ -343,6 +343,21 @@ async function runSeed() {
           });
       }
 
+      // One-time: unlock the craftsman modules (CRM, accounts/inventory, academy) on every
+      // existing plan. Guarded by a settings flag so an owner who later disables a module is
+      // never overridden by a redeploy.
+      const [modulesFlag] = await tx
+        .select({ key: siteSettings.key })
+        .from(siteSettings)
+        .where(eq(siteSettings.key, "plans.modules_v1"))
+        .limit(1);
+      if (!modulesFlag) {
+        await tx.execute(
+          sql`update plans set crm = true, inventory = true, academy = true where active = true`,
+        );
+        await tx.insert(siteSettings).values({ key: "plans.modules_v1", value: { appliedAt: new Date().toISOString() } });
+      }
+
       // Default site settings row.
       const [settingsRow] = await tx
         .select({ key: siteSettings.key })

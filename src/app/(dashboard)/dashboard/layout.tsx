@@ -14,7 +14,7 @@ import { DeveloperCredit } from "@/components/developer-credit";
 import { currentSessionToken, getCurrentUser, sessionLookupFailed } from "@/lib/auth";
 import { pushSyncKey } from "@/lib/push";
 import { badgeLabel, pendingCountsFor } from "@/lib/pending-counts";
-import { isIpBlocked, registerTamper } from "@/lib/tamper";
+import { registerTamper } from "@/lib/tamper";
 import { clientIpFromHeaders } from "@/lib/security";
 import { logSecurityEvent } from "@/lib/audit";
 import {
@@ -39,6 +39,8 @@ const NAV: Array<{
   permission?: PermissionKey;
   /** key into pendingCountsFor() — renders 1, 2, 3 … next to the item */
   badge?: string;
+  /** craftsman-workspace feature: hidden for platform-only staff who have no workshop */
+  workspace?: boolean;
 }> = [
   { href: "/dashboard", label: "نظرة عامة", icon: "chart" },
   {
@@ -191,28 +193,33 @@ const NAV: Array<{
     label: "دفتر العملاء",
     icon: "users",
     permission: "profile.edit",
+    workspace: true,
   },
   {
     href: "/dashboard/inventory",
     label: "الحسابات والمخزون",
     icon: "wallet",
     permission: "profile.edit",
+    workspace: true,
   },
   {
     href: "/dashboard/academy",
     label: "أكاديمية حِرفتي",
     icon: "book",
+    workspace: true,
   },
   {
     href: "/dashboard/achievements",
     label: "الأوسمة والأداء",
     icon: "medal",
     permission: "profile.edit",
+    workspace: true,
   },
   {
     href: "/dashboard/referrals",
     label: "الإحالات",
     icon: "share",
+    workspace: true,
   },
   {
     href: "/dashboard/ambassadors",
@@ -268,64 +275,30 @@ export default async function DashboardLayout({
   }
   const headerList = await headers();
   const requestedPath = headerList.get("x-hirfa-path") || "/dashboard";
-  /**
-   * Platform-team paths. Nobody outside the team has any business here, so a guest or a
-   * visitor account reaching for them is tampering — two attempts suspend the account
-   * (or block the guest IP) and the administration is notified.
-   */
-  const PLATFORM_PATHS = [
-    "security", "admins", "users", "settings", "footer", "payment-methods", "plans",
-    "taxonomy", "ads", "reports", "craftsmen", "activations", "verifications",
-    "requests", "payments", "analytics",
-  ];
-  const segment = requestedPath.replace(/^\/dashboard\/?/, "").split("/")[0];
 
-  if (!user) {
-    const guestIp = clientIpFromHeaders(headerList);
-    if (isIpBlocked(guestIp)) {
-      await logSecurityEvent({
-        type: "ratelimit",
-        severity: "warning",
-        path: requestedPath,
-        message: "blocked guest ip reached the dashboard again",
-        ip: guestIp,
-      });
-      return (
-        <div className="grid min-h-screen place-items-center bg-sand-2 px-4">
-          <div className="card w-full max-w-md p-8 text-center">
-            <h1 className="text-2xl">محاولات كتير على مسارات الإدارة</h1>
-            <p className="mt-3 leading-8 text-ink-2">
-              العنوان ده محظور مؤقتاً (٣٠ دقيقة) بسبب محاولات وصول لمسارات مش مصرّح بيها.
-              لو ده حصل بالغلط، سجّل دخولك من الصفحة الرئيسية.
-            </p>
-            <Link href="/login" className="btn btn-primary mt-6">تسجيل الدخول</Link>
-          </div>
-        </div>
-      );
-    }
-    if (PLATFORM_PATHS.includes(segment)) {
-      await registerTamper({
-        kind: "route.denied",
-        path: requestedPath,
-        detail: "guest reached for a platform-team path",
-        ip: guestIp,
-      });
-    }
-    redirect("/login");
-  }
+  /**
+   * Guests never get into the workspace: send them to the login page.
+   * This is a plain redirect — NOT a tampering strike. Counting every unauthenticated hit as
+   * an attack used to block a shared IP after a couple of wrong turns, which signed out the
+   * owner and craftsmen working from the same connection. Real abuse is handled by the
+   * login rate-limit and the tamper system for signed-in accounts only.
+   */
+  if (!user) redirect("/login");
+
+  /**
+   * A visitor (customer) account belongs to /account, never to the workspace.
+   * Navigating here is a wrong turn, so it is logged quietly and redirected — no strike,
+   * no suspension, and it can never affect anybody else's session.
+   */
   if (normalizeRole(user.role) === "customer") {
-    // A visitor account never sees craftsmen / owner / staff routes at all. Reaching for a
-    // deep path twice suspends the account; the bare /dashboard is treated as a wrong turn.
-    if (segment) {
-      await registerTamper({
-        kind: "route.denied",
-        path: requestedPath,
-        userId: user.id,
-        role: user.role,
-        detail: "customer account reached for a dashboard path",
-        ip: clientIpFromHeaders(headerList),
-      });
-    }
+    await logSecurityEvent({
+      type: "request.denied",
+      severity: "info",
+      userId: user.id,
+      path: requestedPath,
+      message: "customer redirected from a workspace route",
+      ip: clientIpFromHeaders(headerList),
+    });
     redirect("/account");
   }
 
@@ -439,6 +412,8 @@ export default async function DashboardLayout({
   });
 
   const items = NAV.filter((item) => {
+    // A platform-only account (owner/admin) without a workshop never sees craftsman tools.
+    if (item.workspace && !craftsman) return false;
     if (!item.permission) return true;
     if (item.href === "/dashboard/reviews" && granted.has("reviews.moderate"))
       return true;
@@ -499,6 +474,21 @@ export default async function DashboardLayout({
                 </Link>
               );
             })}
+            {/* member tools that live on the public side of the site */}
+            <Link
+              href="/shop/mine"
+              className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-sand/70 transition-colors hover:bg-sand/10 hover:text-sand"
+            >
+              <Icon name="tag" className="size-4.5" />
+              متجري ومنتجاتي
+            </Link>
+            <Link
+              href="/jobs"
+              className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-sand/70 transition-colors hover:bg-sand/10 hover:text-sand"
+            >
+              <Icon name="briefcase" className="size-4.5" />
+              لوحة الوظائف
+            </Link>
             <Link
               href="/craftsmen"
               className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium text-sand/70 transition-colors hover:bg-sand/10 hover:text-sand"
