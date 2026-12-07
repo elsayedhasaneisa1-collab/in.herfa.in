@@ -26,9 +26,11 @@ const unstable_cache: typeof nextCache = (read, keys, opts) => {
   const id = allKeys.join("|");
   const guarded = (async (...args: unknown[]) => {
     if (circuitOpen()) throw new CircuitOpenError("db circuit open");
-    return (read as (...a: unknown[]) => Promise<unknown>)(...args);
+    // peak-hour protection: one in-flight query per key + a hard cap on concurrent reads
+    return singleFlight(id, () => withDbSlot(() => (read as (...a: unknown[]) => Promise<unknown>)(...args)));
   }) as typeof read;
-  const ttl = typeof opts?.revalidate === "number" ? Math.round(opts.revalidate * TTL_SCALE) : opts?.revalidate;
+  const ttl =
+    typeof opts?.revalidate === "number" ? jitter(Math.round(opts.revalidate * TTL_SCALE)) : opts?.revalidate;
   const cached = nextCache(guarded, allKeys, { ...opts, revalidate: ttl });
   return (async (...args: unknown[]) => {
     try {
@@ -36,7 +38,8 @@ const unstable_cache: typeof nextCache = (read, keys, opts) => {
       remember(id, value);
       return value;
     } catch (error) {
-      if (lastGood.has(id)) return lastGood.get(id); // stale-if-error
+      // stale-if-error: during a DB stall or a shed read, serve the last good answer
+      if (lastGood.has(id)) return lastGood.get(id);
       throw error;
     }
   }) as typeof cached;
@@ -63,6 +66,7 @@ import {
 } from "@/lib/data";
 import { DEFAULT_SETTINGS, getSettings as rawGetSettings } from "@/lib/settings";
 import { circuitOpen, recordFailure, recordSuccess } from "@/lib/circuit";
+import { jitter, singleFlight, withDbSlot } from "@/lib/load";
 import { homeJobs, homeProducts } from "@/lib/store";
 
 /**

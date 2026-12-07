@@ -74,6 +74,11 @@ typography:
     fontWeight: 700
     lineHeight: 1
     letterSpacing: "normal"
+  display-hero-xl:
+    fontSize: "4.5rem"      # hero headline at lg (text-7xl); 3rem (text-5xl) on phones
+    fontWeight: 700
+    lineHeight: 1.14
+    letterSpacing: "normal"
   display-hero:
     fontSize: "clamp(2.6rem, 6vw, 4.1rem)"
     lineHeight: 1.15

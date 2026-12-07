@@ -1,5 +1,6 @@
 import { db, dbConfigured } from "@/db";
 import { sql } from "drizzle-orm";
+import { loadSnapshot } from "@/lib/load";
 
 export const dynamic = "force-dynamic";
 
@@ -52,6 +53,7 @@ export async function GET() {
     return Response.json({
       ok: true,
       status: owners > 0 ? "ok" : "owner_missing",
+      load: loadSnapshot(),
       ...(owners > 0 ? {} : { fix: "شغّل supabase/create-owner.sql بعد كتابة بريدك في آخر سطر." }),
     });
   } catch {

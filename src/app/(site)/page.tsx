@@ -28,8 +28,11 @@ import { craftIcon } from "@/lib/design";
 import { parseGeoCookie } from "@/lib/geo";
 import { productImageUrl } from "@/lib/store";
 import { timeAgo } from "@/lib/utils";
+import { isDegraded } from "@/lib/load";
 
 export default async function HomePage() {
+  // Rush hour: under CPU/DB pressure we skip the optional sections AND their queries.
+  const lite = isDegraded();
   const [
     settings,
     top,
@@ -48,24 +51,29 @@ export default async function HomePage() {
   ] = await Promise.all([
     cachedSettings(),
     cachedTopRated(6),
-    cachedRecent(6),
-    cachedRecentWorks(8),
-    cachedLatestReviews(6),
+    lite ? Promise.resolve([]) : cachedRecent(6),
+    lite ? Promise.resolve([]) : cachedRecentWorks(8),
+    lite ? Promise.resolve([]) : cachedLatestReviews(6),
     cachedStats(),
     cachedDirectory({ limit: 6, sort: "top" }),
     cachedSpecialties(true),
     cachedLocations(true),
-    cachedAds("home", 2),
+    lite ? Promise.resolve([]) : cachedAds("home", 2),
     cachedMarketplaceServices({ limit: 4 }),
     cachedHomeProducts(),
     cachedHomeJobs("seeking"),
     cachedHomeJobs("hiring"),
   ]);
 
+  // "لاقي حرفي شاطر؟ لقيناهولك" → headline + accented second line (works for any owner-edited title)
+  const [heroHead, ...heroRest] = settings.heroTitle.split(/[؟?]\s*/);
+  const heroTail = heroRest.join("؟ ").trim();
+
   const hero = top[0];
   const showcase = hero ?? featuredByCity[0] ?? null;
   const geo = parseGeoCookie((await cookies()).get("hirfa_geo")?.value);
-  const nearest = geo
+  // Rush hour: the optional geo query is skipped too — the core page always renders.
+  const nearest = geo && !lite
     ? await getCraftsmen({ userLat: geo.lat, userLng: geo.lng, radiusKm: 20, sort: "nearest", limit: 3 })
     : [];
 
@@ -77,18 +85,26 @@ export default async function HomePage() {
         <div className="pointer-events-none absolute bottom-[-20%] left-[-8%] size-[32rem] rounded-full bg-teal/10 blur-[120px]" />
 
         <div className="shell relative grid items-center gap-12 py-14 lg:grid-cols-[1.08fr_0.92fr] lg:py-20">
-          <div>
-            <h1 className="text-[2.6rem] leading-[1.15] sm:text-6xl lg:text-[4.1rem]">
-              {settings.heroTitle}
+          <div className="min-w-0">
+            {/* trust strip above the headline — the small outlined pill from the design */}
+            <p className="inline-flex max-w-full items-center gap-2 rounded-full border border-ink/12 bg-sand/75 px-3.5 py-1.5 text-micro font-semibold leading-6 text-ink-2 backdrop-blur-sm">
+              <span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-clay" />
+              <Icon name="shield" className="size-3.5 shrink-0 text-clay" />
+              <span className="min-w-0">
+                {stats.craftsmen > 0
+                  ? `${stats.craftsmen}+ حرفي وشركة صيانة موثّقين في ${stats.cities} محافظة`
+                  : "حرفيون وشركات صيانة موثّقون في كل محافظات مصر"}
+              </span>
+            </p>
+
+            <h1 className="mt-4 text-5xl leading-[1.14] sm:text-6xl lg:text-7xl">
+              {heroHead}
+              {heroTail ? (
+                <span className="mt-1 block text-clay">{heroTail}</span>
+              ) : null}
             </h1>
 
             <p className="mt-5 max-w-xl text-[17px] leading-9 text-ink-2">{settings.heroSubtitle}</p>
-            <p className="sticker mt-3">
-              <Icon name="shield" className="size-4 shrink-0 text-clay" />
-              {stats.craftsmen > 0
-                ? `${stats.craftsmen}+ حرفي وشركة صيانة موثّقين في ${stats.cities} محافظة`
-                : "حرفيون وشركات صيانة موثّقون في كل محافظات مصر"}
-            </p>
 
             {/* Smart Voice & Instant Diagnosis Search */}
             <SmartHeroSearch
@@ -298,7 +314,8 @@ export default async function HomePage() {
       </section>
 
       {/* --------------------------- SPONSORED AD -------------------------- */}
-      {homeAds.length ? (
+      {/* lite mode: this optional showcase is skipped while the platform is under peak load */}
+      {homeAds.length && !lite ? (
         <section className="shell pt-10">
           <AdBanner ad={homeAds[0]} />
         </section>
@@ -581,7 +598,7 @@ export default async function HomePage() {
       </section>
 
       {/* ------------------------------ RECENT ----------------------------- */}
-      {recent.length ? (
+      {recent.length && !lite ? (
       <section className="border-t border-ink/10 bg-sand-2 py-16">
         <div className="shell">
           <Reveal className="flex flex-wrap items-end justify-between gap-6">
@@ -701,7 +718,8 @@ export default async function HomePage() {
       </section>
 
       {/* ---------------------------- WORK SHOWCASE ------------------------ */}
-      {works.length ? (
+      {/* lite mode: this optional showcase is skipped while the platform is under peak load */}
+      {works.length && !lite ? (
         <section id="works" className="border-t border-ink/10 bg-sand-2 py-16">
           <div className="shell">
             <Reveal className="flex flex-wrap items-end justify-between gap-6">
@@ -744,7 +762,7 @@ export default async function HomePage() {
         </section>
       ) : null}
 
-      {reviews.length ? (
+      {reviews.length && !lite ? (
         <section id="reviews" className="bg-ink py-16 text-sand">
           <div className="shell">
             <Reveal className="text-center">
