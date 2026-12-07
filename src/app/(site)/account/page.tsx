@@ -331,17 +331,27 @@ export default async function CustomerAccountPage() {
             تسجيل الخروج من الأجهزة الأخرى لا يؤثر على الجلسة الحالية.
           </p>
           <div className="mt-4 grid gap-2">
-            <form action={revokeOtherSessionsAction}>
-              <button type="submit" className="btn btn-outline w-full justify-center text-sm">
-                <Icon name="logout" className="size-4" />
-                خروج من الأجهزة الأخرى
-              </button>
-            </form>
-            <form action={logoutEverywhereFromAccountAction}>
-              <button type="submit" className="btn btn-ghost w-full justify-center text-sm text-clay">
-                خروج من كل الأجهزة
-              </button>
-            </form>
+            <ConfirmAction
+              action={revokeOtherSessionsAction}
+              title="تسجيل الخروج من كل الأجهزة التانية؟"
+              description="الجهاز ده هيفضل داخل، وأي جهاز تاني هيخرج فوراً."
+              confirmLabel="خروج من الأجهزة التانية"
+              label="خروج من الأجهزة الأخرى"
+              icon="logout"
+              tone="neutral"
+              busyLabel="جاري تسجيل الخروج من الأجهزة…"
+              triggerClassName="btn btn-outline w-full justify-center text-sm"
+            />
+            <ConfirmAction
+              action={logoutEverywhereFromAccountAction}
+              title="تسجيل الخروج من كل الأجهزة؟"
+              description="هتخرج من الجهاز ده كمان وكل الأجهزة التانية."
+              confirmLabel="خروج من الكل"
+              label="خروج من كل الأجهزة"
+              icon="logout"
+              busyLabel="جاري تسجيل الخروج…"
+              triggerClassName="btn btn-ghost w-full justify-center text-sm text-clay"
+            />
           </div>
         </section>
       </div>

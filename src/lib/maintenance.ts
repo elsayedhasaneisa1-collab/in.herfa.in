@@ -65,6 +65,11 @@ export async function currentAttachmentExpiry() {
 
 /** Notifications are ephemeral: everything older than two days goes, read or unread. */
 export const NOTIFICATION_TTL_HOURS = 48;
+
+/** Oldest createdAt still visible — readers filter with it so nothing older ever shows. */
+export function notificationCutoff() {
+  return new Date(Date.now() - NOTIFICATION_TTL_HOURS * 60 * 60 * 1000);
+}
 const NOTIFICATION_SWEEP_MS = 60 * 60 * 1000; // at most one sweep per hour per instance
 const NOTIFICATION_BATCH = 5000;
 let lastNotificationSweep = 0;

@@ -36,7 +36,6 @@ import {
   upsertLocationAction,
 } from "@/app/actions/dashboard";
 import { hideSuspiciousReviewsAction, updateServiceMetaAction } from "@/app/actions/features";
-import {DeleteReviewButton} from "@/components/delete-review-button";
 import { InvitePanel } from "@/components/team-invites";
 import { AutoSubmitSelect } from "@/components/auto-submit";
 import { DEFAULT_CARD_STYLE, type CardStyle } from "@/components/business-card";
@@ -1009,8 +1008,23 @@ async function ReviewsSection() {
                     >
                       إخفاء
                     </button>
-                    {user.role === "owner" && <DeleteReviewButton/>}
                   </form>
+                  {user.role === "owner" ? (
+                    <ConfirmAction
+                      action={moderateReviewAction}
+                      fields={[
+                        { name: "id", value: row.review.id },
+                        { name: "status", value: "delete" },
+                      ]}
+                      title="حذف التقييم نهائياً؟"
+                      description="الحذف لا يمكن التراجع عنه، وتقييم الحرفي هيتحسب من جديد."
+                      confirmLabel="حذف نهائي"
+                      label="حذف نهائي"
+                      icon="trash"
+                      busyLabel="جاري حذف التقييم…"
+                      triggerClassName="rounded-lg border border-red-700/50 bg-red-700 px-3 py-1.5 text-micro font-semibold text-white"
+                    />
+                  ) : null}
                 </div>
               </div>
               <p className="mt-3 leading-8 text-ink-2">{row.review.comment}</p>

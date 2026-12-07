@@ -1087,6 +1087,11 @@ EXCEPTION WHEN duplicate_object OR duplicate_table OR invalid_table_definition T
   WHEN others THEN RAISE NOTICE 'skipped notif_user_idx: %', SQLERRM;
 END $s$;
 DO $s$ BEGIN
+  EXECUTE $q$CREATE INDEX IF NOT EXISTS "notif_created_idx" ON public."notifications" USING btree ("created_at")$q$;
+EXCEPTION WHEN duplicate_object OR duplicate_table OR invalid_table_definition THEN NULL;
+  WHEN others THEN RAISE NOTICE 'skipped notif_created_idx: %', SQLERRM;
+END $s$;
+DO $s$ BEGIN
   EXECUTE $q$CREATE INDEX IF NOT EXISTS "password_resets_user_idx" ON public."password_resets" USING btree ("user_id")$q$;
 EXCEPTION WHEN duplicate_object OR duplicate_table OR invalid_table_definition THEN NULL;
   WHEN others THEN RAISE NOTICE 'skipped password_resets_user_idx: %', SQLERRM;

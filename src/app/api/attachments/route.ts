@@ -43,7 +43,11 @@ function allowedRemoteHosts(): string[] {
 
 async function loadAttachment(url: string): Promise<{ data: Uint8Array; type: string } | null> {
   const value = String(url ?? "").trim();
-  if (!value || value.length > 1000) return null;
+  if (!value) return null;
+  // Uploaded problem photos are stored inline as data URLs (100 KB – several MB of base64), so
+  // the short length cap applies to links only; inline images are capped by MAX_FILE_BYTES below.
+  if (!value.startsWith("data:") && value.length > 1000) return null;
+  if (value.length > MAX_FILE_BYTES * 1.4) return null;
 
   // inline fallback stored in the database
   const inline = /^data:image\/(jpeg|png|webp|avif|gif);base64,([A-Za-z0-9+/=]+)$/i.exec(value);

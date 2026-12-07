@@ -680,6 +680,7 @@ CREATE INDEX IF NOT EXISTS "login_attempts_ip_idx" ON public."login_attempts" US
 CREATE INDEX IF NOT EXISTS "media_uploads_uploader_idx" ON public."media_uploads" USING btree ("uploader_user_id");
 CREATE INDEX IF NOT EXISTS "media_uploads_created_idx" ON public."media_uploads" USING btree ("created_at");
 CREATE INDEX IF NOT EXISTS "notif_user_idx" ON public."notifications" USING btree ("user_id");
+CREATE INDEX IF NOT EXISTS "notif_created_idx" ON public."notifications" USING btree ("created_at");
 CREATE INDEX IF NOT EXISTS "password_resets_user_idx" ON public."password_resets" USING btree ("user_id");
 CREATE INDEX IF NOT EXISTS "payments_user_idx" ON public."payments" USING btree ("user_id");
 CREATE INDEX IF NOT EXISTS "payments_status_idx" ON public."payments" USING btree ("status","created_at");

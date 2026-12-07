@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Bell, CheckCheck, ChevronLeft } from "lucide-react";
-import { and, desc, eq, count } from "drizzle-orm";
+import { and, desc, eq, count, gte } from "drizzle-orm";
+import { notificationCutoff } from "@/lib/maintenance";
 import { db } from "@/db";
 import { notifications } from "@/db/schema";
 import { currentSessionToken, getCurrentUser } from "@/lib/auth";
@@ -21,7 +22,8 @@ export default async function Inbox({
   const user = await getCurrentUser();
   if (!user) redirect("/login");
   const n = Number((await searchParams).page) || 1;
-  const where = eq(notifications.userId, user.id);
+  // 48h lifespan: older notifications are hidden (and swept) silently
+  const where = and(eq(notifications.userId, user.id), gte(notifications.createdAt, notificationCutoff()));
   const [total] = await db
     .select({ n: count() })
     .from(notifications)

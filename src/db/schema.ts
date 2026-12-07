@@ -547,7 +547,7 @@ export const notifications = pgTable(
     isRead: boolean("is_read").notNull().default(false),
     createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
   },
-  (table) => [index("notif_user_idx").on(table.userId)],
+  (table) => [index("notif_user_idx").on(table.userId), index("notif_created_idx").on(table.createdAt)],
 );
 
 /** Web Push endpoints (one row per browser/device). Dead endpoints are pruned on 404/410. */

@@ -4,6 +4,7 @@ import { PasswordForm } from "@/components/dashboard/password-form";
 import { SectionSlider, type SlideMeta } from "@/components/dashboard/section-slider";
 import { TamperPanel } from "@/components/dashboard/tamper-panel";
 import { Icon } from "@/components/icons";
+import { ConfirmAction } from "@/components/confirm-action";
 import { getSecurityEvents, getAuditLogs, securityOverview } from "@/lib/audit";
 import { currentSessionToken, listSessions } from "@/lib/auth";
 import { canAccess } from "@/lib/guard";
@@ -176,12 +177,19 @@ export async function SecuritySection() {
                 </li>
               ))}
             </ul>
-            <form action={revokeOtherSessionsAction} className="mt-3">
-              <button type="submit" className="btn btn-outline w-full justify-center text-xs">
-                <Icon name="logout" className="size-4" />
-                تسجيل الخروج من الأجهزة الأخرى
-              </button>
-            </form>
+            <div className="mt-3">
+              <ConfirmAction
+                action={revokeOtherSessionsAction}
+                title="تسجيل الخروج من كل الأجهزة التانية؟"
+                description="الجهاز ده هيفضل داخل، وأي جهاز تاني هيخرج فوراً."
+                confirmLabel="خروج من الأجهزة التانية"
+                label="تسجيل الخروج من الأجهزة الأخرى"
+                icon="logout"
+                tone="neutral"
+                busyLabel="جاري تسجيل الخروج من الأجهزة…"
+                triggerClassName="btn btn-outline w-full justify-center text-xs"
+              />
+            </div>
           </section>
 
           <section className="card min-w-0 p-4 sm:p-5">

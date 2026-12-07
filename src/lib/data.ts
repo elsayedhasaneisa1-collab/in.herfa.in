@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, ilike, inArray, or, sql } from "drizzle-orm";
+import { and, asc, count, desc, eq, gte, ilike, inArray, or, sql } from "drizzle-orm";
 import { ensureSeeded } from "@/lib/seed";
 import { db } from "@/db";
 import {
@@ -25,7 +25,7 @@ import {
 } from "@/db/schema";
 import { CRAFT_CATALOGUE, haversineKm } from "@/lib/design";
 import { approxCoord } from "@/lib/geo";
-import { purgeOldNotifications } from "@/lib/maintenance";
+import { notificationCutoff, purgeOldNotifications } from "@/lib/maintenance";
 
 export type CraftsmanRow = typeof craftsmen.$inferSelect;
 export type PlanRow = typeof plans.$inferSelect;
@@ -608,7 +608,8 @@ export async function getUserNotifications(userId: number, limit = 25) {
   return db
     .select()
     .from(notifications)
-    .where(eq(notifications.userId, userId))
+    // hide anything past the 48h lifespan at once, even before the hourly sweep deletes it
+    .where(and(eq(notifications.userId, userId), gte(notifications.createdAt, notificationCutoff())))
     .orderBy(desc(notifications.createdAt))
     .limit(limit);
 }
@@ -617,7 +618,13 @@ export async function getUnreadNotificationsCount(userId: number) {
   const [row] = await db
     .select({ value: count() })
     .from(notifications)
-    .where(and(eq(notifications.userId, userId), eq(notifications.isRead, false)));
+    .where(
+      and(
+        eq(notifications.userId, userId),
+        eq(notifications.isRead, false),
+        gte(notifications.createdAt, notificationCutoff()),
+      ),
+    );
   return Number(row?.value ?? 0);
 }
 
