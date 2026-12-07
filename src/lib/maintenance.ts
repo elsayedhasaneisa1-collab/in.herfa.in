@@ -1,4 +1,5 @@
 import { and, lt, isNotNull, sql } from "drizzle-orm";
+import { purgeDeadDiscountCodes } from "@/lib/store";
 import { purgeStalePushSubscriptions } from "@/lib/push";
 import { db } from "@/db";
 import { leads, loginAttempts, notifications, passwordResets, serviceRequests, sessions } from "@/db/schema";
@@ -46,6 +47,7 @@ export async function purgeSecurityEphemera() {
   ]);
   const expiredPayments = await expireStalePayments();
   const pushDevices = await purgeStalePushSubscriptions().catch(() => 0);
+  await purgeDeadDiscountCodes(); // expired / used-up codes are removed permanently
   return { sessions: s1.length, resets: s2.length, attempts: s3.length, expiredPayments, pushDevices };
 }
 

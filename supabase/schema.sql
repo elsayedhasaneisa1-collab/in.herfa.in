@@ -65,6 +65,17 @@ CREATE TABLE IF NOT EXISTS public."card_designs" (
 	CONSTRAINT "card_designs_craftsman_id_unique" UNIQUE("craftsman_id")
 );
 
+CREATE TABLE IF NOT EXISTS public."complaints" (
+	"id" serial PRIMARY KEY NOT NULL,
+	"user_id" integer,
+	"kind" text DEFAULT 'complaint' NOT NULL,
+	"subject" text NOT NULL,
+	"body" text NOT NULL,
+	"contact" text DEFAULT '' NOT NULL,
+	"status" text DEFAULT 'new' NOT NULL,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS public."craftsmen" (
 	"id" serial PRIMARY KEY NOT NULL,
 	"user_id" integer,
@@ -108,6 +119,18 @@ CREATE TABLE IF NOT EXISTS public."craftsmen" (
 	CONSTRAINT "craftsmen_slug_unique" UNIQUE("slug")
 );
 
+CREATE TABLE IF NOT EXISTS public."discount_codes" (
+	"id" serial PRIMARY KEY NOT NULL,
+	"code" text NOT NULL,
+	"percent" integer NOT NULL,
+	"max_uses" integer DEFAULT 1 NOT NULL,
+	"uses" integer DEFAULT 0 NOT NULL,
+	"expires_at" timestamp with time zone NOT NULL,
+	"created_by" integer,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
+	CONSTRAINT "discount_codes_code_unique" UNIQUE("code")
+);
+
 CREATE TABLE IF NOT EXISTS public."favorites" (
 	"id" serial PRIMARY KEY NOT NULL,
 	"craftsman_id" integer NOT NULL,
@@ -125,6 +148,19 @@ CREATE TABLE IF NOT EXISTS public."gallery" (
 	"thumbnail_url" text DEFAULT '' NOT NULL,
 	"caption" text DEFAULT '' NOT NULL,
 	"sort_order" integer DEFAULT 0 NOT NULL,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS public."job_posts" (
+	"id" serial PRIMARY KEY NOT NULL,
+	"user_id" integer NOT NULL,
+	"kind" text NOT NULL,
+	"title" text NOT NULL,
+	"craft" text DEFAULT '' NOT NULL,
+	"city" text DEFAULT '' NOT NULL,
+	"details" text DEFAULT '' NOT NULL,
+	"phone" text DEFAULT '' NOT NULL,
+	"status" text DEFAULT 'open' NOT NULL,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL
 );
 
@@ -227,6 +263,8 @@ CREATE TABLE IF NOT EXISTS public."payments" (
 	"reference" text DEFAULT '' NOT NULL,
 	"transfer_date" timestamp with time zone,
 	"receipt_image" text DEFAULT '' NOT NULL,
+	"discount_code" text DEFAULT '' NOT NULL,
+	"discount_amount" integer DEFAULT 0 NOT NULL,
 	"status" text DEFAULT 'pending' NOT NULL,
 	"rejection_reason" text DEFAULT '' NOT NULL,
 	"admin_note" text DEFAULT '' NOT NULL,
@@ -255,6 +293,7 @@ CREATE TABLE IF NOT EXISTS public."plans" (
 	"max_videos" integer DEFAULT 2 NOT NULL,
 	"max_services" integer DEFAULT 3 NOT NULL,
 	"team_seats" integer DEFAULT 0 NOT NULL,
+	"max_job_posts" integer DEFAULT 1 NOT NULL,
 	"search_boost" integer DEFAULT 0 NOT NULL,
 	"analytics" boolean DEFAULT false NOT NULL,
 	"cover_video" boolean DEFAULT false NOT NULL,
@@ -264,6 +303,61 @@ CREATE TABLE IF NOT EXISTS public."plans" (
 	"active" boolean DEFAULT true NOT NULL,
 	"sort_order" integer DEFAULT 0 NOT NULL,
 	CONSTRAINT "plans_slug_unique" UNIQUE("slug")
+);
+
+CREATE TABLE IF NOT EXISTS public."product_comments" (
+	"id" serial PRIMARY KEY NOT NULL,
+	"product_id" integer NOT NULL,
+	"user_id" integer NOT NULL,
+	"body" text NOT NULL,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS public."product_favorites" (
+	"id" serial PRIMARY KEY NOT NULL,
+	"product_id" integer NOT NULL,
+	"user_id" integer NOT NULL,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS public."product_orders" (
+	"id" serial PRIMARY KEY NOT NULL,
+	"product_id" integer,
+	"buyer_id" integer NOT NULL,
+	"seller_id" integer NOT NULL,
+	"product_title" text DEFAULT '' NOT NULL,
+	"quantity" integer DEFAULT 1 NOT NULL,
+	"unit_price" integer DEFAULT 0 NOT NULL,
+	"commission_percent" integer DEFAULT 0 NOT NULL,
+	"commission_amount" integer DEFAULT 0 NOT NULL,
+	"phone" text DEFAULT '' NOT NULL,
+	"note" text DEFAULT '' NOT NULL,
+	"status" text DEFAULT 'new' NOT NULL,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS public."product_reactions" (
+	"id" serial PRIMARY KEY NOT NULL,
+	"product_id" integer NOT NULL,
+	"user_id" integer NOT NULL,
+	"value" integer NOT NULL,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS public."products" (
+	"id" serial PRIMARY KEY NOT NULL,
+	"seller_id" integer NOT NULL,
+	"title" text NOT NULL,
+	"description" text DEFAULT '' NOT NULL,
+	"price" integer DEFAULT 0 NOT NULL,
+	"category" text DEFAULT '' NOT NULL,
+	"city" text DEFAULT '' NOT NULL,
+	"images" jsonb DEFAULT '[]'::jsonb NOT NULL,
+	"status" text DEFAULT 'active' NOT NULL,
+	"likes" integer DEFAULT 0 NOT NULL,
+	"dislikes" integer DEFAULT 0 NOT NULL,
+	"comments_count" integer DEFAULT 0 NOT NULL,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL
 );
 
 CREATE TABLE IF NOT EXISTS public."push_subscriptions" (
@@ -492,6 +586,11 @@ DO $fk$ BEGIN
   END IF;
 END $fk$;
 DO $fk$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_catalog.pg_constraint WHERE conrelid = 'public.complaints'::regclass AND conname = 'complaints_user_id_users_id_fk') THEN
+    ALTER TABLE public."complaints" ADD CONSTRAINT "complaints_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;
+  END IF;
+END $fk$;
+DO $fk$ BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_catalog.pg_constraint WHERE conrelid = 'public.craftsmen'::regclass AND conname = 'craftsmen_user_id_users_id_fk') THEN
     ALTER TABLE public."craftsmen" ADD CONSTRAINT "craftsmen_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;
   END IF;
@@ -499,6 +598,11 @@ END $fk$;
 DO $fk$ BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_catalog.pg_constraint WHERE conrelid = 'public.craftsmen'::regclass AND conname = 'craftsmen_plan_id_plans_id_fk') THEN
     ALTER TABLE public."craftsmen" ADD CONSTRAINT "craftsmen_plan_id_plans_id_fk" FOREIGN KEY ("plan_id") REFERENCES "public"."plans"("id") ON DELETE set null ON UPDATE no action;
+  END IF;
+END $fk$;
+DO $fk$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_catalog.pg_constraint WHERE conrelid = 'public.discount_codes'::regclass AND conname = 'discount_codes_created_by_users_id_fk') THEN
+    ALTER TABLE public."discount_codes" ADD CONSTRAINT "discount_codes_created_by_users_id_fk" FOREIGN KEY ("created_by") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;
   END IF;
 END $fk$;
 DO $fk$ BEGIN
@@ -514,6 +618,11 @@ END $fk$;
 DO $fk$ BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_catalog.pg_constraint WHERE conrelid = 'public.gallery'::regclass AND conname = 'gallery_craftsman_id_craftsmen_id_fk') THEN
     ALTER TABLE public."gallery" ADD CONSTRAINT "gallery_craftsman_id_craftsmen_id_fk" FOREIGN KEY ("craftsman_id") REFERENCES "public"."craftsmen"("id") ON DELETE cascade ON UPDATE no action;
+  END IF;
+END $fk$;
+DO $fk$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_catalog.pg_constraint WHERE conrelid = 'public.job_posts'::regclass AND conname = 'job_posts_user_id_users_id_fk') THEN
+    ALTER TABLE public."job_posts" ADD CONSTRAINT "job_posts_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;
   END IF;
 END $fk$;
 DO $fk$ BEGIN
@@ -564,6 +673,56 @@ END $fk$;
 DO $fk$ BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_catalog.pg_constraint WHERE conrelid = 'public.payments'::regclass AND conname = 'payments_reviewed_by_users_id_fk') THEN
     ALTER TABLE public."payments" ADD CONSTRAINT "payments_reviewed_by_users_id_fk" FOREIGN KEY ("reviewed_by") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;
+  END IF;
+END $fk$;
+DO $fk$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_catalog.pg_constraint WHERE conrelid = 'public.product_comments'::regclass AND conname = 'product_comments_product_id_products_id_fk') THEN
+    ALTER TABLE public."product_comments" ADD CONSTRAINT "product_comments_product_id_products_id_fk" FOREIGN KEY ("product_id") REFERENCES "public"."products"("id") ON DELETE cascade ON UPDATE no action;
+  END IF;
+END $fk$;
+DO $fk$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_catalog.pg_constraint WHERE conrelid = 'public.product_comments'::regclass AND conname = 'product_comments_user_id_users_id_fk') THEN
+    ALTER TABLE public."product_comments" ADD CONSTRAINT "product_comments_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;
+  END IF;
+END $fk$;
+DO $fk$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_catalog.pg_constraint WHERE conrelid = 'public.product_favorites'::regclass AND conname = 'product_favorites_product_id_products_id_fk') THEN
+    ALTER TABLE public."product_favorites" ADD CONSTRAINT "product_favorites_product_id_products_id_fk" FOREIGN KEY ("product_id") REFERENCES "public"."products"("id") ON DELETE cascade ON UPDATE no action;
+  END IF;
+END $fk$;
+DO $fk$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_catalog.pg_constraint WHERE conrelid = 'public.product_favorites'::regclass AND conname = 'product_favorites_user_id_users_id_fk') THEN
+    ALTER TABLE public."product_favorites" ADD CONSTRAINT "product_favorites_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;
+  END IF;
+END $fk$;
+DO $fk$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_catalog.pg_constraint WHERE conrelid = 'public.product_orders'::regclass AND conname = 'product_orders_product_id_products_id_fk') THEN
+    ALTER TABLE public."product_orders" ADD CONSTRAINT "product_orders_product_id_products_id_fk" FOREIGN KEY ("product_id") REFERENCES "public"."products"("id") ON DELETE set null ON UPDATE no action;
+  END IF;
+END $fk$;
+DO $fk$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_catalog.pg_constraint WHERE conrelid = 'public.product_orders'::regclass AND conname = 'product_orders_buyer_id_users_id_fk') THEN
+    ALTER TABLE public."product_orders" ADD CONSTRAINT "product_orders_buyer_id_users_id_fk" FOREIGN KEY ("buyer_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;
+  END IF;
+END $fk$;
+DO $fk$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_catalog.pg_constraint WHERE conrelid = 'public.product_orders'::regclass AND conname = 'product_orders_seller_id_users_id_fk') THEN
+    ALTER TABLE public."product_orders" ADD CONSTRAINT "product_orders_seller_id_users_id_fk" FOREIGN KEY ("seller_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;
+  END IF;
+END $fk$;
+DO $fk$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_catalog.pg_constraint WHERE conrelid = 'public.product_reactions'::regclass AND conname = 'product_reactions_product_id_products_id_fk') THEN
+    ALTER TABLE public."product_reactions" ADD CONSTRAINT "product_reactions_product_id_products_id_fk" FOREIGN KEY ("product_id") REFERENCES "public"."products"("id") ON DELETE cascade ON UPDATE no action;
+  END IF;
+END $fk$;
+DO $fk$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_catalog.pg_constraint WHERE conrelid = 'public.product_reactions'::regclass AND conname = 'product_reactions_user_id_users_id_fk') THEN
+    ALTER TABLE public."product_reactions" ADD CONSTRAINT "product_reactions_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;
+  END IF;
+END $fk$;
+DO $fk$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_catalog.pg_constraint WHERE conrelid = 'public.products'::regclass AND conname = 'products_seller_id_users_id_fk') THEN
+    ALTER TABLE public."products" ADD CONSTRAINT "products_seller_id_users_id_fk" FOREIGN KEY ("seller_id") REFERENCES "public"."users"("id") ON DELETE cascade ON UPDATE no action;
   END IF;
 END $fk$;
 DO $fk$ BEGIN
@@ -668,12 +827,15 @@ DO $fk$ BEGIN
 END $fk$;
 CREATE INDEX IF NOT EXISTS "ads_placement_idx" ON public."ads" USING btree ("placement");
 CREATE INDEX IF NOT EXISTS "audit_logs_created_idx" ON public."audit_logs" USING btree ("created_at");
+CREATE INDEX IF NOT EXISTS "complaints_status_created_idx" ON public."complaints" USING btree ("status","created_at");
 CREATE INDEX IF NOT EXISTS "craftsmen_city_idx" ON public."craftsmen" USING btree ("city");
 CREATE INDEX IF NOT EXISTS "craftsmen_craft_idx" ON public."craftsmen" USING btree ("craft");
 CREATE INDEX IF NOT EXISTS "craftsmen_status_idx" ON public."craftsmen" USING btree ("status");
 CREATE INDEX IF NOT EXISTS "craftsmen_user_idx" ON public."craftsmen" USING btree ("user_id");
 CREATE UNIQUE INDEX IF NOT EXISTS "fav_unique_idx" ON public."favorites" USING btree ("craftsman_id","visitor_key");
 CREATE INDEX IF NOT EXISTS "gallery_craftsman_idx" ON public."gallery" USING btree ("craftsman_id");
+CREATE INDEX IF NOT EXISTS "job_posts_kind_created_idx" ON public."job_posts" USING btree ("kind","status","created_at");
+CREATE INDEX IF NOT EXISTS "job_posts_user_idx" ON public."job_posts" USING btree ("user_id");
 CREATE INDEX IF NOT EXISTS "leads_craftsman_idx" ON public."leads" USING btree ("craftsman_id");
 CREATE INDEX IF NOT EXISTS "login_attempts_email_idx" ON public."login_attempts" USING btree ("email","created_at");
 CREATE INDEX IF NOT EXISTS "login_attempts_ip_idx" ON public."login_attempts" USING btree ("ip","created_at");
@@ -685,6 +847,13 @@ CREATE INDEX IF NOT EXISTS "password_resets_user_idx" ON public."password_resets
 CREATE INDEX IF NOT EXISTS "payments_user_idx" ON public."payments" USING btree ("user_id");
 CREATE INDEX IF NOT EXISTS "payments_status_idx" ON public."payments" USING btree ("status","created_at");
 CREATE INDEX IF NOT EXISTS "payments_craftsman_idx" ON public."payments" USING btree ("craftsman_id");
+CREATE INDEX IF NOT EXISTS "product_comments_product_idx" ON public."product_comments" USING btree ("product_id","created_at");
+CREATE UNIQUE INDEX IF NOT EXISTS "product_favorite_unique_idx" ON public."product_favorites" USING btree ("product_id","user_id");
+CREATE INDEX IF NOT EXISTS "product_orders_seller_idx" ON public."product_orders" USING btree ("seller_id","created_at");
+CREATE INDEX IF NOT EXISTS "product_orders_buyer_idx" ON public."product_orders" USING btree ("buyer_id");
+CREATE UNIQUE INDEX IF NOT EXISTS "product_reaction_unique_idx" ON public."product_reactions" USING btree ("product_id","user_id");
+CREATE INDEX IF NOT EXISTS "products_seller_idx" ON public."products" USING btree ("seller_id");
+CREATE INDEX IF NOT EXISTS "products_status_created_idx" ON public."products" USING btree ("status","created_at");
 CREATE UNIQUE INDEX IF NOT EXISTS "push_endpoint_idx" ON public."push_subscriptions" USING btree ("endpoint");
 CREATE INDEX IF NOT EXISTS "push_user_idx" ON public."push_subscriptions" USING btree ("user_id");
 CREATE INDEX IF NOT EXISTS "quotes_request_idx" ON public."quotes" USING btree ("request_id");
@@ -714,7 +883,7 @@ CREATE INDEX IF NOT EXISTS "verif_craftsman_idx" ON public."verification_request
 DO $protect$
 DECLARE t text; client_role text; seq text;
 BEGIN
-  FOREACH t IN ARRAY ARRAY['ads', 'app_secrets', 'audit_logs', 'card_designs', 'craftsmen', 'favorites', 'gallery', 'leads', 'locations', 'login_attempts', 'media_uploads', 'notifications', 'password_resets', 'payment_methods', 'payments', 'plans', 'push_subscriptions', 'quotes', 'reports', 'reviews', 'security_events', 'service_requests', 'services', 'sessions', 'site_settings', 'specialties', 'staff', 'subscriptions', 'team_invites', 'users', 'verification_requests'] LOOP
+  FOREACH t IN ARRAY ARRAY['ads', 'app_secrets', 'audit_logs', 'card_designs', 'complaints', 'craftsmen', 'discount_codes', 'favorites', 'gallery', 'job_posts', 'leads', 'locations', 'login_attempts', 'media_uploads', 'notifications', 'password_resets', 'payment_methods', 'payments', 'plans', 'product_comments', 'product_favorites', 'product_orders', 'product_reactions', 'products', 'push_subscriptions', 'quotes', 'reports', 'reviews', 'security_events', 'service_requests', 'services', 'sessions', 'site_settings', 'specialties', 'staff', 'subscriptions', 'team_invites', 'users', 'verification_requests'] LOOP
     EXECUTE format('ALTER TABLE public.%I ENABLE ROW LEVEL SECURITY', t);
     EXECUTE format('REVOKE ALL ON TABLE public.%I FROM PUBLIC', t);
     seq := NULL;

@@ -103,7 +103,17 @@ export async function workspaceCraftsmanId(userId: number) {
 export async function requirePermission(key: PermissionKey) {
   const a = await getAccess();
   if (!a) redirect("/login");
-  if (a.scope === "customer") redirect("/account");
+  if (a.scope === "customer") {
+    // a customer can only reach a staff / craftsman / owner action by forging the request
+    await registerTamper({
+      kind: "action.denied",
+      path: `/action:${key}`,
+      userId: a.user.id,
+      role: a.user.role,
+      detail: "customer account invoked a restricted action",
+    });
+    redirect("/account");
+  }
   if (
     !a.permissions.has(key) ||
     (OWNER_ONLY_KEYS.includes(key) && a.role !== "owner")

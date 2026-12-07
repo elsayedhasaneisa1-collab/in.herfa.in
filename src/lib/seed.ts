@@ -1,4 +1,5 @@
 import { eq, inArray, sql } from "drizzle-orm";
+import { STORE_SCHEMA_SQL } from "@/lib/store-schema";
 import { db } from "@/db";
 import { locations, plans, siteSettings } from "@/db/schema";
 import { GOVERNORATES_SEED } from "@/lib/design";
@@ -213,6 +214,12 @@ async function ensureLaterSchema() {
       label: "notifications.created_at index",
       check: sql`select 1 from pg_indexes where schemaname = 'public' and indexname = 'notif_created_idx'`,
       apply: [sql`create index if not exists notif_created_idx on public.notifications (created_at)`],
+    },
+    {
+      label: "store / complaints / jobs / discount codes",
+      check: sql`select 1 from information_schema.tables where table_schema = 'public' and table_name = 'discount_codes'
+                 and exists (select 1 from information_schema.columns where table_schema = 'public' and table_name = 'payments' and column_name = 'discount_amount')`,
+      apply: STORE_SCHEMA_SQL.map((q) => sql.raw(q)),
     },
     {
       label: "push tables",

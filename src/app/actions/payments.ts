@@ -60,6 +60,7 @@ export async function submitPaymentAction(_prev: ActionState, formData: FormData
     transferDate: str(formData, "transferDate"),
     receiptDataUrl: String(formData.get("receipt") ?? ""),
     idempotencyKey: str(formData, "idempotencyKey"),
+    discountCode: str(formData, "discountCode"),
   });
 
   if (!result.ok) {

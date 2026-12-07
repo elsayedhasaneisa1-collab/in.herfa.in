@@ -1,4 +1,5 @@
 import { and, desc, eq, inArray, sql } from "drizzle-orm";
+import { consumeDiscount, normalizeCode, previewDiscount } from "@/lib/store";
 import { pushNotificationRows } from "@/lib/push";
 import { db } from "@/db";
 import {
@@ -160,6 +161,8 @@ export type SubmitPaymentInput = {
   transferDate: string;
   receiptDataUrl: string;
   idempotencyKey: string;
+  /** optional owner-issued discount code */
+  discountCode?: string;
 };
 
 export async function submitPayment(input: SubmitPaymentInput) {
@@ -203,8 +206,23 @@ export async function submitPayment(input: SubmitPaymentInput) {
     return { ok: false as const, error: "عندك طلب دفع قيد المراجعة بالفعل.", pendingId: existing[0].id };
   }
 
-  const receipt = await storePrivateReceipt(input.receiptDataUrl);
+  // Discount: validated read-only first; the use is consumed atomically right before insert.
+  const wantsCode = normalizeCode(input.discountCode);
+  if (wantsCode && !(await previewDiscount(wantsCode)))
+    return { ok: false as const, error: "كود الخصم غير صحيح أو انتهت صلاحيته." };
+  const previewPct = wantsCode ? ((await previewDiscount(wantsCode))?.percent ?? 0) : 0;
+  const expectedAmount = Math.max(0, plan.price - Math.round((plan.price * previewPct) / 100));
+
+  const receipt = expectedAmount > 0 ? await storePrivateReceipt(input.receiptDataUrl) : { ref: "" };
   if (!receipt) return { ok: false as const, error: "الإيصال لازم يكون صورة JPG أو PNG أقل من 4 ميجا." };
+
+  let discountPercent = 0;
+  if (wantsCode) {
+    const used = await consumeDiscount(wantsCode);
+    if (!used) return { ok: false as const, error: "كود الخصم انتهى حالاً — جرّب تاني بدونه." };
+    discountPercent = used.percent;
+  }
+  const discountAmount = Math.round((plan.price * discountPercent) / 100);
 
   const idempotencyKey = input.idempotencyKey.slice(0, 80) || crypto.randomUUID();
 
@@ -215,7 +233,9 @@ export async function submitPayment(input: SubmitPaymentInput) {
         userId: input.userId,
         craftsmanId: craftsman.id,
         planId: plan.id,
-        amount: plan.price, // server-side price — client can never override it
+        amount: Math.max(0, plan.price - discountAmount), // server-side price — client can never override it
+        discountCode: discountPercent ? wantsCode : "",
+        discountAmount,
         methodId: method.id,
         provider: method.provider,
         walletSnapshot: method.walletNumber,
@@ -232,7 +252,7 @@ export async function submitPayment(input: SubmitPaymentInput) {
       userId: input.userId,
       path: "/checkout",
       message: `payment #${created.id} submitted`,
-      meta: { planId: plan.id, amount: plan.price, provider: method.provider },
+      meta: { planId: plan.id, amount: plan.price - discountAmount, discount: discountPercent ? wantsCode : undefined, provider: method.provider },
     });
     return { ok: true as const, id: created.id };
   } catch {

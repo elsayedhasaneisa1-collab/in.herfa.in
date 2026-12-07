@@ -1,4 +1,8 @@
 import Link from "next/link";
+import { deleteCraftsmanAccountAction } from "@/app/actions/store";
+import { StoreAdminSection } from "@/components/dashboard/store-admin";
+import { ComplaintsAdminSection } from "@/components/dashboard/complaints-admin";
+import { DiscountsAdminSection } from "@/components/dashboard/discounts-admin";
 import { redirect } from "next/navigation";
 import {
   addServiceAction,
@@ -130,6 +134,9 @@ export default async function DashboardSectionPage({
     security: "security.view",
     admins: "admins.manage",
     footer: "footer.manage",
+    store: "reports.manage",
+    complaints: "reports.manage",
+    discounts: "payments.manage",
   };
   const requiredPermission = section === "reviews" && (await canAccess("reviews.moderate")).allowed ? "reviews.moderate" : SECTION_PERMISSION[section];
   const allowed = await canAccess(requiredPermission);
@@ -171,6 +178,12 @@ export default async function DashboardSectionPage({
       return <SubscriptionSection />;
     case "plans":
       return <PlansSection />;
+    case "store":
+      return <StoreAdminSection />;
+    case "complaints":
+      return <ComplaintsAdminSection />;
+    case "discounts":
+      return <DiscountsAdminSection />;
     case "activations":
       return <CraftsmenSection activationOnly/>;
     case "craftsmen":
@@ -1369,6 +1382,10 @@ async function PlansSection() {
                 <input name="maxPhotos" type="number" defaultValue={plan.maxPhotos} placeholder="حد الصور" className="input" />
                 <input name="maxServices" type="number" defaultValue={plan.maxServices} placeholder="حد الخدمات" className="input" />
                 <input name="teamSeats" type="number" defaultValue={plan.teamSeats} placeholder="أعضاء الطاقم" className="input" />
+                <label className="text-xs text-ink-3">
+                  طلبات حرفيين مفتوحة
+                  <input name="maxJobPosts" type="number" min={0} max={100} defaultValue={plan.maxJobPosts} className="input mt-1" />
+                </label>
                 <textarea
                   name="features"
                   defaultValue={plan.features.join("\n")}
@@ -1447,6 +1464,7 @@ const CRAFTSMAN_STATUS_LABELS: Record<string, string> = {
 
 async function CraftsmenSection({activationOnly=false}:{activationOnly?:boolean}={}) {
   const rows = await getAdminCraftsmen(activationOnly);
+  const isOwnerViewer = (await getAccess())?.role === "owner";
   const plans = await getPlans(false);
   const pendingRows = rows.filter((row) => row.status === "pending");
 
@@ -1593,6 +1611,19 @@ async function CraftsmenSection({activationOnly=false}:{activationOnly?:boolean}
                     ...plans.map((plan) => ({ value: String(plan.id), label: plan.name })),
                   ]}
                 />
+                {isOwnerViewer ? (
+                  <ConfirmAction
+                    action={deleteCraftsmanAccountAction}
+                    fields={[{ name: "id", value: craftsman.id }]}
+                    title={`حذف حساب ${craftsman.name} نهائياً؟`}
+                    description="هيتحذف الحساب وملف الحرفي وكل محتواه (الخدمات، المعرض، المنتجات) ومش هيرجع تاني."
+                    confirmLabel="حذف الحساب"
+                    label="حذف الحساب"
+                    icon="trash"
+                    busyLabel="جاري حذف الحساب…"
+                    triggerClassName="btn btn-ghost px-2.5 py-1.5 text-xs text-clay"
+                  />
+                ) : null}
                 <Link href={`/craftsmen/${craftsman.slug}`} className="btn btn-outline px-3 py-2 text-xs">
                   <Icon name="eye" className="size-4" />
                   الملف

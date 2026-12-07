@@ -181,6 +181,8 @@ export const plans = pgTable("plans", {
   maxVideos: integer("max_videos").notNull().default(2),
   maxServices: integer("max_services").notNull().default(3),
   teamSeats: integer("team_seats").notNull().default(0),
+  /** open "hiring a craftsman" posts a workspace may keep at once (owner-controlled per plan) */
+  maxJobPosts: integer("max_job_posts").notNull().default(1),
   searchBoost: integer("search_boost").notNull().default(0),
   analytics: boolean("analytics").notNull().default(false),
   /** plan entitlement: the craftsman may use a video as the profile cover background */
@@ -624,6 +626,169 @@ export const favorites = pgTable(
   (table) => [uniqueIndex("fav_unique_idx").on(table.craftsmanId, table.visitorKey)],
 );
 
+/* ------------------------------------------------------------------ */
+/* Store (members sell products), complaints, jobs, discount codes      */
+/* ------------------------------------------------------------------ */
+
+export const products = pgTable(
+  "products",
+  {
+    id: serial("id").primaryKey(),
+    sellerId: integer("seller_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    title: text("title").notNull(),
+    description: text("description").notNull().default(""),
+    price: integer("price").notNull().default(0),
+    category: text("category").notNull().default(""),
+    city: text("city").notNull().default(""),
+    images: jsonb("images").$type<string[]>().notNull().default(sql`'[]'::jsonb`),
+    /** active | hidden (owner) | sold */
+    status: text("status").notNull().default("active"),
+    likes: integer("likes").notNull().default(0),
+    dislikes: integer("dislikes").notNull().default(0),
+    commentsCount: integer("comments_count").notNull().default(0),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    index("products_seller_idx").on(table.sellerId),
+    index("products_status_created_idx").on(table.status, table.createdAt),
+  ],
+);
+
+export const productReactions = pgTable(
+  "product_reactions",
+  {
+    id: serial("id").primaryKey(),
+    productId: integer("product_id")
+      .notNull()
+      .references(() => products.id, { onDelete: "cascade" }),
+    userId: integer("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    /** 1 = like, -1 = dislike */
+    value: integer("value").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [uniqueIndex("product_reaction_unique_idx").on(table.productId, table.userId)],
+);
+
+export const productComments = pgTable(
+  "product_comments",
+  {
+    id: serial("id").primaryKey(),
+    productId: integer("product_id")
+      .notNull()
+      .references(() => products.id, { onDelete: "cascade" }),
+    userId: integer("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    body: text("body").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [index("product_comments_product_idx").on(table.productId, table.createdAt)],
+);
+
+export const productFavorites = pgTable(
+  "product_favorites",
+  {
+    id: serial("id").primaryKey(),
+    productId: integer("product_id")
+      .notNull()
+      .references(() => products.id, { onDelete: "cascade" }),
+    userId: integer("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [uniqueIndex("product_favorite_unique_idx").on(table.productId, table.userId)],
+);
+
+export const productOrders = pgTable(
+  "product_orders",
+  {
+    id: serial("id").primaryKey(),
+    productId: integer("product_id").references(() => products.id, { onDelete: "set null" }),
+    buyerId: integer("buyer_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    sellerId: integer("seller_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    productTitle: text("product_title").notNull().default(""),
+    quantity: integer("quantity").notNull().default(1),
+    unitPrice: integer("unit_price").notNull().default(0),
+    /** platform commission snapshot at purchase time (owner setting) */
+    commissionPercent: integer("commission_percent").notNull().default(0),
+    commissionAmount: integer("commission_amount").notNull().default(0),
+    phone: text("phone").notNull().default(""),
+    note: text("note").notNull().default(""),
+    /** new | contacted | done | cancelled */
+    status: text("status").notNull().default("new"),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    index("product_orders_seller_idx").on(table.sellerId, table.createdAt),
+    index("product_orders_buyer_idx").on(table.buyerId),
+  ],
+);
+
+export const complaints = pgTable(
+  "complaints",
+  {
+    id: serial("id").primaryKey(),
+    userId: integer("user_id").references(() => users.id, { onDelete: "set null" }),
+    /** complaint | suggestion */
+    kind: text("kind").notNull().default("complaint"),
+    subject: text("subject").notNull(),
+    body: text("body").notNull(),
+    contact: text("contact").notNull().default(""),
+    /** new | reviewed | closed */
+    status: text("status").notNull().default("new"),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [index("complaints_status_created_idx").on(table.status, table.createdAt)],
+);
+
+export const jobPosts = pgTable(
+  "job_posts",
+  {
+    id: serial("id").primaryKey(),
+    userId: integer("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    /** hiring (a craftsman needs a new craftsman) | seeking (craftsman / young person wants work) */
+    kind: text("kind").notNull(),
+    title: text("title").notNull(),
+    craft: text("craft").notNull().default(""),
+    city: text("city").notNull().default(""),
+    /** optional specifications — empty = general */
+    details: text("details").notNull().default(""),
+    phone: text("phone").notNull().default(""),
+    /** open | closed */
+    status: text("status").notNull().default("open"),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    index("job_posts_kind_created_idx").on(table.kind, table.status, table.createdAt),
+    index("job_posts_user_idx").on(table.userId),
+  ],
+);
+
+export const discountCodes = pgTable("discount_codes", {
+  id: serial("id").primaryKey(),
+  code: text("code").notNull().unique(),
+  percent: integer("percent").notNull(),
+  maxUses: integer("max_uses").notNull().default(1),
+  uses: integer("uses").notNull().default(0),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+  createdBy: integer("created_by").references(() => users.id, { onDelete: "set null" }),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+});
+
+export type ProductRow = typeof products.$inferSelect;
+export type JobPostRow = typeof jobPosts.$inferSelect;
+
 export type User = typeof users.$inferSelect;
 export type Plan = typeof plans.$inferSelect;
 export type Craftsman = typeof craftsmen.$inferSelect;
@@ -717,6 +882,9 @@ export const payments = pgTable(
     transferDate: timestamp("transfer_date", { withTimezone: true }),
     /** private receipt reference (data URL or private storage path) */
     receiptImage: text("receipt_image").notNull().default(""),
+    /** discount code applied at checkout (snapshot — the code itself may be deleted later) */
+    discountCode: text("discount_code").notNull().default(""),
+    discountAmount: integer("discount_amount").notNull().default(0),
     /** pending | approved | rejected | expired */
     status: text("status").notNull().default("pending"),
     rejectionReason: text("rejection_reason").notNull().default(""),

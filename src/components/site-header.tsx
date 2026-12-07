@@ -15,10 +15,13 @@ const NAV = [
   { href: "/craftsmen", label: "الحرفيون", icon: "tools" },
   { href: "/nearby", label: "بالقرب منك", icon: "compass" },
   { href: "/requests", label: "سوق الخدمات", icon: "megaphone" },
+  { href: "/shop", label: "المتجر", icon: "tag" },
+  { href: "/jobs", label: "وظائف الحرفيين", icon: "briefcase" },
   { href: "/compare", label: "المقارنة", icon: "scale" },
   { href: "/craftsmen?sort=top", label: "الأعلى تقييماً", icon: "star" },
   { href: "/pricing", label: "الباقات والأسعار", icon: "crown" },
   { href: "/help", label: "المساعدة والأسئلة", icon: "chat" },
+  { href: "/complaints", label: "الشكاوى والاقتراحات", icon: "flag" },
 ];
 
 export async function SiteHeader() {

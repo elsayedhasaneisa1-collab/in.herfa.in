@@ -150,6 +150,24 @@ const NAV: Array<{
     badge: "reports",
   },
   {
+    href: "/dashboard/store",
+    label: "المتجر والوظائف",
+    icon: "tag",
+    permission: "reports.manage",
+  },
+  {
+    href: "/dashboard/complaints",
+    label: "الشكاوى والاقتراحات",
+    icon: "chat",
+    permission: "reports.manage",
+  },
+  {
+    href: "/dashboard/discounts",
+    label: "أكواد الخصم",
+    icon: "wallet",
+    permission: "payments.manage",
+  },
+  {
     href: "/dashboard/analytics",
     label: "تحليلات المنصة",
     icon: "chart",

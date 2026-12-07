@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useActionState, useRef, useState } from "react";
 import { submitPaymentAction, type ActionState } from "@/app/actions/payments";
+import { checkDiscountAction } from "@/app/actions/store";
 import { Icon } from "@/components/icons";
 
 type Method = {
@@ -74,6 +75,29 @@ export function CheckoutForm({
   const [receipt, setReceipt] = useState("");
   const [fileName, setFileName] = useState("");
   const [uploadError, setUploadError] = useState("");
+  const [code, setCode] = useState("");
+  const [discount, setDiscount] = useState<{ code: string; percent: number } | null>(null);
+  const [codeMsg, setCodeMsg] = useState("");
+  const [checking, setChecking] = useState(false);
+  const finalPrice = discount ? Math.max(0, plan.price - Math.round((plan.price * discount.percent) / 100)) : plan.price;
+  async function applyCode() {
+    const value = code.trim().toUpperCase();
+    if (value.length < 4) return setCodeMsg("اكتب الكود كامل.");
+    setChecking(true);
+    setCodeMsg("");
+    try {
+      const res = await checkDiscountAction(value);
+      if (res.percent) {
+        setDiscount({ code: value, percent: res.percent });
+        setCodeMsg(`تم تطبيق خصم ${res.percent}%`);
+      } else {
+        setDiscount(null);
+        setCodeMsg(res.error ?? "الكود غير صحيح.");
+      }
+    } finally {
+      setChecking(false);
+    }
+  }
   const fileRef = useRef<HTMLInputElement>(null);
   const selected = methods.find((m) => m.id === methodId) ?? methods[0];
 
@@ -140,11 +164,37 @@ export function CheckoutForm({
         <div className="mt-5 rounded-2xl bg-sand-2 p-4">
           <div className="flex items-center justify-between">
             <span className="text-sm text-ink-3">المبلغ المطلوب</span>
-            <strong className="font-display text-2xl text-clay">{plan.price.toLocaleString("ar-EG-u-nu-latn")} ج.م</strong>
+            <span className="text-end">
+              {discount ? (
+                <s className="me-2 text-sm text-ink-3">{plan.price.toLocaleString("ar-EG-u-nu-latn")}</s>
+              ) : null}
+              <strong className="font-display text-2xl text-clay">{finalPrice.toLocaleString("ar-EG-u-nu-latn")} ج.م</strong>
+            </span>
           </div>
           <p className="mt-1 text-micro text-ink-3">
             المبلغ ثابت حسب باقة «{plan.name}» — لا يمكن تعديله من هنا.
           </p>
+          <div className="mt-3 flex gap-2">
+            <label className="sr-only" htmlFor="discount-code">كود الخصم</label>
+            <input
+              id="discount-code"
+              value={code}
+              onChange={(e) => {
+                setCode(e.target.value.replace(/[^A-Za-z0-9-]/g, "").slice(0, 24));
+                setDiscount(null);
+                setCodeMsg("");
+              }}
+              placeholder="كود خصم (اختياري)"
+              className="input min-w-0 flex-1 uppercase"
+              dir="ltr"
+              autoComplete="off"
+            />
+            <button type="button" onClick={applyCode} disabled={checking || !code} className="btn btn-outline shrink-0 px-4 text-sm disabled:opacity-50">
+              {checking ? "…" : "تطبيق"}
+            </button>
+          </div>
+          {codeMsg ? <p className={`mt-1 text-xs ${discount ? "text-olive" : "text-clay"}`}>{codeMsg}</p> : null}
+          <input type="hidden" name="discountCode" value={discount?.code ?? ""} />
         </div>
 
         <div className="mt-4 grid gap-3 sm:grid-cols-2">
