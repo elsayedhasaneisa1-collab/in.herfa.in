@@ -41,6 +41,8 @@ const NAV: Array<{
   badge?: string;
   /** craftsman-workspace feature: hidden for platform-only staff who have no workshop */
   workspace?: boolean;
+  /** monitoring entry: hidden for craftsman/workspace accounts (they are the monitored side) */
+  platformOnly?: boolean;
 }> = [
   { href: "/dashboard", label: "نظرة عامة", icon: "chart" },
   {
@@ -48,24 +50,28 @@ const NAV: Array<{
     label: "ملفي والمعرض والموقع",
     icon: "idcard",
     permission: "profile.edit",
+    workspace: true,
   },
   {
     href: "/dashboard/calendar",
     label: "التقويم والمواعيد",
     icon: "calendar",
     permission: "profile.edit",
+    workspace: true,
   },
   {
     href: "/dashboard/market",
     label: "سوق الطلبات والعروض",
     icon: "megaphone",
     permission: "quotes.manage",
+    workspace: true,
   },
   {
     href: "/dashboard/card",
     label: "بطاقتي",
     icon: "palette",
     permission: "card.edit",
+    workspace: true,
   },
   {
     href: "/dashboard/leads",
@@ -73,6 +79,7 @@ const NAV: Array<{
     icon: "chat",
     permission: "leads.view",
     badge: "leads",
+    workspace: true,
   },
   {
     href: "/dashboard/reviews",
@@ -86,12 +93,21 @@ const NAV: Array<{
     label: "الفريق وأكواد الدعوة",
     icon: "users",
     permission: "team.view",
+    workspace: true,
   },
   {
     href: "/dashboard/subscription",
     label: "الاشتراك",
     icon: "crown",
     permission: "subscription.manage",
+    workspace: true,
+  },
+  {
+    href: "/dashboard/activity",
+    label: "مراقبة نشاط الحرفيين",
+    icon: "eye",
+    permission: "analytics.view",
+    platformOnly: true,
   },
   {
     href: "/dashboard/activations",
@@ -412,8 +428,10 @@ export default async function DashboardLayout({
   });
 
   const items = NAV.filter((item) => {
-    // A platform-only account (owner/admin) without a workshop never sees craftsman tools.
+    // A platform-only account (owner/admin) without a workshop never sees craftsman tools,
+    // and a craftsman never sees the platform's monitoring board.
     if (item.workspace && !craftsman) return false;
+    if (item.platformOnly && access.scope !== "platform") return false;
     if (!item.permission) return true;
     if (item.href === "/dashboard/reviews" && granted.has("reviews.moderate"))
       return true;

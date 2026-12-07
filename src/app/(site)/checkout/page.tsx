@@ -6,7 +6,7 @@ import { craftsmen, plans } from "@/db/schema";
 import { CheckoutForm } from "@/components/checkout-form";
 import { Icon } from "@/components/icons";
 import { getCurrentUser } from "@/lib/auth";
-import { canAccess } from "@/lib/guard";
+import { canAccess, workspaceCraftsmanId } from "@/lib/guard";
 import { getActivePaymentMethods, getPaymentsForUser, paymentStatusMeta, providerLabel } from "@/lib/payments";
 import { timeAgo } from "@/lib/utils";
 
@@ -21,6 +21,9 @@ export default async function CheckoutPage({
   const user = await getCurrentUser();
   if (!user) redirect("/login");
   const access = await canAccess("subscription.manage");
+  // Plans belong to craftsmen. A platform-only account (the owner) monitors payments instead
+  // of buying a subscription for itself.
+  if (!(await workspaceCraftsmanId(user.id))) redirect("/dashboard/payments");
   if (!access.allowed) redirect("/dashboard?denied=1");
 
   const [methods, planRows, myCraftsman, history] = await Promise.all([

@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { CompareToggle } from "@/components/compare-bar";
 import { Icon } from "@/components/icons";
+import { defaultCraftAvatar } from "@/lib/design";
 import type { CraftsmanWithPlan } from "@/lib/data";
 import { craftIcon } from "@/lib/design";
 import { ratingValue, whatsappLink } from "@/lib/utils";
@@ -67,10 +68,10 @@ export function CraftsmanCard({
           <div className="absolute inset-x-4 bottom-3 flex items-end justify-between gap-3">
             <div className="flex items-center gap-2.5">
               <div className="size-12 shrink-0 overflow-hidden rounded-xl border-2 border-sand bg-sand shadow-soft">
-                {craftsman.avatarUrl ? (
+                {true ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
-                    src={craftsman.avatarUrl}
+                    src={craftsman.avatarUrl || defaultCraftAvatar(craftsman.craft)}
                     alt={craftsman.name}
                     loading="lazy"
                     className="h-full w-full object-cover"

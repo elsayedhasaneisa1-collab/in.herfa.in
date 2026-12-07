@@ -27,6 +27,7 @@ import {
 import { getCurrentUser } from "@/lib/auth";
 import { achievementsFor } from "@/lib/data";
 import { contrastText } from "@/lib/security";
+import { defaultCraftAvatar } from "@/lib/design";
 import { getSiteUrl } from "@/lib/site-url";
 import { formatDate, phoneLink, whatsappLink } from "@/lib/utils";
 
@@ -236,10 +237,10 @@ export default async function CraftsmanPage({ params }: { params: Params }) {
           <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
             <div className="flex flex-col gap-5 sm:flex-row sm:items-end">
               <div className="relative z-10 -mt-16 size-32 overflow-hidden rounded-3xl border-4 border-sand bg-sand shadow-pop sm:-mt-20">
-                {craftsman.avatarUrl ? (
+                {true ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
-                    src={craftsman.avatarUrl}
+                    src={craftsman.avatarUrl || defaultCraftAvatar(craftsman.craft)}
                     alt={craftsman.name}
                     loading="lazy"
                     className="h-full w-full object-cover"

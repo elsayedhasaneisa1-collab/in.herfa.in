@@ -91,6 +91,21 @@ export async function resubmitCraftsmanReviewAction(data: FormData) {
  * Cover video is a plan entitlement: the value is kept only when the craftsman's plan
  * grants `coverVideo` AND the URL is a real, safe video file. Anything else stores "".
  */
+/**
+ * Custom avatars are a paid-plan perk. Free plans (and accounts with no plan) fall back to the
+ * generated craft portrait, so a plan downgrade cannot keep a paid perk alive.
+ */
+async function allowedCustomAvatar(userId: number, raw: string): Promise<string> {
+  const value = String(raw ?? "").trim();
+  if (!value) return "";
+  if (!isSafeMediaUrl(value)) return "";
+  if (value.startsWith("/images/avatars/")) return value; // our own brand portrait
+  const workspaceId = await workspaceUserIdFor(userId);
+  if (workspaceId < 1) return "";
+  const row = await getCraftsmanByUserId(workspaceId);
+  return row?.planPrice && row.planPrice > 0 ? value.slice(0, 500) : "";
+}
+
 async function allowedCoverVideo(userId: number, raw: string): Promise<string> {
   const value = String(raw ?? "").trim();
   if (!value) return "";
@@ -136,7 +151,9 @@ export async function updateProfileAction(formData: FormData) {
       str(formData, "accountType") === "company" ? "company" : "individual",
     availability,
     // media URLs are validated before they are stored (no data:/javascript:/open-redirect hosts)
-    avatarUrl: isSafeMediaUrl(str(formData, "avatarUrl")) ? str(formData, "avatarUrl").slice(0, 500) : "",
+    // A custom profile picture is a paid-plan perk: free plans keep the brand portrait for
+    // their craft. The value is dropped server-side, not merely hidden in the form.
+    avatarUrl: (await allowedCustomAvatar(user.id, str(formData, "avatarUrl"))),
     coverUrl: isSafeMediaUrl(str(formData, "coverUrl")) ? str(formData, "coverUrl").slice(0, 500) : "",
     /** ambient cover video: only when the subscription plan grants it, and only a real video file */
     coverVideoUrl: await allowedCoverVideo(user.id, str(formData, "coverVideoUrl")),

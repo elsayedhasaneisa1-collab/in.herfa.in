@@ -87,7 +87,9 @@ import { FooterSection } from "@/components/dashboard/footer-section";
 import { PaymentMethodsSection } from "@/components/dashboard/payment-methods-section";
 import { PaymentsSection } from "@/components/dashboard/payments-section";
 import { SecuritySection } from "@/components/dashboard/security-section";
+import { ActivityMonitorSection } from "@/components/dashboard/activity-monitor";
 import { LocationFields } from "@/components/location-fields";
+import { defaultCraftAvatar } from "@/lib/design";
 import {
   AcademySection,
   AchievementsSection,
@@ -155,15 +157,25 @@ export default async function DashboardSectionPage({
   const requiredPermission = section === "reviews" && (await canAccess("reviews.moderate")).allowed ? "reviews.moderate" : SECTION_PERMISSION[section];
   const allowed = await canAccess(requiredPermission);
 
-  // Craftsman-workspace tools belong to a workshop: a platform-only account (no craftsman
-  // profile) is sent back to the overview instead of a "create a craftsman profile" pitch.
-  if (["crm", "inventory", "achievements", "academy"].includes(section)) {
-    const { getCurrentUser: currentUser } = await import("@/lib/auth");
-    const { workspaceCraftsmanId } = await import("@/lib/guard");
-    const me = await currentUser();
-    const hasWorkshop = me ? Boolean(await workspaceCraftsmanId(me.id)) : false;
-    if (!hasWorkshop) redirect("/dashboard?denied=1");
+  /**
+   * Craftsman self-service screens belong to a workshop. A platform-only account (owner or
+   * staff without a craftsman profile) is monitoring, not registering a trade: every one of
+   * these routes sends them to the monitoring board instead of a "create your profile",
+   * "subscribe", "publish" or "post a job" screen. Owner accounts therefore cannot register
+   * as craftsmen, buy a plan, publish products or add jobs from the admin panel.
+   */
+  const CRAFTSMAN_SELF_SERVICE = [
+    "profile", "calendar", "market", "card", "leads", "team", "subscription",
+    "crm", "inventory", "academy", "achievements", "referrals",
+  ];
+  if (CRAFTSMAN_SELF_SERVICE.includes(section)) {
+    const { workspaceCraftsmanId: ownWorkshop } = await import("@/lib/guard");
+    const { getCurrentUser: getMe } = await import("@/lib/auth");
+    const me = await getMe();
+    const hasWorkshop = me ? Boolean(await ownWorkshop(me.id)) : false;
+    if (!hasWorkshop) redirect("/dashboard/activity");
   }
+
   if (!allowed.allowed) {
     // Two failed reaches for a gated section suspend the account (see src/lib/tamper.ts).
     // Only platform/workspace staff can tamper here. A visitor account wandering in is a wrong
@@ -189,6 +201,8 @@ export default async function DashboardSectionPage({
   if (normalizeRole(user.role) === "customer") redirect("/account");
 
   switch (section) {
+    case "activity":
+      return <ActivityMonitorSection />;
     case "profile":
       return <ProfileSection />;
     case "calendar":
@@ -393,9 +407,34 @@ async function ProfileSection() {
           </div>
           <div>
             <label className="label" htmlFor="p-avatar">
-              رابط الصورة الشخصية
+              الصورة الشخصية
+              {craftsman.planPrice > 0 ? null : (
+                <span className="font-normal text-ink-3"> — الصور المخصصة للمشتركين المدفوعين</span>
+              )}
             </label>
-            <input id="p-avatar" name="avatarUrl" defaultValue={craftsman.avatarUrl} className="input" dir="ltr" />
+            <div className="flex items-center gap-3">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={craftsman.avatarUrl || defaultCraftAvatar(craftsman.craft)}
+                alt=""
+                className="size-12 shrink-0 rounded-full border border-ink/10 object-cover"
+                loading="lazy"
+              />
+              <input
+                id="p-avatar"
+                name="avatarUrl"
+                defaultValue={craftsman.avatarUrl}
+                className="input disabled:opacity-60"
+                dir="ltr"
+                disabled={!(craftsman.planPrice > 0)}
+                placeholder={craftsman.planPrice > 0 ? "https://…" : "صورة الحرفة الافتراضية"}
+              />
+            </div>
+            <p className="mt-1 text-micro leading-5 text-ink-3">
+              {craftsman.planPrice > 0
+                ? "ارفع صورتك من هاتفك في «معرض الأعمال» أو حط رابط https — بتظهر في ملفك وبطاقتك."
+                : `حالياً بتظهر صورة حرفة «${craftsman.craft}» من هوية حِرفتي. الصورة المخصصة متاحة في الباقات المدفوعة.`}
+            </p>
           </div>
           <div>
             <label className="label" htmlFor="p-cover">

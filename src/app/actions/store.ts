@@ -20,7 +20,8 @@ import {
 } from "@/db/schema";
 import { getCurrentUser } from "@/lib/auth";
 import { logAdminAction } from "@/lib/audit";
-import { canAccess, requirePermission } from "@/lib/guard";
+import { canAccess, requirePermission, workspaceCraftsmanId } from "@/lib/guard";
+import { normalizeRole } from "@/lib/permissions";
 import { notifyPlatformTeam, notifyUser } from "@/lib/notify";
 import { rateLimit } from "@/lib/rate-limit";
 import { clientIpFromHeaders } from "@/lib/security";
@@ -75,10 +76,20 @@ const id = (fd: FormData, key = "id") => {
 
 /* ============================== products ============================== */
 
+
+/**
+ * A platform-only account (the owner / staff without a workshop) moderates the store, it does
+ * not sell in it. Publishing products or posting jobs requires a real craftsman/member account.
+ */
+async function platformAccount(user: { id: number; role: string }) {
+  if (normalizeRole(user.role) === "craftsman" || normalizeRole(user.role) === "customer") return false;
+  return !(await workspaceCraftsmanId(user.id));
+}
 export async function createProductAction(_prev: StoreState, fd: FormData): Promise<StoreState> {
   if (!(await realForm(fd))) return { error: "طلب غير صالح." };
   const user = await member();
   if (!user) return { error: "لازم تسجّل دخولك الأول عشان تنشر منتج." };
+  if (await platformAccount(user)) return { error: "حساب الإدارة بيراقب المتجر ومش بينشر فيه." };
   if (!rateLimit(`product-new:${user.id}`, 6, 60 * 60_000) || !rateLimit(`product-new-ip:${await ip()}`, 12, 60 * 60_000))
     return { error: "نشرت منتجات كتير في وقت قصير — حاول بعد شوية." };
   const settings = await getStoreSettings();
@@ -349,6 +360,7 @@ export async function createJobPostAction(_prev: StoreState, fd: FormData): Prom
   if (!(await realForm(fd))) return { error: "طلب غير صالح." };
   const user = await member();
   if (!user) return { error: "سجّل دخولك الأول." };
+  if (await platformAccount(user)) return { error: "حساب الإدارة بيراقب لوحة الوظائف ومش بينشر فيها." };
   if (!rateLimit(`job-new:${user.id}`, 5, 60 * 60_000)) return { error: "طلبات كتير — حاول بعد شوية." };
   const kind = fd.get("kind") === "hiring" ? "hiring" : "seeking";
   const title = cleanText(fd.get("title"), 100);

@@ -73,3 +73,8 @@ export function whatsappLink(phone: string, text?: string) {
 export function estimateReadingTime(text: string) {
   return Math.max(1, Math.round(text.split(/\s+/).length / 180));
 }
+
+/** One-year lookback boundary — kept out of components (pure render rule). */
+export function yearAgo() {
+  return new Date(Date.now() - 365 * 86_400_000);
+}
