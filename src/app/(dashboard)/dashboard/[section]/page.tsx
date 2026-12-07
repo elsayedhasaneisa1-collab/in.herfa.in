@@ -88,6 +88,14 @@ import { PaymentMethodsSection } from "@/components/dashboard/payment-methods-se
 import { PaymentsSection } from "@/components/dashboard/payments-section";
 import { SecuritySection } from "@/components/dashboard/security-section";
 import { LocationFields } from "@/components/location-fields";
+import {
+  AcademySection,
+  AchievementsSection,
+  AmbassadorsSection,
+  CrmSection,
+  InventorySection,
+  ReferralsSection,
+} from "@/components/dashboard/growth-sections";
 import { PhotoStrip } from "@/components/photo-viewer";
 import { ConfirmAction } from "@/components/confirm-action";
 import {
@@ -134,6 +142,12 @@ export default async function DashboardSectionPage({
     security: "security.view",
     admins: "admins.manage",
     footer: "footer.manage",
+    crm: "profile.edit",
+    inventory: "profile.edit",
+    academy: undefined,
+    achievements: "profile.edit",
+    referrals: undefined,
+    ambassadors: "users.manage",
     store: "reports.manage",
     complaints: "reports.manage",
     discounts: "payments.manage",
@@ -217,6 +231,18 @@ export default async function DashboardSectionPage({
       return <AdminsSection />;
     case "footer":
       return <FooterSection saved={sp.saved === "1"} />;
+    case "crm":
+      return <CrmSection />;
+    case "inventory":
+      return <InventorySection />;
+    case "academy":
+      return <AcademySection />;
+    case "achievements":
+      return <AchievementsSection />;
+    case "referrals":
+      return <ReferralsSection />;
+    case "ambassadors":
+      return <AmbassadorsSection />;
     default:
       redirect("/dashboard");
   }
@@ -1380,6 +1406,10 @@ async function PlansSection() {
                   className="input"
                 />
                 <input name="maxPhotos" type="number" defaultValue={plan.maxPhotos} placeholder="حد الصور" className="input" />
+                <label>
+                  <span className="label">أقصى رفع صور يومياً لكل حساب</span>
+                  <input name="monthlyUploads" type="number" min={5} max={1000} defaultValue={plan.monthlyUploads} className="input tabular-nums" />
+                </label>
                 <input name="maxServices" type="number" defaultValue={plan.maxServices} placeholder="حد الخدمات" className="input" />
                 <input name="teamSeats" type="number" defaultValue={plan.teamSeats} placeholder="أعضاء الطاقم" className="input" />
                 <label className="text-xs text-ink-3">
@@ -1397,6 +1427,10 @@ async function PlansSection() {
                     ["analytics", "إحصائيات", plan.analytics],
                     ["customCard", "بطاقة مخصصة", plan.customCard],
                     ["coverVideo", "فيديو الغلاف (خلفية متحركة)", plan.coverVideo],
+                    ["crm", "دفتر العملاء (CRM)", plan.crm],
+                    ["inventory", "الحسابات والمخزون", plan.inventory],
+                    ["academy", "أكاديمية حِرفتي", plan.academy],
+                    ["ambassador", "برنامج السفراء", plan.ambassador],
                     ["prioritySupport", "دعم أولوية", plan.prioritySupport],
                     ["featured", "مميزة", plan.featured],
                     ["active", "مفعّلة", plan.active],

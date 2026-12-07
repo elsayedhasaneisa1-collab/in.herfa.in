@@ -188,6 +188,13 @@ export const plans = pgTable("plans", {
   /** plan entitlement: the craftsman may use a video as the profile cover background */
   coverVideo: boolean("cover_video").notNull().default(false),
   customCard: boolean("custom_card").notNull().default(true),
+  /** module entitlements — the owner decides which plan unlocks each system */
+  crm: boolean("crm").notNull().default(false),
+  inventory: boolean("inventory").notNull().default(false),
+  academy: boolean("academy").notNull().default(true),
+  ambassador: boolean("ambassador").notNull().default(false),
+  /** uploads allowed per user per day (resource protection) */
+  monthlyUploads: integer("monthly_uploads").notNull().default(40),
   prioritySupport: boolean("priority_support").notNull().default(false),
   featured: boolean("featured").notNull().default(false),
   active: boolean("active").notNull().default(true),
@@ -972,3 +979,281 @@ export const mediaUploads = pgTable(
     index("media_uploads_created_idx").on(table.createdAt),
   ],
 );
+
+/* ------------------------------------------------------------------ */
+/* Resource protection: atomic per-day usage counters                   */
+/* ------------------------------------------------------------------ */
+
+/**
+ * One row per (scope, key, day). Writes are a single atomic upsert that only
+ * succeeds while `count < limit`, so quotas cannot be raced or bypassed from the
+ * client. No user-supplied number is ever stored here.
+ */
+export const usageCounters = pgTable(
+  "usage_counters",
+  {
+    id: serial("id").primaryKey(),
+    /** uploads | views | messages | comments | reports | searches */
+    scope: text("scope").notNull(),
+    /** user id, visitor hash or ip hash */
+    key: text("key").notNull(),
+    /** YYYY-MM-DD (UTC) — keeps the table tiny and prunable */
+    day: text("day").notNull(),
+    count: integer("count").notNull().default(0),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex("usage_counter_unique").on(table.scope, table.key, table.day),
+    index("usage_counter_day_idx").on(table.day),
+  ],
+);
+
+/**
+ * Profile views, deduplicated per (craftsman, visitor key, day). Recording a view is a
+ * single insert that silently conflicts, and the craftsman's counter is incremented in
+ * the same statement only when the insert actually happened.
+ */
+export const profileViews = pgTable(
+  "profile_views",
+  {
+    id: serial("id").primaryKey(),
+    craftsmanId: integer("craftsman_id")
+      .notNull()
+      .references(() => craftsmen.id, { onDelete: "cascade" }),
+    /** salted hash of session or anonymous visitor — never a raw IP */
+    visitorKey: text("visitor_key").notNull(),
+    day: text("day").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [
+    uniqueIndex("profile_view_unique").on(table.craftsmanId, table.visitorKey, table.day),
+    index("profile_view_day_idx").on(table.craftsmanId, table.day),
+  ],
+);
+
+/* ------------------------------------------------------------------ */
+/* Craftsman growth systems (CRM, ledger, inventory, academy, badges)   */
+/* ------------------------------------------------------------------ */
+
+/** Private client book — never exposed on any public page. */
+export const craftsmanCustomers = pgTable(
+  "craftsman_customers",
+  {
+    id: serial("id").primaryKey(),
+    craftsmanId: integer("craftsman_id")
+      .notNull()
+      .references(() => craftsmen.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    phone: text("phone").notNull().default(""),
+    city: text("city").notNull().default(""),
+    notes: text("notes").notNull().default(""),
+    /** outstanding balance the craftsman is tracking (money owed to them) */
+    totalDue: integer("total_due").notNull().default(0),
+    lastContactAt: timestamp("last_contact_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [index("customer_book_idx").on(table.craftsmanId, table.createdAt)],
+);
+
+export const customerInteractions = pgTable(
+  "customer_interactions",
+  {
+    id: serial("id").primaryKey(),
+    craftsmanId: integer("craftsman_id")
+      .notNull()
+      .references(() => craftsmen.id, { onDelete: "cascade" }),
+    customerId: integer("customer_id")
+      .notNull()
+      .references(() => craftsmanCustomers.id, { onDelete: "cascade" }),
+    /** visit | call | job | payment | note */
+    kind: text("kind").notNull().default("note"),
+    summary: text("summary").notNull().default(""),
+    amount: integer("amount").notNull().default(0),
+    happenedAt: timestamp("happened_at", { withTimezone: true }).defaultNow().notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [index("interaction_customer_idx").on(table.customerId, table.happenedAt)],
+);
+
+export const serviceReminders = pgTable(
+  "service_reminders",
+  {
+    id: serial("id").primaryKey(),
+    craftsmanId: integer("craftsman_id")
+      .notNull()
+      .references(() => craftsmen.id, { onDelete: "cascade" }),
+    customerId: integer("customer_id").references(() => craftsmanCustomers.id, { onDelete: "set null" }),
+    title: text("title").notNull(),
+    dueAt: timestamp("due_at", { withTimezone: true }).notNull(),
+    /** pending | done */
+    status: text("status").notNull().default("pending"),
+    notes: text("notes").notNull().default(""),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [index("reminder_due_idx").on(table.craftsmanId, table.status, table.dueAt)],
+);
+
+/** Simple double-entry-lite money log: income and expenses, profits are computed. */
+export const ledgerEntries = pgTable(
+  "ledger_entries",
+  {
+    id: serial("id").primaryKey(),
+    craftsmanId: integer("craftsman_id")
+      .notNull()
+      .references(() => craftsmen.id, { onDelete: "cascade" }),
+    /** income | expense */
+    kind: text("kind").notNull().default("income"),
+    category: text("category").notNull().default(""),
+    amount: integer("amount").notNull().default(0),
+    note: text("note").notNull().default(""),
+    happenedAt: timestamp("happened_at", { withTimezone: true }).defaultNow().notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [index("ledger_idx").on(table.craftsmanId, table.happenedAt)],
+);
+
+export const inventoryItems = pgTable(
+  "inventory_items",
+  {
+    id: serial("id").primaryKey(),
+    craftsmanId: integer("craftsman_id")
+      .notNull()
+      .references(() => craftsmen.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    unit: text("unit").notNull().default("قطعة"),
+    quantity: integer("quantity").notNull().default(0),
+    /** alert threshold — the owner of the account sets it, the system only warns */
+    lowAt: integer("low_at").notNull().default(3),
+    unitCost: integer("unit_cost").notNull().default(0),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [index("inventory_craftsman_idx").on(table.craftsmanId, table.name)],
+);
+
+/* ---------------------------- Academy ------------------------------ */
+
+export const academyCourses = pgTable(
+  "academy_courses",
+  {
+    id: serial("id").primaryKey(),
+    slug: text("slug").notNull().unique(),
+    title: text("title").notNull(),
+    summary: text("summary").notNull().default(""),
+    craft: text("craft").notNull().default(""),
+    /** beginner | intermediate | pro */
+    level: text("level").notNull().default("beginner"),
+    coverUrl: text("cover_url").notNull().default(""),
+    active: boolean("active").notNull().default(true),
+    sortOrder: integer("sort_order").notNull().default(0),
+    createdBy: integer("created_by").references(() => users.id, { onDelete: "set null" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [index("academy_course_active_idx").on(table.active, table.sortOrder)],
+);
+
+export const academyLessons = pgTable(
+  "academy_lessons",
+  {
+    id: serial("id").primaryKey(),
+    courseId: integer("course_id")
+      .notNull()
+      .references(() => academyCourses.id, { onDelete: "cascade" }),
+    title: text("title").notNull(),
+    body: text("body").notNull().default(""),
+    durationMinutes: integer("duration_minutes").notNull().default(5),
+    sortOrder: integer("sort_order").notNull().default(0),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [index("academy_lesson_course_idx").on(table.courseId, table.sortOrder)],
+);
+
+export const academyProgress = pgTable(
+  "academy_progress",
+  {
+    id: serial("id").primaryKey(),
+    courseId: integer("course_id")
+      .notNull()
+      .references(() => academyCourses.id, { onDelete: "cascade" }),
+    userId: integer("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    completedLessons: integer("completed_lessons").notNull().default(0),
+    /** set by the server when every lesson is done — never by the client */
+    certificateCode: text("certificate_code").notNull().default(""),
+    completedAt: timestamp("completed_at", { withTimezone: true }),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [uniqueIndex("academy_progress_unique").on(table.courseId, table.userId)],
+);
+
+/* ------------------------ Achievements (badges) --------------------- */
+
+/**
+ * Badges are awarded by the backend only (thresholds live in code / this table's rows are
+ * inserted by the achievement engine). A user can never insert or edit a row here.
+ */
+export const craftsmanAchievements = pgTable(
+  "craftsman_achievements",
+  {
+    id: serial("id").primaryKey(),
+    craftsmanId: integer("craftsman_id")
+      .notNull()
+      .references(() => craftsmen.id, { onDelete: "cascade" }),
+    key: text("key").notNull(),
+    label: text("label").notNull(),
+    icon: text("icon").notNull().default("medal"),
+    /** YYYY-MM for seasonal/monthly badges, "all" for lifetime */
+    period: text("period").notNull().default("all"),
+    awardedAt: timestamp("awarded_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [uniqueIndex("achievement_unique").on(table.craftsmanId, table.key, table.period)],
+);
+
+/* --------------------- Ambassadors & referrals --------------------- */
+
+export const ambassadorProfiles = pgTable(
+  "ambassador_profiles",
+  {
+    id: serial("id").primaryKey(),
+    userId: integer("user_id")
+      .notNull()
+      .unique()
+      .references(() => users.id, { onDelete: "cascade" }),
+    /** active | paused */
+    status: text("status").notNull().default("active"),
+    badge: text("badge").notNull().default("سفير حِرفتي"),
+    rewardsNote: text("rewards_note").notNull().default(""),
+    joinedAt: timestamp("joined_at", { withTimezone: true }).defaultNow().notNull(),
+    createdBy: integer("created_by").references(() => users.id, { onDelete: "set null" }),
+  },
+  (table) => [index("ambassador_status_idx").on(table.status)],
+);
+
+export const referrals = pgTable(
+  "referrals",
+  {
+    id: serial("id").primaryKey(),
+    referrerUserId: integer("referrer_user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    /** one row per invited account, so a signup can only be credited once */
+    invitedUserId: integer("invited_user_id")
+      .unique()
+      .references(() => users.id, { onDelete: "set null" }),
+    code: text("code").notNull(),
+    /** invited | joined | qualified */
+    status: text("status").notNull().default("joined"),
+    rewardNote: text("reward_note").notNull().default(""),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (table) => [index("referral_referrer_idx").on(table.referrerUserId, table.createdAt)],
+);
+
+export type CraftsmanCustomer = typeof craftsmanCustomers.$inferSelect;
+export type InventoryItem = typeof inventoryItems.$inferSelect;
+export type AcademyCourse = typeof academyCourses.$inferSelect;
+export type AcademyLesson = typeof academyLessons.$inferSelect;
+export type CraftsmanAchievement = typeof craftsmanAchievements.$inferSelect;
+export type ReferralRow = typeof referrals.$inferSelect;
+export type AmbassadorProfile = typeof ambassadorProfiles.$inferSelect;

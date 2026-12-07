@@ -187,6 +187,40 @@ const NAV: Array<{
     permission: "payment_methods.manage",
   },
   {
+    href: "/dashboard/crm",
+    label: "دفتر العملاء",
+    icon: "users",
+    permission: "profile.edit",
+  },
+  {
+    href: "/dashboard/inventory",
+    label: "الحسابات والمخزون",
+    icon: "wallet",
+    permission: "profile.edit",
+  },
+  {
+    href: "/dashboard/academy",
+    label: "أكاديمية حِرفتي",
+    icon: "book",
+  },
+  {
+    href: "/dashboard/achievements",
+    label: "الأوسمة والأداء",
+    icon: "medal",
+    permission: "profile.edit",
+  },
+  {
+    href: "/dashboard/referrals",
+    label: "الإحالات",
+    icon: "share",
+  },
+  {
+    href: "/dashboard/ambassadors",
+    label: "السفراء والمكافآت",
+    icon: "crown",
+    permission: "users.manage",
+  },
+  {
     href: "/dashboard/security",
     label: "الأمان والسجل",
     icon: "shield",

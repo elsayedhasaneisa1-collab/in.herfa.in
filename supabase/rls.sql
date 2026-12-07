@@ -7,7 +7,7 @@ SET LOCAL search_path TO pg_catalog, public;
 DO $protect$
 DECLARE t text; client_role text; seq text;
 BEGIN
-  FOREACH t IN ARRAY ARRAY['ads', 'app_secrets', 'audit_logs', 'card_designs', 'complaints', 'craftsmen', 'discount_codes', 'favorites', 'gallery', 'job_posts', 'leads', 'locations', 'login_attempts', 'media_uploads', 'notifications', 'password_resets', 'payment_methods', 'payments', 'plans', 'product_comments', 'product_favorites', 'product_orders', 'product_reactions', 'products', 'push_subscriptions', 'quotes', 'reports', 'reviews', 'security_events', 'service_requests', 'services', 'sessions', 'site_settings', 'specialties', 'staff', 'subscriptions', 'team_invites', 'users', 'verification_requests'] LOOP
+  FOREACH t IN ARRAY ARRAY['academy_courses', 'academy_lessons', 'academy_progress', 'ads', 'ambassador_profiles', 'app_secrets', 'audit_logs', 'card_designs', 'complaints', 'craftsman_achievements', 'craftsman_customers', 'craftsmen', 'customer_interactions', 'discount_codes', 'favorites', 'gallery', 'inventory_items', 'job_posts', 'leads', 'ledger_entries', 'locations', 'login_attempts', 'media_uploads', 'notifications', 'password_resets', 'payment_methods', 'payments', 'plans', 'product_comments', 'product_favorites', 'product_orders', 'product_reactions', 'products', 'profile_views', 'push_subscriptions', 'quotes', 'referrals', 'reports', 'reviews', 'security_events', 'service_reminders', 'service_requests', 'services', 'sessions', 'site_settings', 'specialties', 'staff', 'subscriptions', 'team_invites', 'usage_counters', 'users', 'verification_requests'] LOOP
     EXECUTE format('ALTER TABLE public.%I ENABLE ROW LEVEL SECURITY', t);
     EXECUTE format('REVOKE ALL ON TABLE public.%I FROM PUBLIC', t);
     seq := NULL;

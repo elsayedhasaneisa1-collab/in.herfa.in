@@ -2,6 +2,8 @@ import brand from "@/config/brand.json";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { recordProfileView } from "@/lib/limits";
+import { headers } from "next/headers";
 import { BeforeAfterSlider, GalleryPhotoCard } from "@/components/before-after-slider";
 import { BusinessCard, DEFAULT_CARD_STYLE, type CardStyle } from "@/components/business-card";
 import { CardDownload } from "@/components/card-download";
@@ -78,6 +80,15 @@ export default async function CraftsmanPage({ params }: { params: Params }) {
     getSiteUrl(),
   ]);
   const others = sameCraft.filter((c) => c.id !== craftsman.id).slice(0, 3);
+
+  // Views: one per visitor per day, recorded without blocking the render.
+  // Automated refreshes and the craftsman's own visits never inflate the number.
+  if (viewer?.id !== craftsman.userId) {
+    void recordProfileView(craftsman.id, [
+      viewer?.id ?? "anon",
+      (await headers()).get("user-agent")?.slice(0, 120) ?? "",
+    ]);
+  }
 
   const cardStyle: CardStyle = design
     ? {

@@ -119,6 +119,7 @@ const LUCIDE_ICONS: Record<string, LucideIcon> = {
   lock: Lock,
   logout: LogOut,
   map: Map,
+  certificate: Medal,
   medal: Medal,
   megaphone: Megaphone,
   menu: Menu,

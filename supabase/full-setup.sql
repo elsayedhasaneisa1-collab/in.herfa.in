@@ -10,6 +10,38 @@ SET statement_timeout = 0;
 CREATE EXTENSION IF NOT EXISTS pgcrypto;
 
 -- 1) Tables
+CREATE TABLE IF NOT EXISTS public."academy_courses" (
+	"id" serial PRIMARY KEY NOT NULL,
+	"slug" text NOT NULL,
+	"title" text NOT NULL,
+	"summary" text DEFAULT '' NOT NULL,
+	"craft" text DEFAULT '' NOT NULL,
+	"level" text DEFAULT 'beginner' NOT NULL,
+	"cover_url" text DEFAULT '' NOT NULL,
+	"active" boolean DEFAULT true NOT NULL,
+	"sort_order" integer DEFAULT 0 NOT NULL,
+	"created_by" integer,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
+	CONSTRAINT "academy_courses_slug_unique" UNIQUE("slug")
+);
+CREATE TABLE IF NOT EXISTS public."academy_lessons" (
+	"id" serial PRIMARY KEY NOT NULL,
+	"course_id" integer NOT NULL,
+	"title" text NOT NULL,
+	"body" text DEFAULT '' NOT NULL,
+	"duration_minutes" integer DEFAULT 5 NOT NULL,
+	"sort_order" integer DEFAULT 0 NOT NULL,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL
+);
+CREATE TABLE IF NOT EXISTS public."academy_progress" (
+	"id" serial PRIMARY KEY NOT NULL,
+	"course_id" integer NOT NULL,
+	"user_id" integer NOT NULL,
+	"completed_lessons" integer DEFAULT 0 NOT NULL,
+	"certificate_code" text DEFAULT '' NOT NULL,
+	"completed_at" timestamp with time zone,
+	"updated_at" timestamp with time zone DEFAULT now() NOT NULL
+);
 CREATE TABLE IF NOT EXISTS public."ads" (
 	"id" serial PRIMARY KEY NOT NULL,
 	"title" text NOT NULL,
@@ -27,6 +59,16 @@ CREATE TABLE IF NOT EXISTS public."ads" (
 	"active" boolean DEFAULT true NOT NULL,
 	"sort_order" integer DEFAULT 0 NOT NULL,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL
+);
+CREATE TABLE IF NOT EXISTS public."ambassador_profiles" (
+	"id" serial PRIMARY KEY NOT NULL,
+	"user_id" integer NOT NULL,
+	"status" text DEFAULT 'active' NOT NULL,
+	"badge" text DEFAULT 'سفير حِرفتي' NOT NULL,
+	"rewards_note" text DEFAULT '' NOT NULL,
+	"joined_at" timestamp with time zone DEFAULT now() NOT NULL,
+	"created_by" integer,
+	CONSTRAINT "ambassador_profiles_user_id_unique" UNIQUE("user_id")
 );
 CREATE TABLE IF NOT EXISTS public."app_secrets" (
 	"key" text PRIMARY KEY NOT NULL,
@@ -72,6 +114,26 @@ CREATE TABLE IF NOT EXISTS public."complaints" (
 	"status" text DEFAULT 'new' NOT NULL,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL
 );
+CREATE TABLE IF NOT EXISTS public."craftsman_achievements" (
+	"id" serial PRIMARY KEY NOT NULL,
+	"craftsman_id" integer NOT NULL,
+	"key" text NOT NULL,
+	"label" text NOT NULL,
+	"icon" text DEFAULT 'medal' NOT NULL,
+	"period" text DEFAULT 'all' NOT NULL,
+	"awarded_at" timestamp with time zone DEFAULT now() NOT NULL
+);
+CREATE TABLE IF NOT EXISTS public."craftsman_customers" (
+	"id" serial PRIMARY KEY NOT NULL,
+	"craftsman_id" integer NOT NULL,
+	"name" text NOT NULL,
+	"phone" text DEFAULT '' NOT NULL,
+	"city" text DEFAULT '' NOT NULL,
+	"notes" text DEFAULT '' NOT NULL,
+	"total_due" integer DEFAULT 0 NOT NULL,
+	"last_contact_at" timestamp with time zone,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL
+);
 CREATE TABLE IF NOT EXISTS public."craftsmen" (
 	"id" serial PRIMARY KEY NOT NULL,
 	"user_id" integer,
@@ -114,6 +176,16 @@ CREATE TABLE IF NOT EXISTS public."craftsmen" (
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	CONSTRAINT "craftsmen_slug_unique" UNIQUE("slug")
 );
+CREATE TABLE IF NOT EXISTS public."customer_interactions" (
+	"id" serial PRIMARY KEY NOT NULL,
+	"craftsman_id" integer NOT NULL,
+	"customer_id" integer NOT NULL,
+	"kind" text DEFAULT 'note' NOT NULL,
+	"summary" text DEFAULT '' NOT NULL,
+	"amount" integer DEFAULT 0 NOT NULL,
+	"happened_at" timestamp with time zone DEFAULT now() NOT NULL,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL
+);
 CREATE TABLE IF NOT EXISTS public."discount_codes" (
 	"id" serial PRIMARY KEY NOT NULL,
 	"code" text NOT NULL,
@@ -141,6 +213,17 @@ CREATE TABLE IF NOT EXISTS public."gallery" (
 	"thumbnail_url" text DEFAULT '' NOT NULL,
 	"caption" text DEFAULT '' NOT NULL,
 	"sort_order" integer DEFAULT 0 NOT NULL,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL
+);
+CREATE TABLE IF NOT EXISTS public."inventory_items" (
+	"id" serial PRIMARY KEY NOT NULL,
+	"craftsman_id" integer NOT NULL,
+	"name" text NOT NULL,
+	"unit" text DEFAULT 'قطعة' NOT NULL,
+	"quantity" integer DEFAULT 0 NOT NULL,
+	"low_at" integer DEFAULT 3 NOT NULL,
+	"unit_cost" integer DEFAULT 0 NOT NULL,
+	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL
 );
 CREATE TABLE IF NOT EXISTS public."job_posts" (
@@ -171,6 +254,16 @@ CREATE TABLE IF NOT EXISTS public."leads" (
 	"source" text DEFAULT 'profile' NOT NULL,
 	"status" text DEFAULT 'new' NOT NULL,
 	"handled_by" integer,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL
+);
+CREATE TABLE IF NOT EXISTS public."ledger_entries" (
+	"id" serial PRIMARY KEY NOT NULL,
+	"craftsman_id" integer NOT NULL,
+	"kind" text DEFAULT 'income' NOT NULL,
+	"category" text DEFAULT '' NOT NULL,
+	"amount" integer DEFAULT 0 NOT NULL,
+	"note" text DEFAULT '' NOT NULL,
+	"happened_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL
 );
 CREATE TABLE IF NOT EXISTS public."locations" (
@@ -281,6 +374,11 @@ CREATE TABLE IF NOT EXISTS public."plans" (
 	"analytics" boolean DEFAULT false NOT NULL,
 	"cover_video" boolean DEFAULT false NOT NULL,
 	"custom_card" boolean DEFAULT true NOT NULL,
+	"crm" boolean DEFAULT false NOT NULL,
+	"inventory" boolean DEFAULT false NOT NULL,
+	"academy" boolean DEFAULT true NOT NULL,
+	"ambassador" boolean DEFAULT false NOT NULL,
+	"monthly_uploads" integer DEFAULT 40 NOT NULL,
 	"priority_support" boolean DEFAULT false NOT NULL,
 	"featured" boolean DEFAULT false NOT NULL,
 	"active" boolean DEFAULT true NOT NULL,
@@ -337,6 +435,13 @@ CREATE TABLE IF NOT EXISTS public."products" (
 	"comments_count" integer DEFAULT 0 NOT NULL,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL
 );
+CREATE TABLE IF NOT EXISTS public."profile_views" (
+	"id" serial PRIMARY KEY NOT NULL,
+	"craftsman_id" integer NOT NULL,
+	"visitor_key" text NOT NULL,
+	"day" text NOT NULL,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL
+);
 CREATE TABLE IF NOT EXISTS public."push_subscriptions" (
 	"id" serial PRIMARY KEY NOT NULL,
 	"user_id" integer NOT NULL,
@@ -358,6 +463,16 @@ CREATE TABLE IF NOT EXISTS public."quotes" (
 	"includes_materials" boolean DEFAULT false NOT NULL,
 	"status" text DEFAULT 'pending' NOT NULL,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL
+);
+CREATE TABLE IF NOT EXISTS public."referrals" (
+	"id" serial PRIMARY KEY NOT NULL,
+	"referrer_user_id" integer NOT NULL,
+	"invited_user_id" integer,
+	"code" text NOT NULL,
+	"status" text DEFAULT 'joined' NOT NULL,
+	"reward_note" text DEFAULT '' NOT NULL,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
+	CONSTRAINT "referrals_invited_user_id_unique" UNIQUE("invited_user_id")
 );
 CREATE TABLE IF NOT EXISTS public."reports" (
 	"id" serial PRIMARY KEY NOT NULL,
@@ -395,6 +510,16 @@ CREATE TABLE IF NOT EXISTS public."security_events" (
 	"path" text DEFAULT '' NOT NULL,
 	"message" text DEFAULT '' NOT NULL,
 	"meta" jsonb DEFAULT '{}'::jsonb NOT NULL,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL
+);
+CREATE TABLE IF NOT EXISTS public."service_reminders" (
+	"id" serial PRIMARY KEY NOT NULL,
+	"craftsman_id" integer NOT NULL,
+	"customer_id" integer,
+	"title" text NOT NULL,
+	"due_at" timestamp with time zone NOT NULL,
+	"status" text DEFAULT 'pending' NOT NULL,
+	"notes" text DEFAULT '' NOT NULL,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL
 );
 CREATE TABLE IF NOT EXISTS public."service_requests" (
@@ -501,6 +626,14 @@ CREATE TABLE IF NOT EXISTS public."team_invites" (
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	CONSTRAINT "team_invites_code_unique" UNIQUE("code")
 );
+CREATE TABLE IF NOT EXISTS public."usage_counters" (
+	"id" serial PRIMARY KEY NOT NULL,
+	"scope" text NOT NULL,
+	"key" text NOT NULL,
+	"day" text NOT NULL,
+	"count" integer DEFAULT 0 NOT NULL,
+	"updated_at" timestamp with time zone DEFAULT now() NOT NULL
+);
 CREATE TABLE IF NOT EXISTS public."users" (
 	"id" serial PRIMARY KEY NOT NULL,
 	"name" text NOT NULL,
@@ -530,6 +663,28 @@ CREATE TABLE IF NOT EXISTS public."verification_requests" (
 );
 
 -- 2) Upgrade older databases: add every missing column
+ALTER TABLE public."academy_courses" ADD COLUMN IF NOT EXISTS "slug" text;
+ALTER TABLE public."academy_courses" ADD COLUMN IF NOT EXISTS "title" text;
+ALTER TABLE public."academy_courses" ADD COLUMN IF NOT EXISTS "summary" text DEFAULT '' NOT NULL;
+ALTER TABLE public."academy_courses" ADD COLUMN IF NOT EXISTS "craft" text DEFAULT '' NOT NULL;
+ALTER TABLE public."academy_courses" ADD COLUMN IF NOT EXISTS "level" text DEFAULT 'beginner' NOT NULL;
+ALTER TABLE public."academy_courses" ADD COLUMN IF NOT EXISTS "cover_url" text DEFAULT '' NOT NULL;
+ALTER TABLE public."academy_courses" ADD COLUMN IF NOT EXISTS "active" boolean DEFAULT true NOT NULL;
+ALTER TABLE public."academy_courses" ADD COLUMN IF NOT EXISTS "sort_order" integer DEFAULT 0 NOT NULL;
+ALTER TABLE public."academy_courses" ADD COLUMN IF NOT EXISTS "created_by" integer;
+ALTER TABLE public."academy_courses" ADD COLUMN IF NOT EXISTS "created_at" timestamp with time zone DEFAULT now() NOT NULL;
+ALTER TABLE public."academy_lessons" ADD COLUMN IF NOT EXISTS "course_id" integer;
+ALTER TABLE public."academy_lessons" ADD COLUMN IF NOT EXISTS "title" text;
+ALTER TABLE public."academy_lessons" ADD COLUMN IF NOT EXISTS "body" text DEFAULT '' NOT NULL;
+ALTER TABLE public."academy_lessons" ADD COLUMN IF NOT EXISTS "duration_minutes" integer DEFAULT 5 NOT NULL;
+ALTER TABLE public."academy_lessons" ADD COLUMN IF NOT EXISTS "sort_order" integer DEFAULT 0 NOT NULL;
+ALTER TABLE public."academy_lessons" ADD COLUMN IF NOT EXISTS "created_at" timestamp with time zone DEFAULT now() NOT NULL;
+ALTER TABLE public."academy_progress" ADD COLUMN IF NOT EXISTS "course_id" integer;
+ALTER TABLE public."academy_progress" ADD COLUMN IF NOT EXISTS "user_id" integer;
+ALTER TABLE public."academy_progress" ADD COLUMN IF NOT EXISTS "completed_lessons" integer DEFAULT 0 NOT NULL;
+ALTER TABLE public."academy_progress" ADD COLUMN IF NOT EXISTS "certificate_code" text DEFAULT '' NOT NULL;
+ALTER TABLE public."academy_progress" ADD COLUMN IF NOT EXISTS "completed_at" timestamp with time zone;
+ALTER TABLE public."academy_progress" ADD COLUMN IF NOT EXISTS "updated_at" timestamp with time zone DEFAULT now() NOT NULL;
 ALTER TABLE public."ads" ADD COLUMN IF NOT EXISTS "title" text;
 ALTER TABLE public."ads" ADD COLUMN IF NOT EXISTS "advertiser_name" text;
 ALTER TABLE public."ads" ADD COLUMN IF NOT EXISTS "description" text DEFAULT '' NOT NULL;
@@ -545,6 +700,12 @@ ALTER TABLE public."ads" ADD COLUMN IF NOT EXISTS "clicks" integer DEFAULT 0 NOT
 ALTER TABLE public."ads" ADD COLUMN IF NOT EXISTS "active" boolean DEFAULT true NOT NULL;
 ALTER TABLE public."ads" ADD COLUMN IF NOT EXISTS "sort_order" integer DEFAULT 0 NOT NULL;
 ALTER TABLE public."ads" ADD COLUMN IF NOT EXISTS "created_at" timestamp with time zone DEFAULT now() NOT NULL;
+ALTER TABLE public."ambassador_profiles" ADD COLUMN IF NOT EXISTS "user_id" integer;
+ALTER TABLE public."ambassador_profiles" ADD COLUMN IF NOT EXISTS "status" text DEFAULT 'active' NOT NULL;
+ALTER TABLE public."ambassador_profiles" ADD COLUMN IF NOT EXISTS "badge" text DEFAULT 'سفير حِرفتي' NOT NULL;
+ALTER TABLE public."ambassador_profiles" ADD COLUMN IF NOT EXISTS "rewards_note" text DEFAULT '' NOT NULL;
+ALTER TABLE public."ambassador_profiles" ADD COLUMN IF NOT EXISTS "joined_at" timestamp with time zone DEFAULT now() NOT NULL;
+ALTER TABLE public."ambassador_profiles" ADD COLUMN IF NOT EXISTS "created_by" integer;
 ALTER TABLE public."app_secrets" ADD COLUMN IF NOT EXISTS "value" text;
 ALTER TABLE public."app_secrets" ADD COLUMN IF NOT EXISTS "created_at" timestamp with time zone DEFAULT now() NOT NULL;
 ALTER TABLE public."audit_logs" ADD COLUMN IF NOT EXISTS "actor_id" integer;
@@ -576,6 +737,20 @@ ALTER TABLE public."complaints" ADD COLUMN IF NOT EXISTS "body" text;
 ALTER TABLE public."complaints" ADD COLUMN IF NOT EXISTS "contact" text DEFAULT '' NOT NULL;
 ALTER TABLE public."complaints" ADD COLUMN IF NOT EXISTS "status" text DEFAULT 'new' NOT NULL;
 ALTER TABLE public."complaints" ADD COLUMN IF NOT EXISTS "created_at" timestamp with time zone DEFAULT now() NOT NULL;
+ALTER TABLE public."craftsman_achievements" ADD COLUMN IF NOT EXISTS "craftsman_id" integer;
+ALTER TABLE public."craftsman_achievements" ADD COLUMN IF NOT EXISTS "key" text;
+ALTER TABLE public."craftsman_achievements" ADD COLUMN IF NOT EXISTS "label" text;
+ALTER TABLE public."craftsman_achievements" ADD COLUMN IF NOT EXISTS "icon" text DEFAULT 'medal' NOT NULL;
+ALTER TABLE public."craftsman_achievements" ADD COLUMN IF NOT EXISTS "period" text DEFAULT 'all' NOT NULL;
+ALTER TABLE public."craftsman_achievements" ADD COLUMN IF NOT EXISTS "awarded_at" timestamp with time zone DEFAULT now() NOT NULL;
+ALTER TABLE public."craftsman_customers" ADD COLUMN IF NOT EXISTS "craftsman_id" integer;
+ALTER TABLE public."craftsman_customers" ADD COLUMN IF NOT EXISTS "name" text;
+ALTER TABLE public."craftsman_customers" ADD COLUMN IF NOT EXISTS "phone" text DEFAULT '' NOT NULL;
+ALTER TABLE public."craftsman_customers" ADD COLUMN IF NOT EXISTS "city" text DEFAULT '' NOT NULL;
+ALTER TABLE public."craftsman_customers" ADD COLUMN IF NOT EXISTS "notes" text DEFAULT '' NOT NULL;
+ALTER TABLE public."craftsman_customers" ADD COLUMN IF NOT EXISTS "total_due" integer DEFAULT 0 NOT NULL;
+ALTER TABLE public."craftsman_customers" ADD COLUMN IF NOT EXISTS "last_contact_at" timestamp with time zone;
+ALTER TABLE public."craftsman_customers" ADD COLUMN IF NOT EXISTS "created_at" timestamp with time zone DEFAULT now() NOT NULL;
 ALTER TABLE public."craftsmen" ADD COLUMN IF NOT EXISTS "user_id" integer;
 ALTER TABLE public."craftsmen" ADD COLUMN IF NOT EXISTS "slug" text;
 ALTER TABLE public."craftsmen" ADD COLUMN IF NOT EXISTS "name" text;
@@ -614,6 +789,13 @@ ALTER TABLE public."craftsmen" ADD COLUMN IF NOT EXISTS "views" integer DEFAULT 
 ALTER TABLE public."craftsmen" ADD COLUMN IF NOT EXISTS "featured_order" integer DEFAULT 0 NOT NULL;
 ALTER TABLE public."craftsmen" ADD COLUMN IF NOT EXISTS "referred_by_id" integer;
 ALTER TABLE public."craftsmen" ADD COLUMN IF NOT EXISTS "created_at" timestamp with time zone DEFAULT now() NOT NULL;
+ALTER TABLE public."customer_interactions" ADD COLUMN IF NOT EXISTS "craftsman_id" integer;
+ALTER TABLE public."customer_interactions" ADD COLUMN IF NOT EXISTS "customer_id" integer;
+ALTER TABLE public."customer_interactions" ADD COLUMN IF NOT EXISTS "kind" text DEFAULT 'note' NOT NULL;
+ALTER TABLE public."customer_interactions" ADD COLUMN IF NOT EXISTS "summary" text DEFAULT '' NOT NULL;
+ALTER TABLE public."customer_interactions" ADD COLUMN IF NOT EXISTS "amount" integer DEFAULT 0 NOT NULL;
+ALTER TABLE public."customer_interactions" ADD COLUMN IF NOT EXISTS "happened_at" timestamp with time zone DEFAULT now() NOT NULL;
+ALTER TABLE public."customer_interactions" ADD COLUMN IF NOT EXISTS "created_at" timestamp with time zone DEFAULT now() NOT NULL;
 ALTER TABLE public."discount_codes" ADD COLUMN IF NOT EXISTS "code" text;
 ALTER TABLE public."discount_codes" ADD COLUMN IF NOT EXISTS "percent" integer;
 ALTER TABLE public."discount_codes" ADD COLUMN IF NOT EXISTS "max_uses" integer DEFAULT 1 NOT NULL;
@@ -633,6 +815,14 @@ ALTER TABLE public."gallery" ADD COLUMN IF NOT EXISTS "thumbnail_url" text DEFAU
 ALTER TABLE public."gallery" ADD COLUMN IF NOT EXISTS "caption" text DEFAULT '' NOT NULL;
 ALTER TABLE public."gallery" ADD COLUMN IF NOT EXISTS "sort_order" integer DEFAULT 0 NOT NULL;
 ALTER TABLE public."gallery" ADD COLUMN IF NOT EXISTS "created_at" timestamp with time zone DEFAULT now() NOT NULL;
+ALTER TABLE public."inventory_items" ADD COLUMN IF NOT EXISTS "craftsman_id" integer;
+ALTER TABLE public."inventory_items" ADD COLUMN IF NOT EXISTS "name" text;
+ALTER TABLE public."inventory_items" ADD COLUMN IF NOT EXISTS "unit" text DEFAULT 'قطعة' NOT NULL;
+ALTER TABLE public."inventory_items" ADD COLUMN IF NOT EXISTS "quantity" integer DEFAULT 0 NOT NULL;
+ALTER TABLE public."inventory_items" ADD COLUMN IF NOT EXISTS "low_at" integer DEFAULT 3 NOT NULL;
+ALTER TABLE public."inventory_items" ADD COLUMN IF NOT EXISTS "unit_cost" integer DEFAULT 0 NOT NULL;
+ALTER TABLE public."inventory_items" ADD COLUMN IF NOT EXISTS "updated_at" timestamp with time zone DEFAULT now() NOT NULL;
+ALTER TABLE public."inventory_items" ADD COLUMN IF NOT EXISTS "created_at" timestamp with time zone DEFAULT now() NOT NULL;
 ALTER TABLE public."job_posts" ADD COLUMN IF NOT EXISTS "user_id" integer;
 ALTER TABLE public."job_posts" ADD COLUMN IF NOT EXISTS "kind" text;
 ALTER TABLE public."job_posts" ADD COLUMN IF NOT EXISTS "title" text;
@@ -657,6 +847,13 @@ ALTER TABLE public."leads" ADD COLUMN IF NOT EXISTS "source" text DEFAULT 'profi
 ALTER TABLE public."leads" ADD COLUMN IF NOT EXISTS "status" text DEFAULT 'new' NOT NULL;
 ALTER TABLE public."leads" ADD COLUMN IF NOT EXISTS "handled_by" integer;
 ALTER TABLE public."leads" ADD COLUMN IF NOT EXISTS "created_at" timestamp with time zone DEFAULT now() NOT NULL;
+ALTER TABLE public."ledger_entries" ADD COLUMN IF NOT EXISTS "craftsman_id" integer;
+ALTER TABLE public."ledger_entries" ADD COLUMN IF NOT EXISTS "kind" text DEFAULT 'income' NOT NULL;
+ALTER TABLE public."ledger_entries" ADD COLUMN IF NOT EXISTS "category" text DEFAULT '' NOT NULL;
+ALTER TABLE public."ledger_entries" ADD COLUMN IF NOT EXISTS "amount" integer DEFAULT 0 NOT NULL;
+ALTER TABLE public."ledger_entries" ADD COLUMN IF NOT EXISTS "note" text DEFAULT '' NOT NULL;
+ALTER TABLE public."ledger_entries" ADD COLUMN IF NOT EXISTS "happened_at" timestamp with time zone DEFAULT now() NOT NULL;
+ALTER TABLE public."ledger_entries" ADD COLUMN IF NOT EXISTS "created_at" timestamp with time zone DEFAULT now() NOT NULL;
 ALTER TABLE public."locations" ADD COLUMN IF NOT EXISTS "governorate" text;
 ALTER TABLE public."locations" ADD COLUMN IF NOT EXISTS "areas" jsonb DEFAULT '[]'::jsonb NOT NULL;
 ALTER TABLE public."locations" ADD COLUMN IF NOT EXISTS "lat" double precision DEFAULT 30.0444 NOT NULL;
@@ -739,6 +936,11 @@ ALTER TABLE public."plans" ADD COLUMN IF NOT EXISTS "search_boost" integer DEFAU
 ALTER TABLE public."plans" ADD COLUMN IF NOT EXISTS "analytics" boolean DEFAULT false NOT NULL;
 ALTER TABLE public."plans" ADD COLUMN IF NOT EXISTS "cover_video" boolean DEFAULT false NOT NULL;
 ALTER TABLE public."plans" ADD COLUMN IF NOT EXISTS "custom_card" boolean DEFAULT true NOT NULL;
+ALTER TABLE public."plans" ADD COLUMN IF NOT EXISTS "crm" boolean DEFAULT false NOT NULL;
+ALTER TABLE public."plans" ADD COLUMN IF NOT EXISTS "inventory" boolean DEFAULT false NOT NULL;
+ALTER TABLE public."plans" ADD COLUMN IF NOT EXISTS "academy" boolean DEFAULT true NOT NULL;
+ALTER TABLE public."plans" ADD COLUMN IF NOT EXISTS "ambassador" boolean DEFAULT false NOT NULL;
+ALTER TABLE public."plans" ADD COLUMN IF NOT EXISTS "monthly_uploads" integer DEFAULT 40 NOT NULL;
 ALTER TABLE public."plans" ADD COLUMN IF NOT EXISTS "priority_support" boolean DEFAULT false NOT NULL;
 ALTER TABLE public."plans" ADD COLUMN IF NOT EXISTS "featured" boolean DEFAULT false NOT NULL;
 ALTER TABLE public."plans" ADD COLUMN IF NOT EXISTS "active" boolean DEFAULT true NOT NULL;
@@ -778,6 +980,10 @@ ALTER TABLE public."products" ADD COLUMN IF NOT EXISTS "likes" integer DEFAULT 0
 ALTER TABLE public."products" ADD COLUMN IF NOT EXISTS "dislikes" integer DEFAULT 0 NOT NULL;
 ALTER TABLE public."products" ADD COLUMN IF NOT EXISTS "comments_count" integer DEFAULT 0 NOT NULL;
 ALTER TABLE public."products" ADD COLUMN IF NOT EXISTS "created_at" timestamp with time zone DEFAULT now() NOT NULL;
+ALTER TABLE public."profile_views" ADD COLUMN IF NOT EXISTS "craftsman_id" integer;
+ALTER TABLE public."profile_views" ADD COLUMN IF NOT EXISTS "visitor_key" text;
+ALTER TABLE public."profile_views" ADD COLUMN IF NOT EXISTS "day" text;
+ALTER TABLE public."profile_views" ADD COLUMN IF NOT EXISTS "created_at" timestamp with time zone DEFAULT now() NOT NULL;
 ALTER TABLE public."push_subscriptions" ADD COLUMN IF NOT EXISTS "user_id" integer;
 ALTER TABLE public."push_subscriptions" ADD COLUMN IF NOT EXISTS "session_id" text;
 ALTER TABLE public."push_subscriptions" ADD COLUMN IF NOT EXISTS "endpoint" text;
@@ -794,6 +1000,12 @@ ALTER TABLE public."quotes" ADD COLUMN IF NOT EXISTS "notes" text DEFAULT '' NOT
 ALTER TABLE public."quotes" ADD COLUMN IF NOT EXISTS "includes_materials" boolean DEFAULT false NOT NULL;
 ALTER TABLE public."quotes" ADD COLUMN IF NOT EXISTS "status" text DEFAULT 'pending' NOT NULL;
 ALTER TABLE public."quotes" ADD COLUMN IF NOT EXISTS "created_at" timestamp with time zone DEFAULT now() NOT NULL;
+ALTER TABLE public."referrals" ADD COLUMN IF NOT EXISTS "referrer_user_id" integer;
+ALTER TABLE public."referrals" ADD COLUMN IF NOT EXISTS "invited_user_id" integer;
+ALTER TABLE public."referrals" ADD COLUMN IF NOT EXISTS "code" text;
+ALTER TABLE public."referrals" ADD COLUMN IF NOT EXISTS "status" text DEFAULT 'joined' NOT NULL;
+ALTER TABLE public."referrals" ADD COLUMN IF NOT EXISTS "reward_note" text DEFAULT '' NOT NULL;
+ALTER TABLE public."referrals" ADD COLUMN IF NOT EXISTS "created_at" timestamp with time zone DEFAULT now() NOT NULL;
 ALTER TABLE public."reports" ADD COLUMN IF NOT EXISTS "target_type" text DEFAULT 'craftsman' NOT NULL;
 ALTER TABLE public."reports" ADD COLUMN IF NOT EXISTS "target_id" integer;
 ALTER TABLE public."reports" ADD COLUMN IF NOT EXISTS "craftsman_id" integer;
@@ -823,6 +1035,13 @@ ALTER TABLE public."security_events" ADD COLUMN IF NOT EXISTS "path" text DEFAUL
 ALTER TABLE public."security_events" ADD COLUMN IF NOT EXISTS "message" text DEFAULT '' NOT NULL;
 ALTER TABLE public."security_events" ADD COLUMN IF NOT EXISTS "meta" jsonb DEFAULT '{}'::jsonb NOT NULL;
 ALTER TABLE public."security_events" ADD COLUMN IF NOT EXISTS "created_at" timestamp with time zone DEFAULT now() NOT NULL;
+ALTER TABLE public."service_reminders" ADD COLUMN IF NOT EXISTS "craftsman_id" integer;
+ALTER TABLE public."service_reminders" ADD COLUMN IF NOT EXISTS "customer_id" integer;
+ALTER TABLE public."service_reminders" ADD COLUMN IF NOT EXISTS "title" text;
+ALTER TABLE public."service_reminders" ADD COLUMN IF NOT EXISTS "due_at" timestamp with time zone;
+ALTER TABLE public."service_reminders" ADD COLUMN IF NOT EXISTS "status" text DEFAULT 'pending' NOT NULL;
+ALTER TABLE public."service_reminders" ADD COLUMN IF NOT EXISTS "notes" text DEFAULT '' NOT NULL;
+ALTER TABLE public."service_reminders" ADD COLUMN IF NOT EXISTS "created_at" timestamp with time zone DEFAULT now() NOT NULL;
 ALTER TABLE public."service_requests" ADD COLUMN IF NOT EXISTS "tracking_code" text;
 ALTER TABLE public."service_requests" ADD COLUMN IF NOT EXISTS "customer_user_id" integer;
 ALTER TABLE public."service_requests" ADD COLUMN IF NOT EXISTS "customer_name" text;
@@ -899,6 +1118,11 @@ ALTER TABLE public."team_invites" ADD COLUMN IF NOT EXISTS "used_by_id" integer;
 ALTER TABLE public."team_invites" ADD COLUMN IF NOT EXISTS "used_at" timestamp with time zone;
 ALTER TABLE public."team_invites" ADD COLUMN IF NOT EXISTS "expires_at" timestamp with time zone;
 ALTER TABLE public."team_invites" ADD COLUMN IF NOT EXISTS "created_at" timestamp with time zone DEFAULT now() NOT NULL;
+ALTER TABLE public."usage_counters" ADD COLUMN IF NOT EXISTS "scope" text;
+ALTER TABLE public."usage_counters" ADD COLUMN IF NOT EXISTS "key" text;
+ALTER TABLE public."usage_counters" ADD COLUMN IF NOT EXISTS "day" text;
+ALTER TABLE public."usage_counters" ADD COLUMN IF NOT EXISTS "count" integer DEFAULT 0 NOT NULL;
+ALTER TABLE public."usage_counters" ADD COLUMN IF NOT EXISTS "updated_at" timestamp with time zone DEFAULT now() NOT NULL;
 ALTER TABLE public."users" ADD COLUMN IF NOT EXISTS "name" text;
 ALTER TABLE public."users" ADD COLUMN IF NOT EXISTS "email" text;
 ALTER TABLE public."users" ADD COLUMN IF NOT EXISTS "phone" text DEFAULT '' NOT NULL;
@@ -921,6 +1145,16 @@ ALTER TABLE public."verification_requests" ADD COLUMN IF NOT EXISTS "created_at"
 ALTER TABLE public."verification_requests" ADD COLUMN IF NOT EXISTS "reviewed_at" timestamp with time zone;
 
 -- 3) Unique / composite constraints (skipped with a notice if old data conflicts)
+DO $s$ BEGIN
+  EXECUTE $q$ALTER TABLE public."academy_courses" ADD CONSTRAINT "academy_courses_slug_unique" UNIQUE("slug")$q$;
+EXCEPTION WHEN duplicate_object OR duplicate_table OR invalid_table_definition THEN NULL;
+  WHEN others THEN RAISE NOTICE 'skipped academy_courses_slug_unique: %', SQLERRM;
+END $s$;
+DO $s$ BEGIN
+  EXECUTE $q$ALTER TABLE public."ambassador_profiles" ADD CONSTRAINT "ambassador_profiles_user_id_unique" UNIQUE("user_id")$q$;
+EXCEPTION WHEN duplicate_object OR duplicate_table OR invalid_table_definition THEN NULL;
+  WHEN others THEN RAISE NOTICE 'skipped ambassador_profiles_user_id_unique: %', SQLERRM;
+END $s$;
 DO $s$ BEGIN
   EXECUTE $q$ALTER TABLE public."card_designs" ADD CONSTRAINT "card_designs_craftsman_id_unique" UNIQUE("craftsman_id")$q$;
 EXCEPTION WHEN duplicate_object OR duplicate_table OR invalid_table_definition THEN NULL;
@@ -957,6 +1191,11 @@ EXCEPTION WHEN duplicate_object OR duplicate_table OR invalid_table_definition T
   WHEN others THEN RAISE NOTICE 'skipped plans_slug_unique: %', SQLERRM;
 END $s$;
 DO $s$ BEGIN
+  EXECUTE $q$ALTER TABLE public."referrals" ADD CONSTRAINT "referrals_invited_user_id_unique" UNIQUE("invited_user_id")$q$;
+EXCEPTION WHEN duplicate_object OR duplicate_table OR invalid_table_definition THEN NULL;
+  WHEN others THEN RAISE NOTICE 'skipped referrals_invited_user_id_unique: %', SQLERRM;
+END $s$;
+DO $s$ BEGIN
   EXECUTE $q$ALTER TABLE public."service_requests" ADD CONSTRAINT "service_requests_tracking_code_unique" UNIQUE("tracking_code")$q$;
 EXCEPTION WHEN duplicate_object OR duplicate_table OR invalid_table_definition THEN NULL;
   WHEN others THEN RAISE NOTICE 'skipped service_requests_tracking_code_unique: %', SQLERRM;
@@ -984,6 +1223,36 @@ END $s$;
 
 -- 4) Foreign keys and indexes
 DO $s$ BEGIN
+  EXECUTE $q$ALTER TABLE public."academy_courses" ADD CONSTRAINT "academy_courses_created_by_users_id_fk" FOREIGN KEY ("created_by") REFERENCES public."users"("id") ON DELETE set null ON UPDATE no action$q$;
+EXCEPTION WHEN duplicate_object OR duplicate_table OR invalid_table_definition THEN NULL;
+  WHEN others THEN RAISE NOTICE 'skipped academy_courses_created_by_users_id_fk: %', SQLERRM;
+END $s$;
+DO $s$ BEGIN
+  EXECUTE $q$ALTER TABLE public."academy_lessons" ADD CONSTRAINT "academy_lessons_course_id_academy_courses_id_fk" FOREIGN KEY ("course_id") REFERENCES public."academy_courses"("id") ON DELETE cascade ON UPDATE no action$q$;
+EXCEPTION WHEN duplicate_object OR duplicate_table OR invalid_table_definition THEN NULL;
+  WHEN others THEN RAISE NOTICE 'skipped academy_lessons_course_id_academy_courses_id_fk: %', SQLERRM;
+END $s$;
+DO $s$ BEGIN
+  EXECUTE $q$ALTER TABLE public."academy_progress" ADD CONSTRAINT "academy_progress_course_id_academy_courses_id_fk" FOREIGN KEY ("course_id") REFERENCES public."academy_courses"("id") ON DELETE cascade ON UPDATE no action$q$;
+EXCEPTION WHEN duplicate_object OR duplicate_table OR invalid_table_definition THEN NULL;
+  WHEN others THEN RAISE NOTICE 'skipped academy_progress_course_id_academy_courses_id_fk: %', SQLERRM;
+END $s$;
+DO $s$ BEGIN
+  EXECUTE $q$ALTER TABLE public."academy_progress" ADD CONSTRAINT "academy_progress_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES public."users"("id") ON DELETE cascade ON UPDATE no action$q$;
+EXCEPTION WHEN duplicate_object OR duplicate_table OR invalid_table_definition THEN NULL;
+  WHEN others THEN RAISE NOTICE 'skipped academy_progress_user_id_users_id_fk: %', SQLERRM;
+END $s$;
+DO $s$ BEGIN
+  EXECUTE $q$ALTER TABLE public."ambassador_profiles" ADD CONSTRAINT "ambassador_profiles_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES public."users"("id") ON DELETE cascade ON UPDATE no action$q$;
+EXCEPTION WHEN duplicate_object OR duplicate_table OR invalid_table_definition THEN NULL;
+  WHEN others THEN RAISE NOTICE 'skipped ambassador_profiles_user_id_users_id_fk: %', SQLERRM;
+END $s$;
+DO $s$ BEGIN
+  EXECUTE $q$ALTER TABLE public."ambassador_profiles" ADD CONSTRAINT "ambassador_profiles_created_by_users_id_fk" FOREIGN KEY ("created_by") REFERENCES public."users"("id") ON DELETE set null ON UPDATE no action$q$;
+EXCEPTION WHEN duplicate_object OR duplicate_table OR invalid_table_definition THEN NULL;
+  WHEN others THEN RAISE NOTICE 'skipped ambassador_profiles_created_by_users_id_fk: %', SQLERRM;
+END $s$;
+DO $s$ BEGIN
   EXECUTE $q$ALTER TABLE public."audit_logs" ADD CONSTRAINT "audit_logs_actor_id_users_id_fk" FOREIGN KEY ("actor_id") REFERENCES public."users"("id") ON DELETE set null ON UPDATE no action$q$;
 EXCEPTION WHEN duplicate_object OR duplicate_table OR invalid_table_definition THEN NULL;
   WHEN others THEN RAISE NOTICE 'skipped audit_logs_actor_id_users_id_fk: %', SQLERRM;
@@ -999,6 +1268,16 @@ EXCEPTION WHEN duplicate_object OR duplicate_table OR invalid_table_definition T
   WHEN others THEN RAISE NOTICE 'skipped complaints_user_id_users_id_fk: %', SQLERRM;
 END $s$;
 DO $s$ BEGIN
+  EXECUTE $q$ALTER TABLE public."craftsman_achievements" ADD CONSTRAINT "craftsman_achievements_craftsman_id_craftsmen_id_fk" FOREIGN KEY ("craftsman_id") REFERENCES public."craftsmen"("id") ON DELETE cascade ON UPDATE no action$q$;
+EXCEPTION WHEN duplicate_object OR duplicate_table OR invalid_table_definition THEN NULL;
+  WHEN others THEN RAISE NOTICE 'skipped craftsman_achievements_craftsman_id_craftsmen_id_fk: %', SQLERRM;
+END $s$;
+DO $s$ BEGIN
+  EXECUTE $q$ALTER TABLE public."craftsman_customers" ADD CONSTRAINT "craftsman_customers_craftsman_id_craftsmen_id_fk" FOREIGN KEY ("craftsman_id") REFERENCES public."craftsmen"("id") ON DELETE cascade ON UPDATE no action$q$;
+EXCEPTION WHEN duplicate_object OR duplicate_table OR invalid_table_definition THEN NULL;
+  WHEN others THEN RAISE NOTICE 'skipped craftsman_customers_craftsman_id_craftsmen_id_fk: %', SQLERRM;
+END $s$;
+DO $s$ BEGIN
   EXECUTE $q$ALTER TABLE public."craftsmen" ADD CONSTRAINT "craftsmen_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES public."users"("id") ON DELETE set null ON UPDATE no action$q$;
 EXCEPTION WHEN duplicate_object OR duplicate_table OR invalid_table_definition THEN NULL;
   WHEN others THEN RAISE NOTICE 'skipped craftsmen_user_id_users_id_fk: %', SQLERRM;
@@ -1007,6 +1286,16 @@ DO $s$ BEGIN
   EXECUTE $q$ALTER TABLE public."craftsmen" ADD CONSTRAINT "craftsmen_plan_id_plans_id_fk" FOREIGN KEY ("plan_id") REFERENCES public."plans"("id") ON DELETE set null ON UPDATE no action$q$;
 EXCEPTION WHEN duplicate_object OR duplicate_table OR invalid_table_definition THEN NULL;
   WHEN others THEN RAISE NOTICE 'skipped craftsmen_plan_id_plans_id_fk: %', SQLERRM;
+END $s$;
+DO $s$ BEGIN
+  EXECUTE $q$ALTER TABLE public."customer_interactions" ADD CONSTRAINT "customer_interactions_craftsman_id_craftsmen_id_fk" FOREIGN KEY ("craftsman_id") REFERENCES public."craftsmen"("id") ON DELETE cascade ON UPDATE no action$q$;
+EXCEPTION WHEN duplicate_object OR duplicate_table OR invalid_table_definition THEN NULL;
+  WHEN others THEN RAISE NOTICE 'skipped customer_interactions_craftsman_id_craftsmen_id_fk: %', SQLERRM;
+END $s$;
+DO $s$ BEGIN
+  EXECUTE $q$ALTER TABLE public."customer_interactions" ADD CONSTRAINT "customer_interactions_customer_id_craftsman_customers_id_fk" FOREIGN KEY ("customer_id") REFERENCES public."craftsman_customers"("id") ON DELETE cascade ON UPDATE no action$q$;
+EXCEPTION WHEN duplicate_object OR duplicate_table OR invalid_table_definition THEN NULL;
+  WHEN others THEN RAISE NOTICE 'skipped customer_interactions_customer_id_craftsman_customers_id_fk: %', SQLERRM;
 END $s$;
 DO $s$ BEGIN
   EXECUTE $q$ALTER TABLE public."discount_codes" ADD CONSTRAINT "discount_codes_created_by_users_id_fk" FOREIGN KEY ("created_by") REFERENCES public."users"("id") ON DELETE set null ON UPDATE no action$q$;
@@ -1029,6 +1318,11 @@ EXCEPTION WHEN duplicate_object OR duplicate_table OR invalid_table_definition T
   WHEN others THEN RAISE NOTICE 'skipped gallery_craftsman_id_craftsmen_id_fk: %', SQLERRM;
 END $s$;
 DO $s$ BEGIN
+  EXECUTE $q$ALTER TABLE public."inventory_items" ADD CONSTRAINT "inventory_items_craftsman_id_craftsmen_id_fk" FOREIGN KEY ("craftsman_id") REFERENCES public."craftsmen"("id") ON DELETE cascade ON UPDATE no action$q$;
+EXCEPTION WHEN duplicate_object OR duplicate_table OR invalid_table_definition THEN NULL;
+  WHEN others THEN RAISE NOTICE 'skipped inventory_items_craftsman_id_craftsmen_id_fk: %', SQLERRM;
+END $s$;
+DO $s$ BEGIN
   EXECUTE $q$ALTER TABLE public."job_posts" ADD CONSTRAINT "job_posts_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES public."users"("id") ON DELETE cascade ON UPDATE no action$q$;
 EXCEPTION WHEN duplicate_object OR duplicate_table OR invalid_table_definition THEN NULL;
   WHEN others THEN RAISE NOTICE 'skipped job_posts_user_id_users_id_fk: %', SQLERRM;
@@ -1042,6 +1336,11 @@ DO $s$ BEGIN
   EXECUTE $q$ALTER TABLE public."leads" ADD CONSTRAINT "leads_customer_user_id_users_id_fk" FOREIGN KEY ("customer_user_id") REFERENCES public."users"("id") ON DELETE set null ON UPDATE no action$q$;
 EXCEPTION WHEN duplicate_object OR duplicate_table OR invalid_table_definition THEN NULL;
   WHEN others THEN RAISE NOTICE 'skipped leads_customer_user_id_users_id_fk: %', SQLERRM;
+END $s$;
+DO $s$ BEGIN
+  EXECUTE $q$ALTER TABLE public."ledger_entries" ADD CONSTRAINT "ledger_entries_craftsman_id_craftsmen_id_fk" FOREIGN KEY ("craftsman_id") REFERENCES public."craftsmen"("id") ON DELETE cascade ON UPDATE no action$q$;
+EXCEPTION WHEN duplicate_object OR duplicate_table OR invalid_table_definition THEN NULL;
+  WHEN others THEN RAISE NOTICE 'skipped ledger_entries_craftsman_id_craftsmen_id_fk: %', SQLERRM;
 END $s$;
 DO $s$ BEGIN
   EXECUTE $q$ALTER TABLE public."media_uploads" ADD CONSTRAINT "media_uploads_uploader_user_id_users_id_fk" FOREIGN KEY ("uploader_user_id") REFERENCES public."users"("id") ON DELETE set null ON UPDATE no action$q$;
@@ -1134,6 +1433,11 @@ EXCEPTION WHEN duplicate_object OR duplicate_table OR invalid_table_definition T
   WHEN others THEN RAISE NOTICE 'skipped products_seller_id_users_id_fk: %', SQLERRM;
 END $s$;
 DO $s$ BEGIN
+  EXECUTE $q$ALTER TABLE public."profile_views" ADD CONSTRAINT "profile_views_craftsman_id_craftsmen_id_fk" FOREIGN KEY ("craftsman_id") REFERENCES public."craftsmen"("id") ON DELETE cascade ON UPDATE no action$q$;
+EXCEPTION WHEN duplicate_object OR duplicate_table OR invalid_table_definition THEN NULL;
+  WHEN others THEN RAISE NOTICE 'skipped profile_views_craftsman_id_craftsmen_id_fk: %', SQLERRM;
+END $s$;
+DO $s$ BEGIN
   EXECUTE $q$ALTER TABLE public."push_subscriptions" ADD CONSTRAINT "push_subscriptions_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES public."users"("id") ON DELETE cascade ON UPDATE no action$q$;
 EXCEPTION WHEN duplicate_object OR duplicate_table OR invalid_table_definition THEN NULL;
   WHEN others THEN RAISE NOTICE 'skipped push_subscriptions_user_id_users_id_fk: %', SQLERRM;
@@ -1152,6 +1456,16 @@ DO $s$ BEGIN
   EXECUTE $q$ALTER TABLE public."quotes" ADD CONSTRAINT "quotes_craftsman_id_craftsmen_id_fk" FOREIGN KEY ("craftsman_id") REFERENCES public."craftsmen"("id") ON DELETE cascade ON UPDATE no action$q$;
 EXCEPTION WHEN duplicate_object OR duplicate_table OR invalid_table_definition THEN NULL;
   WHEN others THEN RAISE NOTICE 'skipped quotes_craftsman_id_craftsmen_id_fk: %', SQLERRM;
+END $s$;
+DO $s$ BEGIN
+  EXECUTE $q$ALTER TABLE public."referrals" ADD CONSTRAINT "referrals_referrer_user_id_users_id_fk" FOREIGN KEY ("referrer_user_id") REFERENCES public."users"("id") ON DELETE cascade ON UPDATE no action$q$;
+EXCEPTION WHEN duplicate_object OR duplicate_table OR invalid_table_definition THEN NULL;
+  WHEN others THEN RAISE NOTICE 'skipped referrals_referrer_user_id_users_id_fk: %', SQLERRM;
+END $s$;
+DO $s$ BEGIN
+  EXECUTE $q$ALTER TABLE public."referrals" ADD CONSTRAINT "referrals_invited_user_id_users_id_fk" FOREIGN KEY ("invited_user_id") REFERENCES public."users"("id") ON DELETE set null ON UPDATE no action$q$;
+EXCEPTION WHEN duplicate_object OR duplicate_table OR invalid_table_definition THEN NULL;
+  WHEN others THEN RAISE NOTICE 'skipped referrals_invited_user_id_users_id_fk: %', SQLERRM;
 END $s$;
 DO $s$ BEGIN
   EXECUTE $q$ALTER TABLE public."reports" ADD CONSTRAINT "reports_craftsman_id_craftsmen_id_fk" FOREIGN KEY ("craftsman_id") REFERENCES public."craftsmen"("id") ON DELETE set null ON UPDATE no action$q$;
@@ -1177,6 +1491,16 @@ DO $s$ BEGIN
   EXECUTE $q$ALTER TABLE public."security_events" ADD CONSTRAINT "security_events_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES public."users"("id") ON DELETE set null ON UPDATE no action$q$;
 EXCEPTION WHEN duplicate_object OR duplicate_table OR invalid_table_definition THEN NULL;
   WHEN others THEN RAISE NOTICE 'skipped security_events_user_id_users_id_fk: %', SQLERRM;
+END $s$;
+DO $s$ BEGIN
+  EXECUTE $q$ALTER TABLE public."service_reminders" ADD CONSTRAINT "service_reminders_craftsman_id_craftsmen_id_fk" FOREIGN KEY ("craftsman_id") REFERENCES public."craftsmen"("id") ON DELETE cascade ON UPDATE no action$q$;
+EXCEPTION WHEN duplicate_object OR duplicate_table OR invalid_table_definition THEN NULL;
+  WHEN others THEN RAISE NOTICE 'skipped service_reminders_craftsman_id_craftsmen_id_fk: %', SQLERRM;
+END $s$;
+DO $s$ BEGIN
+  EXECUTE $q$ALTER TABLE public."service_reminders" ADD CONSTRAINT "service_reminders_customer_id_craftsman_customers_id_fk" FOREIGN KEY ("customer_id") REFERENCES public."craftsman_customers"("id") ON DELETE set null ON UPDATE no action$q$;
+EXCEPTION WHEN duplicate_object OR duplicate_table OR invalid_table_definition THEN NULL;
+  WHEN others THEN RAISE NOTICE 'skipped service_reminders_customer_id_craftsman_customers_id_fk: %', SQLERRM;
 END $s$;
 DO $s$ BEGIN
   EXECUTE $q$ALTER TABLE public."service_requests" ADD CONSTRAINT "service_requests_customer_user_id_users_id_fk" FOREIGN KEY ("customer_user_id") REFERENCES public."users"("id") ON DELETE set null ON UPDATE no action$q$;
@@ -1234,9 +1558,29 @@ EXCEPTION WHEN duplicate_object OR duplicate_table OR invalid_table_definition T
   WHEN others THEN RAISE NOTICE 'skipped verification_requests_craftsman_id_craftsmen_id_fk: %', SQLERRM;
 END $s$;
 DO $s$ BEGIN
+  EXECUTE $q$CREATE INDEX IF NOT EXISTS "academy_course_active_idx" ON public."academy_courses" USING btree ("active","sort_order")$q$;
+EXCEPTION WHEN duplicate_object OR duplicate_table OR invalid_table_definition THEN NULL;
+  WHEN others THEN RAISE NOTICE 'skipped academy_course_active_idx: %', SQLERRM;
+END $s$;
+DO $s$ BEGIN
+  EXECUTE $q$CREATE INDEX IF NOT EXISTS "academy_lesson_course_idx" ON public."academy_lessons" USING btree ("course_id","sort_order")$q$;
+EXCEPTION WHEN duplicate_object OR duplicate_table OR invalid_table_definition THEN NULL;
+  WHEN others THEN RAISE NOTICE 'skipped academy_lesson_course_idx: %', SQLERRM;
+END $s$;
+DO $s$ BEGIN
+  EXECUTE $q$CREATE UNIQUE INDEX IF NOT EXISTS "academy_progress_unique" ON public."academy_progress" USING btree ("course_id","user_id")$q$;
+EXCEPTION WHEN duplicate_object OR duplicate_table OR invalid_table_definition THEN NULL;
+  WHEN others THEN RAISE NOTICE 'skipped academy_progress_unique: %', SQLERRM;
+END $s$;
+DO $s$ BEGIN
   EXECUTE $q$CREATE INDEX IF NOT EXISTS "ads_placement_idx" ON public."ads" USING btree ("placement")$q$;
 EXCEPTION WHEN duplicate_object OR duplicate_table OR invalid_table_definition THEN NULL;
   WHEN others THEN RAISE NOTICE 'skipped ads_placement_idx: %', SQLERRM;
+END $s$;
+DO $s$ BEGIN
+  EXECUTE $q$CREATE INDEX IF NOT EXISTS "ambassador_status_idx" ON public."ambassador_profiles" USING btree ("status")$q$;
+EXCEPTION WHEN duplicate_object OR duplicate_table OR invalid_table_definition THEN NULL;
+  WHEN others THEN RAISE NOTICE 'skipped ambassador_status_idx: %', SQLERRM;
 END $s$;
 DO $s$ BEGIN
   EXECUTE $q$CREATE INDEX IF NOT EXISTS "audit_logs_created_idx" ON public."audit_logs" USING btree ("created_at")$q$;
@@ -1247,6 +1591,16 @@ DO $s$ BEGIN
   EXECUTE $q$CREATE INDEX IF NOT EXISTS "complaints_status_created_idx" ON public."complaints" USING btree ("status","created_at")$q$;
 EXCEPTION WHEN duplicate_object OR duplicate_table OR invalid_table_definition THEN NULL;
   WHEN others THEN RAISE NOTICE 'skipped complaints_status_created_idx: %', SQLERRM;
+END $s$;
+DO $s$ BEGIN
+  EXECUTE $q$CREATE UNIQUE INDEX IF NOT EXISTS "achievement_unique" ON public."craftsman_achievements" USING btree ("craftsman_id","key","period")$q$;
+EXCEPTION WHEN duplicate_object OR duplicate_table OR invalid_table_definition THEN NULL;
+  WHEN others THEN RAISE NOTICE 'skipped achievement_unique: %', SQLERRM;
+END $s$;
+DO $s$ BEGIN
+  EXECUTE $q$CREATE INDEX IF NOT EXISTS "customer_book_idx" ON public."craftsman_customers" USING btree ("craftsman_id","created_at")$q$;
+EXCEPTION WHEN duplicate_object OR duplicate_table OR invalid_table_definition THEN NULL;
+  WHEN others THEN RAISE NOTICE 'skipped customer_book_idx: %', SQLERRM;
 END $s$;
 DO $s$ BEGIN
   EXECUTE $q$CREATE INDEX IF NOT EXISTS "craftsmen_city_idx" ON public."craftsmen" USING btree ("city")$q$;
@@ -1269,6 +1623,11 @@ EXCEPTION WHEN duplicate_object OR duplicate_table OR invalid_table_definition T
   WHEN others THEN RAISE NOTICE 'skipped craftsmen_user_idx: %', SQLERRM;
 END $s$;
 DO $s$ BEGIN
+  EXECUTE $q$CREATE INDEX IF NOT EXISTS "interaction_customer_idx" ON public."customer_interactions" USING btree ("customer_id","happened_at")$q$;
+EXCEPTION WHEN duplicate_object OR duplicate_table OR invalid_table_definition THEN NULL;
+  WHEN others THEN RAISE NOTICE 'skipped interaction_customer_idx: %', SQLERRM;
+END $s$;
+DO $s$ BEGIN
   EXECUTE $q$CREATE UNIQUE INDEX IF NOT EXISTS "fav_unique_idx" ON public."favorites" USING btree ("craftsman_id","visitor_key")$q$;
 EXCEPTION WHEN duplicate_object OR duplicate_table OR invalid_table_definition THEN NULL;
   WHEN others THEN RAISE NOTICE 'skipped fav_unique_idx: %', SQLERRM;
@@ -1277,6 +1636,11 @@ DO $s$ BEGIN
   EXECUTE $q$CREATE INDEX IF NOT EXISTS "gallery_craftsman_idx" ON public."gallery" USING btree ("craftsman_id")$q$;
 EXCEPTION WHEN duplicate_object OR duplicate_table OR invalid_table_definition THEN NULL;
   WHEN others THEN RAISE NOTICE 'skipped gallery_craftsman_idx: %', SQLERRM;
+END $s$;
+DO $s$ BEGIN
+  EXECUTE $q$CREATE INDEX IF NOT EXISTS "inventory_craftsman_idx" ON public."inventory_items" USING btree ("craftsman_id","name")$q$;
+EXCEPTION WHEN duplicate_object OR duplicate_table OR invalid_table_definition THEN NULL;
+  WHEN others THEN RAISE NOTICE 'skipped inventory_craftsman_idx: %', SQLERRM;
 END $s$;
 DO $s$ BEGIN
   EXECUTE $q$CREATE INDEX IF NOT EXISTS "job_posts_kind_created_idx" ON public."job_posts" USING btree ("kind","status","created_at")$q$;
@@ -1292,6 +1656,11 @@ DO $s$ BEGIN
   EXECUTE $q$CREATE INDEX IF NOT EXISTS "leads_craftsman_idx" ON public."leads" USING btree ("craftsman_id")$q$;
 EXCEPTION WHEN duplicate_object OR duplicate_table OR invalid_table_definition THEN NULL;
   WHEN others THEN RAISE NOTICE 'skipped leads_craftsman_idx: %', SQLERRM;
+END $s$;
+DO $s$ BEGIN
+  EXECUTE $q$CREATE INDEX IF NOT EXISTS "ledger_idx" ON public."ledger_entries" USING btree ("craftsman_id","happened_at")$q$;
+EXCEPTION WHEN duplicate_object OR duplicate_table OR invalid_table_definition THEN NULL;
+  WHEN others THEN RAISE NOTICE 'skipped ledger_idx: %', SQLERRM;
 END $s$;
 DO $s$ BEGIN
   EXECUTE $q$CREATE INDEX IF NOT EXISTS "login_attempts_email_idx" ON public."login_attempts" USING btree ("email","created_at")$q$;
@@ -1379,6 +1748,16 @@ EXCEPTION WHEN duplicate_object OR duplicate_table OR invalid_table_definition T
   WHEN others THEN RAISE NOTICE 'skipped products_status_created_idx: %', SQLERRM;
 END $s$;
 DO $s$ BEGIN
+  EXECUTE $q$CREATE UNIQUE INDEX IF NOT EXISTS "profile_view_unique" ON public."profile_views" USING btree ("craftsman_id","visitor_key","day")$q$;
+EXCEPTION WHEN duplicate_object OR duplicate_table OR invalid_table_definition THEN NULL;
+  WHEN others THEN RAISE NOTICE 'skipped profile_view_unique: %', SQLERRM;
+END $s$;
+DO $s$ BEGIN
+  EXECUTE $q$CREATE INDEX IF NOT EXISTS "profile_view_day_idx" ON public."profile_views" USING btree ("craftsman_id","day")$q$;
+EXCEPTION WHEN duplicate_object OR duplicate_table OR invalid_table_definition THEN NULL;
+  WHEN others THEN RAISE NOTICE 'skipped profile_view_day_idx: %', SQLERRM;
+END $s$;
+DO $s$ BEGIN
   EXECUTE $q$CREATE UNIQUE INDEX IF NOT EXISTS "push_endpoint_idx" ON public."push_subscriptions" USING btree ("endpoint")$q$;
 EXCEPTION WHEN duplicate_object OR duplicate_table OR invalid_table_definition THEN NULL;
   WHEN others THEN RAISE NOTICE 'skipped push_endpoint_idx: %', SQLERRM;
@@ -1397,6 +1776,11 @@ DO $s$ BEGIN
   EXECUTE $q$CREATE INDEX IF NOT EXISTS "quotes_craftsman_idx" ON public."quotes" USING btree ("craftsman_id")$q$;
 EXCEPTION WHEN duplicate_object OR duplicate_table OR invalid_table_definition THEN NULL;
   WHEN others THEN RAISE NOTICE 'skipped quotes_craftsman_idx: %', SQLERRM;
+END $s$;
+DO $s$ BEGIN
+  EXECUTE $q$CREATE INDEX IF NOT EXISTS "referral_referrer_idx" ON public."referrals" USING btree ("referrer_user_id","created_at")$q$;
+EXCEPTION WHEN duplicate_object OR duplicate_table OR invalid_table_definition THEN NULL;
+  WHEN others THEN RAISE NOTICE 'skipped referral_referrer_idx: %', SQLERRM;
 END $s$;
 DO $s$ BEGIN
   EXECUTE $q$CREATE INDEX IF NOT EXISTS "reports_status_idx" ON public."reports" USING btree ("status")$q$;
@@ -1427,6 +1811,11 @@ DO $s$ BEGIN
   EXECUTE $q$CREATE INDEX IF NOT EXISTS "security_events_type_idx" ON public."security_events" USING btree ("type","created_at")$q$;
 EXCEPTION WHEN duplicate_object OR duplicate_table OR invalid_table_definition THEN NULL;
   WHEN others THEN RAISE NOTICE 'skipped security_events_type_idx: %', SQLERRM;
+END $s$;
+DO $s$ BEGIN
+  EXECUTE $q$CREATE INDEX IF NOT EXISTS "reminder_due_idx" ON public."service_reminders" USING btree ("craftsman_id","status","due_at")$q$;
+EXCEPTION WHEN duplicate_object OR duplicate_table OR invalid_table_definition THEN NULL;
+  WHEN others THEN RAISE NOTICE 'skipped reminder_due_idx: %', SQLERRM;
 END $s$;
 DO $s$ BEGIN
   EXECUTE $q$CREATE INDEX IF NOT EXISTS "sreq_craft_idx" ON public."service_requests" USING btree ("craft")$q$;
@@ -1482,6 +1871,16 @@ DO $s$ BEGIN
   EXECUTE $q$CREATE INDEX IF NOT EXISTS "team_invites_creator_idx" ON public."team_invites" USING btree ("created_by_id")$q$;
 EXCEPTION WHEN duplicate_object OR duplicate_table OR invalid_table_definition THEN NULL;
   WHEN others THEN RAISE NOTICE 'skipped team_invites_creator_idx: %', SQLERRM;
+END $s$;
+DO $s$ BEGIN
+  EXECUTE $q$CREATE UNIQUE INDEX IF NOT EXISTS "usage_counter_unique" ON public."usage_counters" USING btree ("scope","key","day")$q$;
+EXCEPTION WHEN duplicate_object OR duplicate_table OR invalid_table_definition THEN NULL;
+  WHEN others THEN RAISE NOTICE 'skipped usage_counter_unique: %', SQLERRM;
+END $s$;
+DO $s$ BEGIN
+  EXECUTE $q$CREATE INDEX IF NOT EXISTS "usage_counter_day_idx" ON public."usage_counters" USING btree ("day")$q$;
+EXCEPTION WHEN duplicate_object OR duplicate_table OR invalid_table_definition THEN NULL;
+  WHEN others THEN RAISE NOTICE 'skipped usage_counter_day_idx: %', SQLERRM;
 END $s$;
 DO $s$ BEGIN
   EXECUTE $q$CREATE INDEX IF NOT EXISTS "verif_craftsman_idx" ON public."verification_requests" USING btree ("craftsman_id")$q$;
@@ -1564,7 +1963,7 @@ $cleanup$;
 DO $protect$
 DECLARE t text; client_role text; seq text;
 BEGIN
-  FOREACH t IN ARRAY ARRAY['ads', 'app_secrets', 'audit_logs', 'card_designs', 'complaints', 'craftsmen', 'discount_codes', 'favorites', 'gallery', 'job_posts', 'leads', 'locations', 'login_attempts', 'media_uploads', 'notifications', 'password_resets', 'payment_methods', 'payments', 'plans', 'product_comments', 'product_favorites', 'product_orders', 'product_reactions', 'products', 'push_subscriptions', 'quotes', 'reports', 'reviews', 'security_events', 'service_requests', 'services', 'sessions', 'site_settings', 'specialties', 'staff', 'subscriptions', 'team_invites', 'users', 'verification_requests'] LOOP
+  FOREACH t IN ARRAY ARRAY['academy_courses', 'academy_lessons', 'academy_progress', 'ads', 'ambassador_profiles', 'app_secrets', 'audit_logs', 'card_designs', 'complaints', 'craftsman_achievements', 'craftsman_customers', 'craftsmen', 'customer_interactions', 'discount_codes', 'favorites', 'gallery', 'inventory_items', 'job_posts', 'leads', 'ledger_entries', 'locations', 'login_attempts', 'media_uploads', 'notifications', 'password_resets', 'payment_methods', 'payments', 'plans', 'product_comments', 'product_favorites', 'product_orders', 'product_reactions', 'products', 'profile_views', 'push_subscriptions', 'quotes', 'referrals', 'reports', 'reviews', 'security_events', 'service_reminders', 'service_requests', 'services', 'sessions', 'site_settings', 'specialties', 'staff', 'subscriptions', 'team_invites', 'usage_counters', 'users', 'verification_requests'] LOOP
     EXECUTE format('ALTER TABLE public.%I ENABLE ROW LEVEL SECURITY', t);
     EXECUTE format('REVOKE ALL ON TABLE public.%I FROM PUBLIC', t);
     seq := NULL;
@@ -1581,6 +1980,6 @@ BEGIN
   END LOOP;
 END $protect$;
 
--- 7) Verify: should return 39
-SELECT count(*) AS hirfati_tables FROM information_schema.tables WHERE table_schema = 'public' AND table_name IN ('ads', 'app_secrets', 'audit_logs', 'card_designs', 'complaints', 'craftsmen', 'discount_codes', 'favorites', 'gallery', 'job_posts', 'leads', 'locations', 'login_attempts', 'media_uploads', 'notifications', 'password_resets', 'payment_methods', 'payments', 'plans', 'product_comments', 'product_favorites', 'product_orders', 'product_reactions', 'products', 'push_subscriptions', 'quotes', 'reports', 'reviews', 'security_events', 'service_requests', 'services', 'sessions', 'site_settings', 'specialties', 'staff', 'subscriptions', 'team_invites', 'users', 'verification_requests');
+-- 7) Verify: should return 52
+SELECT count(*) AS hirfati_tables FROM information_schema.tables WHERE table_schema = 'public' AND table_name IN ('academy_courses', 'academy_lessons', 'academy_progress', 'ads', 'ambassador_profiles', 'app_secrets', 'audit_logs', 'card_designs', 'complaints', 'craftsman_achievements', 'craftsman_customers', 'craftsmen', 'customer_interactions', 'discount_codes', 'favorites', 'gallery', 'inventory_items', 'job_posts', 'leads', 'ledger_entries', 'locations', 'login_attempts', 'media_uploads', 'notifications', 'password_resets', 'payment_methods', 'payments', 'plans', 'product_comments', 'product_favorites', 'product_orders', 'product_reactions', 'products', 'profile_views', 'push_subscriptions', 'quotes', 'referrals', 'reports', 'reviews', 'security_events', 'service_reminders', 'service_requests', 'services', 'sessions', 'site_settings', 'specialties', 'staff', 'subscriptions', 'team_invites', 'usage_counters', 'users', 'verification_requests');
 

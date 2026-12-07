@@ -5,6 +5,9 @@ import { mediaUploads } from "@/db/schema";
 import { getCurrentUser } from "@/lib/auth";
 import { logSecurityEvent } from "@/lib/audit";
 import { rateLimit } from "@/lib/rate-limit";
+import { consumeQuota } from "@/lib/limits";
+import { and, eq } from "drizzle-orm";
+import { craftsmen, plans } from "@/db/schema";
 import { clientIpFromHeaders, isSameOrigin, SAFE_ERRORS } from "@/lib/security";
 import { putObject, storageDriver } from "@/lib/storage";
 
@@ -33,6 +36,28 @@ export async function POST(request: Request) {
   }
   const user = await getCurrentUser();
   if (!user) return NextResponse.json({ error: SAFE_ERRORS.unauthorized }, { status: 401 });
+  // Daily quota from the subscription plan (resource protection, not just burst limiting).
+  const [planRow] = await db
+    .select({ daily: plans.monthlyUploads })
+    .from(craftsmen)
+    .leftJoin(plans, eq(plans.id, craftsmen.planId))
+    .where(and(eq(craftsmen.userId, user.id)))
+    .limit(1);
+  const quota = await consumeQuota("uploads", user.id, Math.max(5, planRow?.daily ?? 40));
+  if (!quota.allowed) {
+    await logSecurityEvent({
+      type: "ratelimit",
+      severity: "warning",
+      userId: user.id,
+      path: "/api/upload",
+      message: "daily upload quota reached",
+      ip,
+    });
+    return NextResponse.json(
+      { error: `وصلت لحد رفع الصور اليومي (${quota.limit}). جرّب تاني بكره أو رقّي باقتك.` },
+      { status: 429, headers: { "Retry-After": "3600" } },
+    );
+  }
   if (!rateLimit(`upload:${user.id}:${ip}`, 20, 60_000)) {
     await logSecurityEvent({ type: "ratelimit", severity: "warning", userId: user.id, path: "/api/upload", message: "upload rate limit", ip });
     return NextResponse.json({ error: SAFE_ERRORS.rate }, { status: 429 });
