@@ -5,7 +5,7 @@ import { deleteProductAction, updateOrderStatusAction } from "@/app/actions/stor
 import { ConfirmAction } from "@/components/confirm-action";
 import { Icon } from "@/components/icons";
 import { getCurrentUser } from "@/lib/auth";
-import { getMyStore } from "@/lib/store";
+import { getMyStore, productImageUrl } from "@/lib/store";
 import { timeAgo } from "@/lib/utils";
 
 export const metadata: Metadata = { title: "متجري", robots: { index: false, follow: false } };
@@ -34,7 +34,7 @@ export default async function MyStorePage() {
               <li key={p.id} className="flex items-center gap-3 py-3">
                 <div className="size-14 shrink-0 overflow-hidden rounded-xl bg-sand-2">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  {p.images[0] ? <img src={p.images[0]} alt="" className="size-full object-cover" /> : null}
+                  {p.imageCount > 0 ? <img src={productImageUrl(p.id)} alt="" loading="lazy" className="size-full object-cover" /> : null}
                 </div>
                 <div className="min-w-0 flex-1">
                   <Link href={`/shop/${p.id}`} className="block truncate font-semibold hover:text-clay">{p.title}</Link>
@@ -88,7 +88,7 @@ export default async function MyStorePage() {
                 <Link href={`/shop/${p.id}`} className="block">
                   <div className="aspect-square overflow-hidden rounded-xl bg-sand-2">
                     {/* eslint-disable-next-line @next/next/no-img-element */}
-                    {p.images[0] ? <img src={p.images[0]} alt="" className="size-full object-cover" /> : null}
+                    {p.imageCount > 0 ? <img src={productImageUrl(p.id)} alt="" loading="lazy" className="size-full object-cover" /> : null}
                   </div>
                   <p className="mt-1 truncate text-sm font-semibold">{p.title}</p>
                 </Link>

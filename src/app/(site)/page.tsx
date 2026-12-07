@@ -9,6 +9,8 @@ import { Icon, IconBadge } from "@/components/icons";
 import { Reveal } from "@/components/reveal";
 import { SmartHeroSearch } from "@/components/smart-hero-search";
 import {
+  cachedHomeJobs,
+  cachedHomeProducts,
   cachedAds,
   cachedDirectory,
   cachedLatestReviews,
@@ -24,6 +26,8 @@ import {
 import { getCraftsmen } from "@/lib/safe-data";
 import { craftIcon } from "@/lib/design";
 import { parseGeoCookie } from "@/lib/geo";
+import { productImageUrl } from "@/lib/store";
+import { timeAgo } from "@/lib/utils";
 
 export default async function HomePage() {
   const [
@@ -38,6 +42,9 @@ export default async function HomePage() {
     locations,
     homeAds,
     marketServices,
+    storeProducts,
+    seekingJobs,
+    hiringJobs,
   ] = await Promise.all([
     cachedSettings(),
     cachedTopRated(6),
@@ -50,6 +57,9 @@ export default async function HomePage() {
     cachedLocations(true),
     cachedAds("home", 2),
     cachedMarketplaceServices({ limit: 4 }),
+    cachedHomeProducts(),
+    cachedHomeJobs("seeking"),
+    cachedHomeJobs("hiring"),
   ]);
 
   const hero = top[0];
@@ -446,6 +456,129 @@ export default async function HomePage() {
           </div>
         </section>
       ) : null}
+
+      {/* --------------------------- MEMBERS' STORE ------------------------ */}
+      <section className="shell py-16" aria-labelledby="home-store">
+        <Reveal className="flex flex-wrap items-end justify-between gap-6">
+          <div className="min-w-0">
+            <h2 id="home-store" className="text-3xl sm:text-4xl">سوق المنتجات</h2>
+            <p className="mt-3 max-w-xl text-ink-2">
+              أدوات وخامات وشغل يدوي بيعرضه حرفيين وعملاء حِرفتي — اطلب الشراء والبائع يتواصل معاك مباشرة.
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <Link href="/shop/new" className="btn btn-outline">
+              <Icon name="plus" className="size-4" />
+              انشر منتج
+            </Link>
+            <Link href="/shop" className="btn btn-clay">
+              <Icon name="tag" className="size-4" />
+              ادخل المتجر
+            </Link>
+          </div>
+        </Reveal>
+
+        {storeProducts.length ? (
+          <ul className="mt-10 grid grid-cols-2 gap-3 sm:gap-5 lg:grid-cols-4">
+            {storeProducts.map((p) => (
+              <li key={p.id} className="min-w-0">
+                <Link href={`/shop/${p.id}`} className="card card-hover group flex h-full flex-col overflow-hidden">
+                  <div className="aspect-[4/3] overflow-hidden bg-sand-2">
+                    {p.hasImage ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={productImageUrl(p.id)}
+                        alt=""
+                        loading="lazy"
+                        decoding="async"
+                        className="size-full object-cover transition-transform duration-500 group-hover:scale-[1.04]"
+                      />
+                    ) : null}
+                  </div>
+                  <div className="flex flex-1 flex-col gap-1.5 p-3 sm:p-4">
+                    <h3 className="line-clamp-2 text-sm leading-6 transition-colors group-hover:text-clay sm:text-base">{p.title}</h3>
+                    <p className="font-bold text-clay tabular-nums">{p.price.toLocaleString("ar-EG")} ج.م</p>
+                    <p className="mt-auto flex min-w-0 items-center justify-between gap-2 border-t border-ink/10 pt-2 text-xs text-ink-3">
+                      <span className="truncate">{p.sellerName}</span>
+                      {p.city ? (
+                        <span className="flex shrink-0 items-center gap-1">
+                          <Icon name="pin" className="size-3.5 text-teal" />
+                          {p.city}
+                        </span>
+                      ) : null}
+                    </p>
+                  </div>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <div className="mt-10 grid items-center gap-4 rounded-3xl bg-sand-2 p-6 sm:grid-cols-[auto_1fr_auto] sm:p-8">
+            <IconBadge name="tag" size="lg" tone="clay" />
+            <div className="min-w-0">
+              <p className="text-lg font-semibold">كن أول واحد يعرض منتجاته</p>
+              <p className="mt-1 text-sm leading-7 text-ink-3">صوّر المنتج من موبايلك، اكتب السعر، وهيظهر هنا لكل زوار حِرفتي.</p>
+            </div>
+            <Link href="/shop/new" className="btn btn-clay justify-center">انشر أول منتج</Link>
+          </div>
+        )}
+      </section>
+
+      {/* ------------------------------- JOBS ------------------------------ */}
+      <section className="border-y border-ink/10 bg-sand-2 py-16" aria-labelledby="home-jobs">
+        <div className="shell">
+          <Reveal className="flex flex-wrap items-end justify-between gap-6">
+            <div className="min-w-0">
+              <h2 id="home-jobs" className="text-3xl sm:text-4xl">شغل للحرفيين والشباب</h2>
+              <p className="mt-3 max-w-xl text-ink-2">
+                حرفي محتاج صنايعي جديد، أو حرفي وشاب بيدوّروا على شغل يتعلموا منه — كله في مكان واحد.
+              </p>
+            </div>
+            <Link href="/jobs" className="btn btn-primary">
+              <Icon name="briefcase" className="size-4" />
+              انشر إعلانك
+            </Link>
+          </Reveal>
+
+          <div className="mt-10 grid gap-5 lg:grid-cols-2">
+            {([
+              { key: "seeking", title: "بيدوّروا على شغل", icon: "users", rows: seekingJobs, empty: "لسه مفيش إعلانات — لو بتدوّر على شغل، انشر إعلانك." },
+              { key: "hiring", title: "مطلوب حرفيين", icon: "hammer", rows: hiringJobs, empty: "مفيش طلبات مفتوحة دلوقتي — الحرفيين بينشروا هنا لما يحتاجوا صنايعية." },
+            ] as const).map((col) => (
+              <div key={col.key} className="card min-w-0 p-5 sm:p-6">
+                <div className="flex items-center justify-between gap-3">
+                  <h3 className="flex items-center gap-2 text-xl">
+                    <IconBadge name={col.icon} size="sm" tone={col.key === "seeking" ? "teal" : "clay"} />
+                    {col.title}
+                  </h3>
+                  <Link href={`/jobs?kind=${col.key}`} className="shrink-0 text-sm font-semibold text-clay hover:underline">
+                    عرض الكل
+                  </Link>
+                </div>
+                {col.rows.length ? (
+                  <ul className="mt-4 divide-y divide-ink/10">
+                    {col.rows.map((j) => (
+                      <li key={j.id}>
+                        <Link href={`/jobs?kind=${col.key}#job-${j.id}`} className="group flex items-center gap-3 py-3">
+                          <div className="min-w-0 flex-1">
+                            <p className="truncate font-semibold transition-colors group-hover:text-clay">{j.title}</p>
+                            <p className="mt-0.5 truncate text-xs text-ink-3">
+                              {[j.author, j.craft, j.city].filter(Boolean).join(" • ")} • {timeAgo(new Date(j.createdAt))}
+                            </p>
+                          </div>
+                          <Icon name="arrowLeft" className="size-4 shrink-0 text-ink-3 transition-transform group-hover:-translate-x-0.5" />
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="mt-4 rounded-2xl bg-sand-2 p-4 text-sm leading-7 text-ink-3">{col.empty}</p>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
 
       {/* ------------------------------ RECENT ----------------------------- */}
       {recent.length ? (

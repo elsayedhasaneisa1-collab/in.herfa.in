@@ -3,7 +3,7 @@ import Link from "next/link";
 import { Icon } from "@/components/icons";
 import { getCurrentUser } from "@/lib/auth";
 import { CRAFTS, GOVERNORATES_SEED } from "@/lib/design";
-import { listProducts } from "@/lib/store";
+import { listProducts, productImageUrl } from "@/lib/store";
 
 export const metadata: Metadata = {
   title: "متجر حِرفتي",
@@ -66,9 +66,9 @@ export default async function ShopPage({ searchParams }: { searchParams: SP }) {
             <li key={p.id} className="min-w-0">
               <Link href={`/shop/${p.id}`} className="card group block h-full overflow-hidden transition-transform hover:-translate-y-0.5">
                 <div className="aspect-square overflow-hidden bg-sand-2">
-                  {p.images[0] ? (
+                  {p.imageCount > 0 ? (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img src={p.images[0]} alt="" loading="lazy" decoding="async" className="size-full object-cover transition-transform duration-500 group-hover:scale-105" />
+                    <img src={productImageUrl(p.id)} alt="" loading="lazy" decoding="async" className="size-full object-cover transition-transform duration-500 group-hover:scale-105" />
                   ) : null}
                 </div>
                 <div className="space-y-1 p-3">

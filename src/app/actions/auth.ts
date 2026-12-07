@@ -48,6 +48,9 @@ import { slugify } from "@/lib/utils";
 
 export type AuthState = { error?: string; success?: string };
 
+/** A valid scrypt hash of a random throwaway secret (no account uses it). */
+const TIMING_DUMMY_HASH = hashPassword(randomUUID());
+
 export async function loginAction(
   _prev: AuthState,
   formData: FormData,
@@ -85,7 +88,8 @@ export async function loginAction(
     .where(eq(users.email, email))
     .limit(1);
   const user = rows[0];
-  const valid = Boolean(user && verifyPassword(password, user.passwordHash));
+  // run the same scrypt work for unknown emails, so response time can't reveal who has an account
+  const valid = user ? verifyPassword(password, user.passwordHash) : (verifyPassword(password, TIMING_DUMMY_HASH), false);
 
   await recordLoginAttempt({ email, ip, success: valid, userAgent });
 

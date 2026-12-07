@@ -50,14 +50,16 @@ function forward(req: NextRequest) {
   return NextResponse.next({ request: { headers } });
 }
 
-export function proxy(req: NextRequest) {
-  if (AUTH_PATHS.test(req.nextUrl.pathname) || isPrefetch(req)) return forward(req);
+/** A real session token is exactly 64 hex chars — anything else is treated as anonymous. */
+const SESSION_RE = /^[a-f0-9]{64}$/;
+/** Per-IP ceiling that applies to EVERY request (signed in or not, page or prefetch): 3× the anon
+ *  budget, so a whole office / carrier NAT behind one IP is fine, but rotating fake session cookies
+ *  or forged prefetch headers can no longer escape throttling. */
+const IP_CEILING = 3;
+/** Sign-in / sign-up pages keep their own durable lockout, but are still bounded per IP. */
+const AUTH_WRITES_PER_MIN = Math.max(20, Number(process.env.RATE_LIMIT_AUTH_WRITES_PER_MIN ?? 60) || 60);
 
-  const session = req.cookies.get("hirfa_session")?.value;
-  const key = session ? `s:${session.slice(0, 24)}` : `ip:${clientIp(req)}`;
-  const factor = session ? 2 : 1;
-  const now = Date.now();
-  if (buckets.size > MAX_TRACKED) buckets.clear();
+function bucketFor(key: string, now: number) {
   let b = buckets.get(key);
   if (!b || now > b.reset) {
     b = { reads: 0, writes: 0, reset: now + WINDOW_MS, bReads: 0, bWrites: 0, bReset: now + BURST_MS };
@@ -68,7 +70,10 @@ export function proxy(req: NextRequest) {
     b.bWrites = 0;
     b.bReset = now + BURST_MS;
   }
-  const isWrite = req.method !== "GET" && req.method !== "HEAD";
+  return b;
+}
+
+function count(b: Bucket, isWrite: boolean) {
   if (isWrite) {
     b.writes += 1;
     b.bWrites += 1;
@@ -76,19 +81,55 @@ export function proxy(req: NextRequest) {
     b.reads += 1;
     b.bReads += 1;
   }
+}
 
-  const burst = b.bReads > BURST_READS * factor || b.bWrites > BURST_WRITES * factor;
-  if (burst || b.reads > READS * factor || b.writes > WRITES * factor) {
-    const retry = Math.max(1, Math.ceil(((burst ? b.bReset : b.reset) - now) / 1000));
-    return new NextResponse("طلبات كتير جداً في وقت قصير — استنى لحظات وحاول تاني.", {
-      status: 429,
-      headers: {
-        "Retry-After": String(retry),
-        "Cache-Control": "no-store",
-        "Content-Type": "text/plain; charset=utf-8",
-      },
-    });
+/** Returns the reset time when the bucket is over its budget (× factor), else 0. */
+function over(b: Bucket, factor: number) {
+  if (b.bReads > BURST_READS * factor || b.bWrites > BURST_WRITES * factor) return b.bReset;
+  if (b.reads > READS * factor || b.writes > WRITES * factor) return b.reset;
+  return 0;
+}
+
+function tooMany(resetAt: number, now: number) {
+  const retry = Math.max(1, Math.ceil((resetAt - now) / 1000));
+  return new NextResponse("طلبات كتير جداً في وقت قصير — استنى لحظات وحاول تاني.", {
+    status: 429,
+    headers: { "Retry-After": String(retry), "Cache-Control": "no-store", "Content-Type": "text/plain; charset=utf-8" },
+  });
+}
+
+export function proxy(req: NextRequest) {
+  const now = Date.now();
+  if (buckets.size > MAX_TRACKED) buckets.clear();
+  const ip = clientIp(req);
+  const isWrite = req.method !== "GET" && req.method !== "HEAD";
+
+  // 1) per-IP ceiling for everything
+  const ipB = bucketFor(`ip:${ip}`, now);
+  count(ipB, isWrite);
+  const ipOver = over(ipB, IP_CEILING);
+  if (ipOver) return tooMany(ipOver, now);
+
+  // 2) auth pages: bounded writes per IP (their own lockout handles password guessing)
+  if (AUTH_PATHS.test(req.nextUrl.pathname)) {
+    if (isWrite) {
+      const a = bucketFor(`auth:${ip}`, now);
+      count(a, true);
+      if (a.writes > AUTH_WRITES_PER_MIN) return tooMany(a.reset, now);
+    }
+    return forward(req);
   }
+
+  // 3) router prefetches are cheap for real users — counted only against the IP ceiling above
+  if (isPrefetch(req)) return forward(req);
+
+  // 4) per-session budget for well-formed session tokens, per-IP budget for everyone else
+  const raw = req.cookies.get("hirfa_session")?.value ?? "";
+  const session = SESSION_RE.test(raw) ? raw : "";
+  const b = bucketFor(session ? `s:${session.slice(0, 24)}` : `anon:${ip}`, now);
+  count(b, isWrite);
+  const limited = over(b, session ? 2 : 1);
+  if (limited) return tooMany(limited, now);
   return forward(req);
 }
 

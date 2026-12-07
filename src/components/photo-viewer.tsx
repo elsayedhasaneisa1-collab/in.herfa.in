@@ -1,5 +1,6 @@
 "use client";
 
+import { safeImageUrl } from "@/lib/security";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Icon } from "@/components/icons";
@@ -34,7 +35,9 @@ export function PhotoStrip({
     () =>
       (Array.isArray(photos) ? photos : [])
         .map((p) => (typeof p === "string" ? { src: p } : p))
-        .filter((p) => typeof p?.src === "string" && p.src.length > 0)
+        // every src is re-checked at render time — an unsafe scheme never reaches <img>/<a>
+        .map((p) => ({ ...p, src: safeImageUrl(p?.src) }))
+        .filter((p) => p.src.length > 0)
         .slice(0, 24),
     [photos],
   );
@@ -223,7 +226,7 @@ export function PhotoStrip({
               <Icon name="compass" className="size-4" />
             </button>
             <a
-              href={current.src}
+              href={current.src.startsWith("data:") || current.src.startsWith("/") || /^https:\/\//i.test(current.src) ? current.src : "#"}
               target="_blank"
               rel="noopener noreferrer"
               aria-label="فتح الصورة الأصلية"

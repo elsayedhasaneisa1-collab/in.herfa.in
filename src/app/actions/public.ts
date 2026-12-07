@@ -660,7 +660,8 @@ export async function markNotificationsReadAction() {
 }
 
 export async function trackAdClickAction(adId: number) {
-  if (!adId) return;
+  // public endpoint: accept a positive integer only (anything else is a forged call)
+  if (!Number.isInteger(adId) || adId < 1 || adId > 2_147_483_647) return;
   if (!rateLimit(await visitorKeyIp(`ad:${adId}`), 5, 60_000)) return;
   await db
     .update(ads)

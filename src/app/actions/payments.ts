@@ -420,6 +420,4 @@ export async function verifyOwnerPasswordAction(_prev: ActionState, formData: Fo
   return { success: "تم التحقق." };
 }
 
-export async function legacyPasswordCheck(password: string, hash: string) {
-  return verifyPassword(password, hash);
-}
+

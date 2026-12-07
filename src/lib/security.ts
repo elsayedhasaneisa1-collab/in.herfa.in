@@ -158,3 +158,24 @@ export function errorCode(error: unknown) {
   const message = error instanceof Error ? error.message : String(error);
   return message.slice(0, 300);
 }
+
+/**
+ * Render-time guard for any image URL that reaches an <img src> or an <a href>: same-origin paths,
+ * https URLs and inline data:image only. javascript:, data:text/html, protocol-relative //evil,
+ * file: … become "" so the caller can skip the element — defence in depth even if a row was written
+ * by hand. Inline images are uploaded photos (100 KB – several MB of base64), so links are capped at
+ * 2000 chars but data:image values only by size.
+ */
+export function safeImageUrl(raw: unknown): string {
+  const value = typeof raw === "string" ? raw.trim() : "";
+  if (!value) return "";
+  if (/^data:image\/(jpeg|jpg|png|webp|avif|gif);base64,[A-Za-z0-9+/=]+$/i.test(value)) return value.length <= 12_000_000 ? value : "";
+  if (value.length > 2000 || value.startsWith("//")) return "";
+  if (value.startsWith("/")) return value;
+  try {
+    const u = new URL(value);
+    return u.protocol === "https:" && !u.username && !u.password ? u.toString() : "";
+  } catch {
+    return "";
+  }
+}

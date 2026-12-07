@@ -63,6 +63,7 @@ import {
 } from "@/lib/data";
 import { DEFAULT_SETTINGS, getSettings as rawGetSettings } from "@/lib/settings";
 import { circuitOpen, recordFailure, recordSuccess } from "@/lib/circuit";
+import { homeJobs, homeProducts } from "@/lib/store";
 
 /**
  * Fail-soft: if the database is unreachable or not set up yet, public pages
@@ -283,4 +284,24 @@ export const cachedCardDesign = (id: number) =>
     tags: ["directory"],
   })(),
     null as unknown as Arr<typeof rawGetCardDesign>,
+  );
+
+/* Home page: members' store + jobs (tag "store" is revalidated by every store / job write). */
+export const cachedHomeProducts = () =>
+  soft(
+    "cachedHomeProducts",
+    () => unstable_cache(() => homeProducts(8), ["home-products"], { revalidate: 120, tags: ["store"] })(),
+    [] as Awaited<ReturnType<typeof homeProducts>>,
+  );
+
+export const cachedHomeJobs = (kind: "hiring" | "seeking") =>
+  soft(
+    "cachedHomeJobs",
+    () =>
+      unstable_cache(
+        async () => (await homeJobs(kind, 4)).map((j) => ({ ...j, createdAt: j.createdAt.toISOString() })),
+        ["home-jobs", kind],
+        { revalidate: 120, tags: ["store"] },
+      )(),
+    [] as Array<Omit<Awaited<ReturnType<typeof homeJobs>>[number], "createdAt"> & { createdAt: string }>,
   );

@@ -118,6 +118,22 @@ export function safeProductImages(raw: unknown, max: number): string[] {
 
 export const sellerFields = { sellerName: users.name, sellerRole: users.role, sellerCity: users.city };
 
+/** Product columns for lists — never the multi-MB `images` payload (photos load via /api/product-image). */
+const productListFields = {
+  id: products.id,
+  sellerId: products.sellerId,
+  title: products.title,
+  price: products.price,
+  category: products.category,
+  city: products.city,
+  status: products.status,
+  likes: products.likes,
+  dislikes: products.dislikes,
+  commentsCount: products.commentsCount,
+  createdAt: products.createdAt,
+  imageCount: sql<number>`jsonb_array_length(${products.images})`,
+};
+
 export async function listProducts(opts: { q?: string; category?: string; city?: string; limit?: number }) {
   const where = [eq(products.status, "active")];
   const q = cleanText(opts.q, 60);
@@ -125,7 +141,7 @@ export async function listProducts(opts: { q?: string; category?: string; city?:
   if (opts.category) where.push(eq(products.category, cleanText(opts.category, 40)));
   if (opts.city) where.push(eq(products.city, cleanText(opts.city, 40)));
   return db
-    .select({ product: products, ...sellerFields })
+    .select({ product: productListFields, ...sellerFields })
     .from(products)
     .innerJoin(users, eq(users.id, products.sellerId))
     .where(and(...where, eq(users.status, "active")))
@@ -166,11 +182,11 @@ export async function getViewerProductState(productId: number, userId?: number |
 
 export async function getMyStore(userId: number) {
   const [mine, received, placed, favs] = await Promise.all([
-    db.select().from(products).where(eq(products.sellerId, userId)).orderBy(desc(products.createdAt)).limit(100),
+    db.select(productListFields).from(products).where(eq(products.sellerId, userId)).orderBy(desc(products.createdAt)).limit(100),
     db.select().from(productOrders).where(eq(productOrders.sellerId, userId)).orderBy(desc(productOrders.createdAt)).limit(100),
     db.select().from(productOrders).where(eq(productOrders.buyerId, userId)).orderBy(desc(productOrders.createdAt)).limit(100),
     db
-      .select({ product: products })
+      .select({ product: productListFields })
       .from(productFavorites)
       .innerJoin(products, eq(products.id, productFavorites.productId))
       .where(and(eq(productFavorites.userId, userId), eq(products.status, "active")))
@@ -260,3 +276,39 @@ export async function listDiscountCodes() {
   return db.select().from(discountCodes).orderBy(desc(discountCodes.createdAt)).limit(200);
 }
 
+
+/** Cacheable URL for product photo `i` (served by /api/product-image — keeps HTML small). */
+export function productImageUrl(id: number, i = 0) {
+  return `/api/product-image/${id}/${i}`;
+}
+
+/** Lightweight rows for the home page (no image payloads, just counts). */
+export async function homeProducts(limit = 8) {
+  return db
+    .select({
+      id: products.id,
+      title: products.title,
+      price: products.price,
+      city: products.city,
+      likes: products.likes,
+      hasImage: sql<boolean>`jsonb_array_length(${products.images}) > 0`,
+      sellerName: users.name,
+      sellerRole: users.role,
+    })
+    .from(products)
+    .innerJoin(users, eq(users.id, products.sellerId))
+    .where(and(eq(products.status, "active"), eq(users.status, "active")))
+    .orderBy(desc(products.createdAt), desc(products.id))
+    .limit(Math.min(12, Math.max(1, limit)));
+}
+
+/** Latest open job posts of one kind for the home page (no phone numbers). */
+export async function homeJobs(kind: "hiring" | "seeking", limit = 4) {
+  return db
+    .select({ id: jobPosts.id, title: jobPosts.title, craft: jobPosts.craft, city: jobPosts.city, createdAt: jobPosts.createdAt, author: users.name })
+    .from(jobPosts)
+    .innerJoin(users, eq(users.id, jobPosts.userId))
+    .where(and(eq(jobPosts.kind, kind), eq(jobPosts.status, "open"), eq(users.status, "active")))
+    .orderBy(desc(jobPosts.createdAt))
+    .limit(Math.min(8, Math.max(1, limit)));
+}

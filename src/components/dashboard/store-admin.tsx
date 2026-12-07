@@ -6,7 +6,7 @@ import { productOrders, products, users } from "@/db/schema";
 import { deleteJobPostAction, deleteProductAction, saveStoreSettingsAction } from "@/app/actions/store";
 import { ConfirmAction } from "@/components/confirm-action";
 import { canAccess } from "@/lib/guard";
-import { getStoreSettings, listJobs } from "@/lib/store";
+import { getStoreSettings, listJobs, productImageUrl } from "@/lib/store";
 import { timeAgo } from "@/lib/utils";
 
 /** Owner / moderators: store settings, product moderation, sales & commission, job posts. */
@@ -16,7 +16,15 @@ export async function StoreAdminSection() {
   const canSettings = (await canAccess("settings.manage")).allowed;
   const [settings, recent, orders, totals, hiring, seeking] = await Promise.all([
     getStoreSettings(),
-    db.select({ p: products, seller: users.name }).from(products).innerJoin(users, eq(users.id, products.sellerId)).orderBy(desc(products.createdAt)).limit(60),
+    db
+      .select({
+        p: { id: products.id, title: products.title, price: products.price, createdAt: products.createdAt, imageCount: sql<number>`jsonb_array_length(${products.images})` },
+        seller: users.name,
+      })
+      .from(products)
+      .innerJoin(users, eq(users.id, products.sellerId))
+      .orderBy(desc(products.createdAt))
+      .limit(60),
     db.select().from(productOrders).orderBy(desc(productOrders.createdAt)).limit(40),
     db
       .select({
@@ -69,7 +77,7 @@ export async function StoreAdminSection() {
             <li key={p.id} className="flex items-center gap-3 p-3">
               <div className="size-12 shrink-0 overflow-hidden rounded-lg bg-sand-2">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                {p.images[0] ? <img src={p.images[0]} alt="" className="size-full object-cover" /> : null}
+                {p.imageCount > 0 ? <img src={productImageUrl(p.id)} alt="" loading="lazy" className="size-full object-cover" /> : null}
               </div>
               <div className="min-w-0 flex-1">
                 <Link href={`/shop/${p.id}`} className="block truncate text-sm font-semibold hover:text-clay">{p.title}</Link>

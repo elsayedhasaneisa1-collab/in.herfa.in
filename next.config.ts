@@ -11,6 +11,8 @@ if (existsSync("src/app/page.tsx") || existsSync("src/app/page.jsx")) {
 
 const securityHeaders = [
   { key: "X-Content-Type-Options", value: "nosniff" },
+  // isolates the browsing context group (cross-window attacks) while allowing popups we open ourselves
+  { key: "Cross-Origin-Opener-Policy", value: "same-origin-allow-popups" },
   { key: "X-Frame-Options", value: "SAMEORIGIN" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
   { key: "Permissions-Policy", value: "geolocation=(self), camera=(self), microphone=(self)" },
@@ -31,6 +33,8 @@ const securityHeaders = [
       "base-uri 'self'",
       "form-action 'self'",
       "frame-ancestors 'self'",
+      // production is HTTPS-only (Vercel); never applied to a local http preview
+      ...(process.env.VERCEL ? ["upgrade-insecure-requests"] : []),
     ].join("; "),
   },
 ];
@@ -90,7 +94,7 @@ const nextConfig: NextConfig = {
       },
       {
         // private by default — except share images, which set their own CDN cache headers
-        source: "/api/((?!og/).*)",
+        source: "/api/((?!og/|product-image/).*)",
         headers: [{ key: "Cache-Control", value: "private, no-store" }],
       },
     ];

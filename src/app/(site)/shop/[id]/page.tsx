@@ -14,7 +14,7 @@ import { PhotoStrip } from "@/components/photo-viewer";
 import { CommentForm, OrderForm } from "@/components/store-forms";
 import { getCurrentUser } from "@/lib/auth";
 import { canAccess } from "@/lib/guard";
-import { getProduct, getProductComments, getViewerProductState } from "@/lib/store";
+import { getProduct, getProductComments, getViewerProductState, productImageUrl } from "@/lib/store";
 import { timeAgo } from "@/lib/utils";
 
 type Params = Promise<{ id: string }>;
@@ -50,10 +50,10 @@ export default async function ProductPage({ params }: { params: Params }) {
           <div className="overflow-hidden rounded-3xl bg-sand-2">
             {p.images[0] ? (
               // eslint-disable-next-line @next/next/no-img-element
-              <img src={p.images[0]} alt={p.title} className="aspect-[4/3] w-full object-cover" />
+              <img src={productImageUrl(p.id)} alt={p.title} className="aspect-[4/3] w-full object-cover" />
             ) : null}
           </div>
-          {p.images.length > 0 ? <PhotoStrip photos={p.images} title={p.title} thumb="md" className="mt-3" /> : null}
+          {p.images.length > 0 ? <PhotoStrip photos={p.images.map((_, i) => productImageUrl(p.id, i))} title={p.title} thumb="md" className="mt-3" /> : null}
         </div>
 
         <div className="min-w-0 space-y-5">

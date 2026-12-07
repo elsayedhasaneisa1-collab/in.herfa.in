@@ -1,7 +1,7 @@
 "use server";
 
 import { and, eq, sql } from "drizzle-orm";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { db } from "@/db";
@@ -107,6 +107,7 @@ export async function createProductAction(_prev: StoreState, fd: FormData): Prom
     body: `${user.name} نشر «${title}» بسعر ${price.toLocaleString("ar-EG")} ج.م`,
     link: `/shop/${created.id}`,
   });
+  revalidateTag("store", { expire: 0 });
   revalidatePath("/shop");
   redirect(`/shop/${created.id}`);
 }
@@ -126,6 +127,7 @@ export async function deleteProductAction(fd: FormData) {
     await logAdminAction({ actorId: user.id, actorRole: user.role, action: "product.delete", targetType: "product", targetId: pid, meta: { title: row.title } });
     await notifyUser(row.sellerId, { type: "system", title: "تم حذف منتج لك", body: `منتج «${row.title}» اتحذف لمخالفته سياسة المتجر.`, link: "/shop/mine" });
   }
+  revalidateTag("store", { expire: 0 });
   revalidatePath("/shop");
   revalidatePath("/shop/mine");
   revalidatePath("/dashboard/store");
@@ -143,6 +145,7 @@ export async function toggleSoldAction(fd: FormData) {
   if (row.status === "hidden") return;
   await db.update(products).set({ status: row.status === "sold" ? "active" : "sold" }).where(eq(products.id, pid));
   revalidatePath(`/shop/${pid}`);
+  revalidateTag("store", { expire: 0 });
   revalidatePath("/shop/mine");
   revalidatePath("/shop");
 }
@@ -173,6 +176,7 @@ export async function reactProductAction(fd: FormData) {
     })
     .where(eq(products.id, pid));
   revalidatePath(`/shop/${pid}`);
+  revalidateTag("store", "max");
 }
 
 export async function favoriteProductAction(fd: FormData) {
@@ -374,6 +378,7 @@ export async function createJobPostAction(_prev: StoreState, fd: FormData): Prom
     body: `${user.name}: ${title}`,
     link: `/jobs?kind=${kind}`,
   });
+  revalidateTag("store", { expire: 0 });
   revalidatePath("/jobs");
   return { ok: "تم النشر" };
 }
@@ -389,6 +394,7 @@ export async function deleteJobPostAction(fd: FormData) {
   if (row.userId !== user.id && !moderator) return tamper(user.id, user.role, `/jobs#${jid}`, "delete someone else's job post");
   await db.delete(jobPosts).where(eq(jobPosts.id, jid));
   if (row.userId !== user.id) await logAdminAction({ actorId: user.id, actorRole: user.role, action: "job.delete", targetType: "job_post", targetId: jid });
+  revalidateTag("store", { expire: 0 });
   revalidatePath("/jobs");
 }
 
@@ -419,6 +425,7 @@ export async function deleteCraftsmanAccountAction(fd: FormData) {
   await db.delete(craftsmen).where(eq(craftsmen.id, cid));
   if (c.userId) await db.delete(users).where(eq(users.id, c.userId));
   await logAdminAction({ actorId: user.id, actorRole: role, action: "craftsman.delete_account", targetType: "craftsman", targetId: cid, meta: { name: c.name } });
+  revalidateTag("store", { expire: 0 });
   revalidatePath("/dashboard/craftsmen");
   revalidatePath("/craftsmen");
 }
